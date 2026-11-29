@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1.0",
-  "generated_at": "2026-11-28T15:32:27.083Z",
+  "generated_at": "2026-11-29T15:33:58.208Z",
   "counts": {
     "nodes": 547,
     "edges": 1015,
@@ -20682,6 +20682,39 @@
       "tier": 5
     },
     {
+      "id": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "type": "mint_instance",
+      "name": "macadamia Mint",
+      "host": "none",
+      "repos": [],
+      "url": "https://mint.macadamia.cash",
+      "status": "active",
+      "aliases": [
+        "030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/cdk-mintd",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
       "id": "mint:03e08787fed613a5d0c057893a39e203eada2b91d09e5019304a0b53678b475d03",
       "type": "mint_instance",
       "name": "Sovran Mint",
@@ -20845,39 +20878,6 @@
       "tier": 5
     },
     {
-      "id": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "type": "mint_instance",
-      "name": "macadamia Mint",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.macadamia.cash",
-      "status": "active",
-      "aliases": [
-        "030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/cdk-mintd",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
       "id": "mint:03dcbfa0aab996e1af2cf91712361afcddfe4221d424520c6f7df447ee1a35455a",
       "type": "mint_instance",
       "name": "Minty Fresh Mint",
@@ -20909,39 +20909,6 @@
       "tier": 5
     },
     {
-      "id": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "type": "mint_instance",
-      "name": "cdk-mintd",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.103100.xyz",
-      "status": "active",
-      "aliases": [
-        "03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/cdk-mintd",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
       "id": "mint:039631dcd0ac8de79e84afaf4120d667686518d7aa5f9967df786f33e3046e65cf",
       "type": "mint_instance",
       "name": "Kashir Mint",
@@ -20966,6 +20933,39 @@
         {
           "kind": "mint-probe",
           "ref": "https://mint.kashir.xyz/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
+      "id": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "type": "mint_instance",
+      "name": "cdk-mintd",
+      "host": "none",
+      "repos": [],
+      "url": "https://mint.103100.xyz",
+      "status": "active",
+      "aliases": [
+        "03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/cdk-mintd",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
         }
       ],
       "metrics": {
@@ -21041,19 +21041,19 @@
       "tier": 5
     },
     {
-      "id": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "id": "mint:0353208248b23df42633d981fc6a75ffb4020c554d0a445f01a00d97fdd2f31de0",
       "type": "mint_instance",
-      "name": "LemonFizz Mint",
+      "name": "21Mint",
       "host": "none",
       "repos": [],
-      "url": "https://mint.lemonfizz.st",
+      "url": "https://21mint.me",
       "status": "active",
       "aliases": [
-        "03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e"
+        "0353208248b23df42633d981fc6a75ffb4020c554d0a445f01a00d97fdd2f31de0"
       ],
       "tags": [],
       "nuts": [],
-      "primary_parent": "cashubtc/cdk-mintd",
+      "primary_parent": "cashubtc/nutshell/mint",
       "sources": [
         {
           "kind": "mint-directory",
@@ -21064,7 +21064,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
+          "ref": "https://21mint.me/v1/info"
         }
       ],
       "metrics": {
@@ -21107,19 +21107,19 @@
       "tier": 5
     },
     {
-      "id": "mint:0353208248b23df42633d981fc6a75ffb4020c554d0a445f01a00d97fdd2f31de0",
+      "id": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
       "type": "mint_instance",
-      "name": "21Mint",
+      "name": "LemonFizz Mint",
       "host": "none",
       "repos": [],
-      "url": "https://21mint.me",
+      "url": "https://mint.lemonfizz.st",
       "status": "active",
       "aliases": [
-        "0353208248b23df42633d981fc6a75ffb4020c554d0a445f01a00d97fdd2f31de0"
+        "03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e"
       ],
       "tags": [],
       "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
+      "primary_parent": "cashubtc/cdk-mintd",
       "sources": [
         {
           "kind": "mint-directory",
@@ -21130,7 +21130,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://21mint.me/v1/info"
+          "ref": "https://mint.lemonfizz.st/v1/info"
         }
       ],
       "metrics": {
@@ -21177,39 +21177,6 @@
       "tier": 5
     },
     {
-      "id": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "type": "mint_instance",
-      "name": "Mint Cuba Bitcoin",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.cubabitcoin.org",
-      "status": "active",
-      "aliases": [
-        "03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
       "id": "mint:029e23f9fdef5e6686c16357be347b1edfbbdda5c3737d0316818483897c40dc7e",
       "type": "mint_instance",
       "name": "Kashu.me",
@@ -21243,15 +21210,15 @@
       "tier": 5
     },
     {
-      "id": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "id": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "type": "mint_instance",
-      "name": "Mint ColBitcoin",
+      "name": "Mint Cuba Bitcoin",
       "host": "none",
       "repos": [],
-      "url": "https://mint.colbitcoin.com",
+      "url": "https://mint.cubabitcoin.org",
       "status": "active",
       "aliases": [
-        "02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af"
+        "03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13"
       ],
       "tags": [],
       "nuts": [],
@@ -21266,40 +21233,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
-      "id": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
-      "type": "mint_instance",
-      "name": "MintLND",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.mintlnd.org",
-      "status": "active",
-      "aliases": [
-        "020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "metrics": {
@@ -21333,6 +21267,39 @@
         {
           "kind": "mint-probe",
           "ref": "https://mint.lnpay.cz/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
+      "id": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "type": "mint_instance",
+      "name": "Mint ColBitcoin",
+      "host": "none",
+      "repos": [],
+      "url": "https://mint.colbitcoin.com",
+      "status": "active",
+      "aliases": [
+        "02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/nutshell/mint",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
         }
       ],
       "metrics": {
@@ -21379,6 +21346,105 @@
       "tier": 5
     },
     {
+      "id": "mint:024e4944778127cdade5bc670e09aa2b4318c49b6b7940807ef9d2c38ef915d5ab",
+      "type": "mint_instance",
+      "name": "Forge",
+      "host": "none",
+      "repos": [],
+      "url": "https://forge.flashapp.me",
+      "status": "active",
+      "aliases": [
+        "024e4944778127cdade5bc670e09aa2b4318c49b6b7940807ef9d2c38ef915d5ab"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/nutshell/mint",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://forge.flashapp.me/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
+      "id": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "type": "mint_instance",
+      "name": "MintLND",
+      "host": "none",
+      "repos": [],
+      "url": "https://mint.mintlnd.org",
+      "status": "active",
+      "aliases": [
+        "020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/nutshell/mint",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mintlnd.org/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
+      "id": "mint:02dd15abd6a2b385b2a70c6daff703dac3553184a8c836f271911faac9a2bbc979",
+      "type": "mint_instance",
+      "name": "Chorus OFF Mint",
+      "host": "none",
+      "repos": [],
+      "url": "https://mint.chorus.community",
+      "status": "active",
+      "aliases": [
+        "02dd15abd6a2b385b2a70c6daff703dac3553184a8c836f271911faac9a2bbc979"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/nutshell/mint",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.chorus.community/v1/info"
+        }
+      ],
+      "metrics": {
+        "recommenders": 1
+      },
+      "scores": {},
+      "tier": 5
+    },
+    {
       "id": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
       "type": "mint_instance",
       "name": "Century Metadata Test Mint",
@@ -21412,15 +21478,15 @@
       "tier": 5
     },
     {
-      "id": "mint:024e4944778127cdade5bc670e09aa2b4318c49b6b7940807ef9d2c38ef915d5ab",
+      "id": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "type": "mint_instance",
-      "name": "Forge",
+      "name": "Nebula",
       "host": "none",
       "repos": [],
-      "url": "https://forge.flashapp.me",
+      "url": "https://mint.nodenebula.com",
       "status": "active",
       "aliases": [
-        "024e4944778127cdade5bc670e09aa2b4318c49b6b7940807ef9d2c38ef915d5ab"
+        "02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4"
       ],
       "tags": [],
       "nuts": [],
@@ -21435,7 +21501,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://forge.flashapp.me/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "metrics": {
@@ -21482,15 +21548,15 @@
       "tier": 5
     },
     {
-      "id": "mint:02dd15abd6a2b385b2a70c6daff703dac3553184a8c836f271911faac9a2bbc979",
+      "id": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
       "type": "mint_instance",
-      "name": "Chorus OFF Mint",
+      "name": "mjex.me cashu mint",
       "host": "none",
       "repos": [],
-      "url": "https://mint.chorus.community",
+      "url": "https://mint.mjex.me",
       "status": "active",
       "aliases": [
-        "02dd15abd6a2b385b2a70c6daff703dac3553184a8c836f271911faac9a2bbc979"
+        "02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb"
       ],
       "tags": [],
       "nuts": [],
@@ -21505,40 +21571,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://mint.chorus.community/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
-      "id": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
-      "type": "mint_instance",
-      "name": "cashu.21m.lol",
-      "host": "none",
-      "repos": [],
-      "url": "https://cashu.21m.lol",
-      "status": "active",
-      "aliases": [
-        "03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.mjex.me/v1/info"
         }
       ],
       "metrics": {
@@ -21581,15 +21614,15 @@
       "tier": 5
     },
     {
-      "id": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "id": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "type": "mint_instance",
-      "name": "Nebula",
+      "name": "cashu.21m.lol",
       "host": "none",
       "repos": [],
-      "url": "https://mint.nodenebula.com",
+      "url": "https://cashu.21m.lol",
       "status": "active",
       "aliases": [
-        "02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4"
+        "03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c"
       ],
       "tags": [],
       "nuts": [],
@@ -21604,40 +21637,7 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
-      "id": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "type": "mint_instance",
-      "name": "mjex.me cashu mint",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.mjex.me",
-      "status": "active",
-      "aliases": [
-        "02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "metrics": {
@@ -21717,39 +21717,6 @@
       "tier": 5
     },
     {
-      "id": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "type": "mint_instance",
-      "name": "MK Mint",
-      "host": "none",
-      "repos": [],
-      "url": "https://mint.mikelcalvo.net",
-      "status": "active",
-      "aliases": [
-        "023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2"
-      ],
-      "tags": [],
-      "nuts": [],
-      "primary_parent": "cashubtc/nutshell/mint",
-      "sources": [
-        {
-          "kind": "mint-directory",
-          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
-        },
-        {
-          "kind": "known-mints"
-        },
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "metrics": {
-        "recommenders": 1
-      },
-      "scores": {},
-      "tier": 5
-    },
-    {
       "id": "mint:031997709d3d952ec52d65450b4b3126c99938bd8bdba0226ade3f03a13a55d0ba",
       "type": "mint_instance",
       "name": "LNWCASH",
@@ -21816,15 +21783,15 @@
       "tier": 5
     },
     {
-      "id": "mint:02f1b0746c0c5d9075cbf6df17559f816fc395f7a0e89f2c01d2dc6cc2ce84c2d2",
+      "id": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
       "type": "mint_instance",
-      "name": "Rugs Monthly",
+      "name": "MK Mint",
       "host": "none",
       "repos": [],
-      "url": "https://rugs.cashu.exchange",
+      "url": "https://mint.mikelcalvo.net",
       "status": "active",
       "aliases": [
-        "02f1b0746c0c5d9075cbf6df17559f816fc395f7a0e89f2c01d2dc6cc2ce84c2d2"
+        "023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2"
       ],
       "tags": [],
       "nuts": [],
@@ -21839,10 +21806,12 @@
         },
         {
           "kind": "mint-probe",
-          "ref": "https://rugs.cashu.exchange/v1/info"
+          "ref": "https://mint.mikelcalvo.net/v1/info"
         }
       ],
-      "metrics": {},
+      "metrics": {
+        "recommenders": 1
+      },
       "scores": {},
       "tier": 5
     },
@@ -21872,6 +21841,37 @@
         {
           "kind": "mint-probe",
           "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "metrics": {},
+      "scores": {},
+      "tier": 5
+    },
+    {
+      "id": "mint:02f1b0746c0c5d9075cbf6df17559f816fc395f7a0e89f2c01d2dc6cc2ce84c2d2",
+      "type": "mint_instance",
+      "name": "Rugs Monthly",
+      "host": "none",
+      "repos": [],
+      "url": "https://rugs.cashu.exchange",
+      "status": "active",
+      "aliases": [
+        "02f1b0746c0c5d9075cbf6df17559f816fc395f7a0e89f2c01d2dc6cc2ce84c2d2"
+      ],
+      "tags": [],
+      "nuts": [],
+      "primary_parent": "cashubtc/nutshell/mint",
+      "sources": [
+        {
+          "kind": "mint-directory",
+          "ref": "https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json"
+        },
+        {
+          "kind": "known-mints"
+        },
+        {
+          "kind": "mint-probe",
+          "ref": "https://rugs.cashu.exchange/v1/info"
         }
       ],
       "metrics": {},
@@ -24780,42 +24780,6 @@
       "role": "primary"
     },
     {
-      "from": "gandlafbtc/nutstash-wallet",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "2.5.2",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/gandlafbtc/nutstash-wallet/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
-      "from": "gandlafbtc/nutstash-wallet",
-      "to": "cashubtc/cashu-crypto-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^0.3.4",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/gandlafbtc/nutstash-wallet/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.3.4",
-      "lag": "up_to_date",
-      "role": "secondary"
-    },
-    {
       "from": "codepocketdev/satoshi-pay-wallet",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -24844,6 +24808,42 @@
           "kind": "manifest",
           "ref": "package.json",
           "url": "https://github.com/codepocketdev/satoshi-pay-wallet/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.3.4",
+      "lag": "up_to_date",
+      "role": "secondary"
+    },
+    {
+      "from": "gandlafbtc/nutstash-wallet",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "2.5.2",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/gandlafbtc/nutstash-wallet/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "gandlafbtc/nutstash-wallet",
+      "to": "cashubtc/cashu-crypto-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^0.3.4",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/gandlafbtc/nutstash-wallet/blob/HEAD/package.json"
         }
       ],
       "confidence": 0.95,
@@ -25320,6 +25320,24 @@
       "role": "primary"
     },
     {
+      "from": "brainbytes-dev/leashd",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^4.5.1",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/brainbytes-dev/leashd/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_minor",
+      "role": "primary"
+    },
+    {
       "from": "9qeklajc/ecash-402-client",
       "to": "cashubtc/cdk",
       "type": "depends_on",
@@ -25354,24 +25372,6 @@
       "latest_at_build": "4.11.0",
       "lag": "behind_major",
       "role": "secondary"
-    },
-    {
-      "from": "brainbytes-dev/leashd",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^4.5.1",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/brainbytes-dev/leashd/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_minor",
-      "role": "primary"
     },
     {
       "from": "cachet-jp/ln-agent-poc-v2",
@@ -25572,24 +25572,6 @@
       "role": "primary"
     },
     {
-      "from": "gudnuf/cashu-mpp",
-      "to": "cashubtc/cdk",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "0.16.0",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "Cargo.toml",
-          "url": "https://github.com/gudnuf/cashu-mpp/blob/HEAD/Cargo.toml"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.18.1",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "robwoodgate/clawtar",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -25604,6 +25586,24 @@
       ],
       "confidence": 0.95,
       "latest_at_build": "4.11.0",
+      "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "gudnuf/cashu-mpp",
+      "to": "cashubtc/cdk",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "0.16.0",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "Cargo.toml",
+          "url": "https://github.com/gudnuf/cashu-mpp/blob/HEAD/Cargo.toml"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.18.1",
       "lag": "behind_major",
       "role": "primary"
     },
@@ -25734,24 +25734,6 @@
       "role": "primary"
     },
     {
-      "from": "callebtc/xcashu",
-      "to": "cashubtc/nutshell",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^0.9.4",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "pyproject.toml",
-          "url": "https://github.com/callebtc/xcashu/blob/HEAD/pyproject.toml"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.21.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "kelbie/402.markets",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -25784,6 +25766,24 @@
       ],
       "confidence": 0.95,
       "latest_at_build": "0.18.1",
+      "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "callebtc/xcashu",
+      "to": "cashubtc/nutshell",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^0.9.4",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "pyproject.toml",
+          "url": "https://github.com/callebtc/xcashu/blob/HEAD/pyproject.toml"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.21.0",
       "lag": "behind_major",
       "role": "primary"
     },
@@ -26022,24 +26022,6 @@
       "role": "primary"
     },
     {
-      "from": "robwoodgate/cashu-for-woocommerce",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^4.11.0",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/robwoodgate/cashu-for-woocommerce/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "up_to_date",
-      "role": "primary"
-    },
-    {
       "from": "silexperience210/cashu-lora-bridge",
       "to": "cashubtc/nutshell",
       "type": "depends_on",
@@ -26055,6 +26037,24 @@
       "confidence": 0.95,
       "latest_at_build": "0.21.0",
       "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "robwoodgate/cashu-for-woocommerce",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^4.11.0",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/robwoodgate/cashu-for-woocommerce/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "up_to_date",
       "role": "primary"
     },
     {
@@ -26184,24 +26184,6 @@
       "role": "primary"
     },
     {
-      "from": "gudnuf/cashu-gateway",
-      "to": "cashubtc/cdk",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "*",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "Cargo.toml",
-          "url": "https://github.com/gudnuf/cashu-gateway/blob/HEAD/Cargo.toml"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.18.1",
-      "lag": "unknown",
-      "role": "primary"
-    },
-    {
       "from": "gautambytes/cashu-fault-lab",
       "to": "cashubtc/cdk",
       "type": "depends_on",
@@ -26236,6 +26218,24 @@
       "latest_at_build": "4.11.0",
       "lag": "behind_minor",
       "role": "secondary"
+    },
+    {
+      "from": "gudnuf/cashu-gateway",
+      "to": "cashubtc/cdk",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "*",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "Cargo.toml",
+          "url": "https://github.com/gudnuf/cashu-gateway/blob/HEAD/Cargo.toml"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.18.1",
+      "lag": "unknown",
+      "role": "primary"
     },
     {
       "from": "babdbtc/cashu-pos",
@@ -26418,42 +26418,6 @@
       "role": "primary"
     },
     {
-      "from": "satsandsports/frostycashuwallet",
-      "to": "cashubtc/cdk",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "=0.15.1",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "Cargo.toml",
-          "url": "https://github.com/satsandsports/frostycashuwallet/blob/HEAD/Cargo.toml"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.18.1",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
-      "from": "satsandsports/frostycashuwallet",
-      "to": "cashubtc/cdk-mintd",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "=0.15.1",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "Cargo.toml",
-          "url": "https://github.com/satsandsports/frostycashuwallet/blob/HEAD/Cargo.toml"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "0.18.1",
-      "lag": "behind_major",
-      "role": "secondary"
-    },
-    {
       "from": "brenorb/granola",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -26472,22 +26436,40 @@
       "role": "primary"
     },
     {
-      "from": "asherp/hashu",
+      "from": "satsandsports/frostycashuwallet",
       "to": "cashubtc/cdk",
       "type": "depends_on",
       "scope": [],
-      "declared_range": "0.16",
+      "declared_range": "=0.15.1",
       "sources": [
         {
           "kind": "manifest",
           "ref": "Cargo.toml",
-          "url": "https://github.com/asherp/hashu/blob/HEAD/Cargo.toml"
+          "url": "https://github.com/satsandsports/frostycashuwallet/blob/HEAD/Cargo.toml"
         }
       ],
       "confidence": 0.95,
       "latest_at_build": "0.18.1",
       "lag": "behind_major",
       "role": "primary"
+    },
+    {
+      "from": "satsandsports/frostycashuwallet",
+      "to": "cashubtc/cdk-mintd",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "=0.15.1",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "Cargo.toml",
+          "url": "https://github.com/satsandsports/frostycashuwallet/blob/HEAD/Cargo.toml"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.18.1",
+      "lag": "behind_major",
+      "role": "secondary"
     },
     {
       "from": "vnprc/hashpool",
@@ -26524,6 +26506,24 @@
       "latest_at_build": "0.18.1",
       "lag": "behind_major",
       "role": "secondary"
+    },
+    {
+      "from": "asherp/hashu",
+      "to": "cashubtc/cdk",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "0.16",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "Cargo.toml",
+          "url": "https://github.com/asherp/hashu/blob/HEAD/Cargo.toml"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "0.18.1",
+      "lag": "behind_major",
+      "role": "primary"
     },
     {
       "from": "ethntuttle/kirk",
@@ -26723,6 +26723,23 @@
       "role": "primary"
     },
     {
+      "from": "schrotti77/numo",
+      "to": "cashubtc/cdk-kotlin",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "0.15.1",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "app/build.gradle.kts",
+          "url": "https://github.com/schrotti77/numo/blob/HEAD/app/build.gradle.kts"
+        }
+      ],
+      "confidence": 0.95,
+      "lag": "unknown",
+      "role": "primary"
+    },
+    {
       "from": "amperstrand/numo-pos-spike",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -26738,23 +26755,6 @@
       "confidence": 0.95,
       "latest_at_build": "4.11.0",
       "lag": "behind_major",
-      "role": "primary"
-    },
-    {
-      "from": "schrotti77/numo",
-      "to": "cashubtc/cdk-kotlin",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "0.15.1",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "app/build.gradle.kts",
-          "url": "https://github.com/schrotti77/numo/blob/HEAD/app/build.gradle.kts"
-        }
-      ],
-      "confidence": 0.95,
-      "lag": "unknown",
       "role": "primary"
     },
     {
@@ -26794,24 +26794,6 @@
       "role": "primary"
     },
     {
-      "from": "gzuuus/nutoff-wallet",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^2.7.1",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/gzuuus/nutoff-wallet/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "brenorb/nutft",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -26827,6 +26809,24 @@
       "confidence": 0.95,
       "latest_at_build": "4.11.0",
       "lag": "behind_minor",
+      "role": "primary"
+    },
+    {
+      "from": "gzuuus/nutoff-wallet",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^2.7.1",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/gzuuus/nutoff-wallet/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_major",
       "role": "primary"
     },
     {
@@ -27694,24 +27694,6 @@
       "role": "primary"
     },
     {
-      "from": "thewildhustle/cashu-wallet",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^1.0.0-rc.5",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/thewildhustle/cashu-wallet/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "cashuprojects/cashu-wallet-browser-extension",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -27722,6 +27704,24 @@
           "kind": "manifest",
           "ref": "package.json",
           "url": "https://github.com/cashuprojects/cashu-wallet-browser-extension/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "thewildhustle/cashu-wallet",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^1.0.0-rc.5",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/thewildhustle/cashu-wallet/blob/HEAD/package.json"
         }
       ],
       "confidence": 0.95,
@@ -27856,24 +27856,6 @@
       "role": "primary"
     },
     {
-      "from": "miladsoft/my-cashu-app",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^2.5.2",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/miladsoft/my-cashu-app/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "matijaoe/nutlet",
       "to": "cashubtc/cashu-ts",
       "type": "depends_on",
@@ -27884,6 +27866,24 @@
           "kind": "manifest",
           "ref": "package.json",
           "url": "https://github.com/matijaoe/nutlet/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_major",
+      "role": "primary"
+    },
+    {
+      "from": "miladsoft/my-cashu-app",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^2.5.2",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/miladsoft/my-cashu-app/blob/HEAD/package.json"
         }
       ],
       "confidence": 0.95,
@@ -28504,24 +28504,6 @@
       "role": "primary"
     },
     {
-      "from": "pandabear204/cashu-webcomponent",
-      "to": "cashubtc/cashu-ts",
-      "type": "depends_on",
-      "scope": [],
-      "declared_range": "^0.8.2-rc.4",
-      "sources": [
-        {
-          "kind": "manifest",
-          "ref": "package.json",
-          "url": "https://github.com/pandabear204/cashu-webcomponent/blob/HEAD/package.json"
-        }
-      ],
-      "confidence": 0.95,
-      "latest_at_build": "4.11.0",
-      "lag": "behind_major",
-      "role": "primary"
-    },
-    {
       "from": "thesimplekid/cashu-tool",
       "to": "cashubtc/cdk",
       "type": "depends_on",
@@ -28537,6 +28519,24 @@
       "confidence": 0.95,
       "latest_at_build": "0.18.1",
       "lag": "unknown",
+      "role": "primary"
+    },
+    {
+      "from": "pandabear204/cashu-webcomponent",
+      "to": "cashubtc/cashu-ts",
+      "type": "depends_on",
+      "scope": [],
+      "declared_range": "^0.8.2-rc.4",
+      "sources": [
+        {
+          "kind": "manifest",
+          "ref": "package.json",
+          "url": "https://github.com/pandabear204/cashu-webcomponent/blob/HEAD/package.json"
+        }
+      ],
+      "confidence": 0.95,
+      "latest_at_build": "4.11.0",
+      "lag": "behind_major",
       "role": "primary"
     },
     {
@@ -29133,6 +29133,229 @@
         {
           "kind": "mint-probe",
           "ref": "https://testnut.cashu.space/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "cashubtc/cdk-mintd",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version cdk-mintd/0.18.1"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.macadamia.cash/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -30211,229 +30434,6 @@
       ]
     },
     {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "cashubtc/cdk-mintd",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version cdk-mintd/0.18.1"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:030b8f63e87420144ccd1e1d76628f8bd5c86e3e5aa6b185445689ee2d746157bb",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.macadamia.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
       "from": "mint:03dcbfa0aab996e1af2cf91712361afcddfe4221d424520c6f7df447ee1a35455a",
       "to": "cashubtc/cdk-mintd",
       "type": "runs",
@@ -30627,214 +30627,6 @@
       ]
     },
     {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "cashubtc/cdk-mintd",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version cdk-mintd/0.18.2"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.103100.xyz/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
       "from": "mint:039631dcd0ac8de79e84afaf4120d667686518d7aa5f9967df786f33e3046e65cf",
       "to": "cashubtc/cdk-mintd",
       "type": "runs",
@@ -31035,6 +30827,214 @@
         {
           "kind": "mint-probe",
           "ref": "https://mint.kashir.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "cashubtc/cdk-mintd",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version cdk-mintd/0.18.2"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fa022dd30c5aac5b56c32c89e667561387e0a23de0e34a668abfbc1b2e968cf7",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.103100.xyz/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -31489,437 +31489,6 @@
       ]
     },
     {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "cashubtc/cdk-mintd",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version cdk-mintd/0.17.3"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.lemonfizz.st/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "cashubtc/nutshell/mint",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version Nutshell/0.22.1"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://antifiat.cash/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
       "from": "mint:0353208248b23df42633d981fc6a75ffb4020c554d0a445f01a00d97fdd2f31de0",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -32143,6 +31712,437 @@
       ]
     },
     {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "cashubtc/nutshell/mint",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version Nutshell/0.22.1"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027b0002fc57ff426aa7c69ffd8da55091e4c793953397a47a42fa72256d34848f",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://antifiat.cash/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "cashubtc/cdk-mintd",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version cdk-mintd/0.17.3"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03c5f16604678b8b118a454db12885e586f0fc146788d54182b3ca7943a327278e",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.lemonfizz.st/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
       "from": "mint:02fb2009743c0cc2a13309c807ac5c3aa772d9b17241801194e3b938811e6644c1",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -32366,229 +32366,6 @@
       ]
     },
     {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "cashubtc/nutshell/mint",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version Nutshell/0.22.1"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.cubabitcoin.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
       "from": "mint:029e23f9fdef5e6686c16357be347b1edfbbdda5c3737d0316818483897c40dc7e",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -32812,215 +32589,7 @@
       ]
     },
     {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "cashubtc/nutshell/mint",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version Nutshell/0.20.3"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.colbitcoin.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
       "sources": [
@@ -33033,13 +32602,13 @@
       "scope": []
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-04",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33048,13 +32617,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-05",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33063,13 +32632,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-07",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33078,13 +32647,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-08",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33093,13 +32662,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-09",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33108,13 +32677,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-10",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33123,13 +32692,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-11",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33138,13 +32707,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-12",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33153,13 +32722,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-14",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33168,13 +32737,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-15",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33183,13 +32752,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-17",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33198,13 +32767,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-19",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33213,13 +32782,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-20",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33228,13 +32797,13 @@
       ]
     },
     {
-      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "from": "mint:03dce4cc88bdcc2166bf34d2592178df0acd4d72f2f3b2043c64e7761d20355f13",
       "to": "NUT-29",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.mintlnd.org/v1/info"
+          "ref": "https://mint.cubabitcoin.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -33466,6 +33035,214 @@
       ]
     },
     {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "cashubtc/nutshell/mint",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version Nutshell/0.20.3"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02232ae96b92a66d3e0ec3b5e66bbb661313de2b43c7aa7e0183fa3c634e1738af",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.colbitcoin.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
       "from": "mint:03e0c5805f33c3310571b8ecdd732ecf319c58849ef1acf07edaa15c0d8a76ca95",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -33689,214 +33466,6 @@
       ]
     },
     {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "cashubtc/cdk-mintd",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version cdk-mintd/0.15.1"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://cashu.centurymetadata.org/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
       "from": "mint:024e4944778127cdade5bc670e09aa2b4318c49b6b7940807ef9d2c38ef915d5ab",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -34105,26 +33674,26 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "version Nutshell/0.20.1"
+          "ref": "version Nutshell/0.22.1"
         }
       ],
       "confidence": 0.6,
       "scope": []
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-04",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34133,13 +33702,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-05",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34148,13 +33717,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-07",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34163,13 +33732,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-08",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34178,13 +33747,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-09",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34193,13 +33762,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-10",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34208,13 +33777,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-11",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34223,13 +33792,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-12",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34238,13 +33807,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-14",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34253,13 +33822,28 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mintlnd.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-17",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34268,13 +33852,28 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mintlnd.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-20",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34283,13 +33882,13 @@
       ]
     },
     {
-      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "from": "mint:020d0c305e10741a6b207352880be21bccd985eec4b8cc2d7ec4cfc64070b300f3",
       "to": "NUT-29",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.gitvid.net/v1/info"
+          "ref": "https://mint.mintlnd.org/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34506,7 +34105,215 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "cashubtc/cdk-mintd",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version cdk-mintd/0.15.1"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:027482d8b3c0c897638e13e18567eaf9c15b6b0f1216e817a814fae263305bc821",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://cashu.centurymetadata.org/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
       "sources": [
@@ -34519,13 +34326,13 @@
       "scope": []
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-04",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34534,13 +34341,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-05",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34549,13 +34356,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-07",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34564,13 +34371,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-08",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34579,13 +34386,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-09",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34594,13 +34401,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-10",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34609,13 +34416,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-11",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34624,13 +34431,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-12",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34639,13 +34446,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-14",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34654,13 +34461,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-15",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34669,13 +34476,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-17",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34684,13 +34491,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-19",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34699,13 +34506,13 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-20",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34714,13 +34521,399 @@
       ]
     },
     {
-      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
+      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
       "to": "NUT-29",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://cashu.21m.lol/v1/info"
+          "ref": "https://mint.nodenebula.com/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "cashubtc/nutshell/mint",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version Nutshell/0.20.1"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:03fdf1e25e49365ed4bbccfd88f07d5c73ef46fe853048ca94f04157a02000b017",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.gitvid.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "cashubtc/nutshell/mint",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version Nutshell/0.20.0"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mjex.me/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34937,7 +35130,7 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
       "sources": [
@@ -34950,13 +35143,13 @@
       "scope": []
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-04",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34965,13 +35158,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-05",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34980,13 +35173,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-07",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -34995,13 +35188,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-08",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35010,13 +35203,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-09",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35025,13 +35218,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-10",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35040,13 +35233,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-11",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35055,13 +35248,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-12",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35070,13 +35263,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-14",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35085,13 +35278,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-15",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35100,13 +35293,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-17",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35115,13 +35308,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-19",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35130,13 +35323,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-20",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35145,206 +35338,13 @@
       ]
     },
     {
-      "from": "mint:02bf3ff52f21bd89be1992dc0fa42bf1d3a35ba4618364e7049c9861bd38a36dc4",
+      "from": "mint:03bb3b622e0f024acf5c01bfb609624d3be30d7815e0c940ccf3e932a02c998c0c",
       "to": "NUT-29",
       "type": "implements",
       "sources": [
         {
           "kind": "mint-probe",
-          "ref": "https://mint.nodenebula.com/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "cashubtc/nutshell/mint",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version Nutshell/0.20.0"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:02f5f553e27fd93d5def70def7d0bba9c21a8b64478783219fdcd3543eb7f0b8cb",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mjex.me/v1/info"
+          "ref": "https://cashu.21m.lol/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -35746,229 +35746,6 @@
         {
           "kind": "mint-probe",
           "ref": "https://mint.cashu.chat/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "cashubtc/nutshell/mint",
-      "type": "runs",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "version Nutshell/0.22.1"
-        }
-      ],
-      "confidence": 0.6,
-      "scope": []
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-15",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
-      "to": "NUT-29",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.mikelcalvo.net/v1/info"
         }
       ],
       "confidence": 0.95,
@@ -36408,6 +36185,409 @@
       ]
     },
     {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "cashubtc/nutshell/mint",
+      "type": "runs",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "version Nutshell/0.22.1"
+        }
+      ],
+      "confidence": 0.6,
+      "scope": []
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-15",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:023c87c6aa15bb7158fb59661973e73930e4351634fa1b7d56988df8441fa021f2",
+      "to": "NUT-29",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.mikelcalvo.net/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-04",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-05",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-07",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-08",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-09",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-10",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-11",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-12",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-14",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-17",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-19",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
+      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
+      "to": "NUT-20",
+      "type": "implements",
+      "sources": [
+        {
+          "kind": "mint-probe",
+          "ref": "https://mint.hashu.io/v1/info"
+        }
+      ],
+      "confidence": 0.95,
+      "scope": [
+        "mint"
+      ]
+    },
+    {
       "from": "mint:02f1b0746c0c5d9075cbf6df17559f816fc395f7a0e89f2c01d2dc6cc2ce84c2d2",
       "to": "cashubtc/nutshell/mint",
       "type": "runs",
@@ -36593,186 +36773,6 @@
         {
           "kind": "mint-probe",
           "ref": "https://rugs.cashu.exchange/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-04",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-05",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-07",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-08",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-09",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-10",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-11",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-12",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-14",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-17",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-19",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
-        }
-      ],
-      "confidence": 0.95,
-      "scope": [
-        "mint"
-      ]
-    },
-    {
-      "from": "mint:0359be8791a40c4052526f1ec35ec65fc5101a29dbe43e077364b261938683e080",
-      "to": "NUT-20",
-      "type": "implements",
-      "sources": [
-        {
-          "kind": "mint-probe",
-          "ref": "https://mint.hashu.io/v1/info"
         }
       ],
       "confidence": 0.95,
