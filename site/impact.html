@@ -3,14 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Release impact · nutgraph</title>
+    <title>nutgraph: release impact</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
     <link rel="stylesheet" href="./style.css" />
+    <script src="./theme.js"></script>
   </head>
   <body class="page">
-    <header id="topbar">
-      <a class="brand" href="./"><span class="dot"></span> nutgraph</a>
-      <nav><a href="./">Map</a><a href="./impact.html" aria-current="page">Release impact</a></nav>
-      <div id="stats"></div>
+    <header class="masthead">
+      <a class="wordmark" href="./">nutgraph</a>
+      <nav><a href="./">Map</a><a href="./impact.html" aria-current="page">Release impact</a><button type="button" id="theme"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" /><path d="M0 -8A8 8 0 0 1 0 8Z" /></svg></button></nav>
+      <p id="stats"></p>
     </header>
 
     <main id="impact" hidden>
@@ -34,7 +38,7 @@
       <section id="more"></section>
       <p class="note">
         Ranges come from each project's own manifests, not lockfiles, so “picks it up” means a fresh install would.
-        Data: <a href="./data/impact.json">impact.json</a> · <a href="./data/schema.md">schema</a>
+        Data: <a href="./data/impact.json">impact.json</a>, <a href="./data/schema.md">schema</a>
       </p>
     </main>
 

@@ -125,7 +125,11 @@ Every project carries a `linkage` saying what its place is based on:
 | `repo_unavailable` | the repo is deleted, private or empty |
 | `not_checked` | unsupported code host, or the read failed |
 
-The last five have no place in the hierarchy, and the map shows them apart.
+The last five have no place in the hierarchy, so the map lists them separately.
+
+Clicking a hub on the map (or a tab above it) steps into that branch: the hub moves
+to the centre with everything that depends on it and the version each declares.
+Branches have their own links, e.g. `?view=cashubtc/cdk`.
 `PACKAGE_UNMAPPED` in the ledger lists Cashu-looking packages nobody in the graph
 owns; each is an edge we are probably missing.
 

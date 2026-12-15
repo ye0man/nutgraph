@@ -3,26 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>nutgraph — the Cashu ecosystem</title>
+    <title>nutgraph: the Cashu ecosystem</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
     <link rel="stylesheet" href="./style.css" />
+    <script src="./theme.js"></script>
   </head>
-  <body>
-    <header id="topbar">
-      <a class="brand" href="./"><span class="dot"></span> nutgraph</a>
-      <nav><a href="./" aria-current="page">Map</a><a href="./impact.html">Release impact</a></nav>
-      <input id="search" type="search" placeholder="Search projects, mints, NUTs…" aria-label="Search projects, mints, NUTs" autocomplete="off" />
-      <div id="filters"></div>
-      <div id="stats"></div>
-    </header>
+  <body class="map">
+    <aside id="stub">
+      <header>
+        <a class="wordmark" href="./">nutgraph</a>
+        <nav><a href="./" aria-current="page">Map</a><a href="./impact.html">Release impact</a><button type="button" id="theme"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" /><path d="M0 -8A8 8 0 0 1 0 8Z" /></svg></button></nav>
+      </header>
+      <p class="lede">The Cashu ecosystem, drawn by who depends on whom.</p>
+      <div id="find">
+        <input id="search" type="search" placeholder="Find a project, mint or NUT" aria-label="Find a project, mint or NUT" autocomplete="off" />
+        <ul id="results" hidden></ul>
+      </div>
+      <section id="key" aria-label="Key"></section>
+      <button type="button" id="unplaced"></button>
+      <p id="stats"></p>
+    </aside>
 
     <main>
-      <svg id="stage"></svg>
-      <aside id="panel" class="hidden"></aside>
-      <div id="legend"></div>
+      <svg id="stage" role="img" aria-label="Radial map of Cashu projects around the protocol spec. Use search to reach any project."></svg>
+      <nav id="tabs" aria-label="Branches"></nav>
+      <aside id="panel" hidden></aside>
     </main>
 
-    <div id="boot">Loading graph…</div>
-
+    <div id="boot">Loading the graph…</div>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

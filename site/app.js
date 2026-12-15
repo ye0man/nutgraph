@@ -1,654 +1,913 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { ago, esc, showFreshness } from "./common.js";
+import { rosette, seal } from "./guilloche.js";
 
-const COLORS = {
-  spec: "#ffd166",
-  nut: "#4dd4c4",
-  core_lib: "#ff8a5c",
-  binding: "#ffb454",
-  library: "#6ee7a8",
-  wallet: "#5aa9ff",
-  mint_software: "#b07cff",
-  mint_instance: "#ff6bd6",
-  app: "#93a1bd",
-  tool: "#c9a26b",
-  org: "#6b7a99",
-};
-const TYPE_LABEL = {
-  spec: "Spec",
-  nut: "NUT",
-  core_lib: "Core lib",
-  binding: "Binding",
-  library: "Library",
+const KINDS = {
   wallet: "Wallet",
-  mint_software: "Mint software",
-  mint_instance: "Mint",
   app: "App",
+  mint_instance: "Mint",
+  mint_software: "Mint software",
+  library: "Library",
+  binding: "Language binding",
   tool: "Tool",
-  org: "Org",
+  core_lib: "Core library",
+  nut: "NUT",
+  spec: "Spec",
+  org: "Organization",
 };
-const TIER_LABEL = {
-  0: "Spec",
-  1: "NUT",
-  2: "Core",
-  3: "Core-adjacent",
-  4: "SDK or own implementation",
-  5: "Application",
-};
-const TIER_RADIUS = { 0: 0, 1: 118, 2: 300, 3: 388, 4: 470, 5: 540 };
-const NUT_RADIUS = { mandatory: 118, optional: 200 };
-const SAT_STEP = 64;
-const NEW_WINDOW_DAYS = 90;
-const HIDE_AFTER_DAYS = 365;
+/** Kinds drawn on the rim, in key order. The key doubles as a filter. */
+const RIM_KINDS = ["wallet", "app", "mint_instance", "mint_software", "library", "binding", "tool"];
 
-/** Why a project has no place in the hierarchy. Order is the order around the rim. */
+/** Why a project has no place on the map. */
 const UNPLACED = {
-  no_cashu_dependency: {
-    label: "No Cashu dependency found",
-    why: "We read its dependency manifests and none names a Cashu package we know. It may talk to a mint over HTTP, bundle its code another way, or only be Cashu-adjacent.",
-  },
-  no_manifest: {
-    label: "No dependency manifest",
-    why: "The repo is public but has nothing we can read dependencies from: usually docs, scripts, hardware or a plain web page.",
-  },
-  no_repo: {
-    label: "No public repo listed",
-    why: "It is listed by website only, so there is no code to read. Adding its repo to awesome-cashu would place it.",
-  },
-  not_checked: {
-    label: "Not checked",
-    why: "Its code is on a host we cannot read yet, or the last read failed.",
-  },
+  no_repo: ["No public repo listed", "Listed by website only, so there is no code to read. Adding a repo to awesome-cashu would place these."],
+  no_cashu_dependency: ["No Cashu dependency found", "We read the dependency manifests and none names a Cashu package we know. They may talk to a mint over HTTP, or only be Cashu-adjacent."],
+  no_manifest: ["Nothing to read dependencies from", "Usually docs, scripts, hardware or a plain web page."],
+  not_checked: ["Not checked", "On a code host we cannot read yet, or the last read failed."],
 };
-const UNPLACED_RADIUS = 600;
 
-const boot = document.getElementById("boot");
+const LAG = {
+  behind_major: "a breaking release behind",
+  behind_minor: "a minor release behind",
+  up_to_date: "on the current release",
+  ahead: "ahead of the current release",
+  unknown: "version unknown",
+};
+
+const HIDE_AFTER_DAYS = 365;
+const RIM = 720;
+const NUT_RADIUS = { mandatory: 122, optional: 168 };
+const FRAME = 212;
+
+const $ = (id) => document.getElementById(id);
 const svg = d3.select("#stage");
-const panel = document.getElementById("panel");
-
-let sectors = [];
-let graph, nodeById, children, subtree, root, visible;
-const state = { selected: null, hover: null, query: "", hiddenTypes: new Set() };
-
-boot.textContent = "Loading graph…";
+const state = { root: null, selected: null, hover: null, hidden: new Set() };
+let graph, byId, visible, edgesOf, unplaced;
+/** hub id -> what is built on it, over the whole graph */
+let family;
+/** what the current view draws, and the radius its names start at */
+let shown, kids, rim;
+let world, hub, lines, relations, things, zoom;
 
 fetch("./graph.json")
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
     return r.json();
   })
-  .then((g) => {
+  .then(async (g) => {
     graph = g;
-    init();
-    boot.classList.add("hidden");
+    index();
+    await document.fonts.ready;
+    state.root = byId.get("spec");
+    setup();
+    state.root = null;
+    buildKey();
+    wireSearch();
+    const total = [...family.values()].flat().length + unplaced.length;
+    showFreshness($("stats"), g.generated_at, `${total} active projects and mints, `);
+    $("boot").remove();
+    openFromUrl(false);
+    addEventListener("popstate", () => openFromUrl(true));
+    new ResizeObserver(() => state.selected || svg.call(zoom.transform, fit())).observe(svg.node());
   })
   .catch((err) => {
-    boot.classList.add("error");
-    boot.textContent = `Could not load ./graph.json — ${err.message}\nRun: npm run build`;
+    $("boot").className = "error";
+    $("boot").textContent = `Could not load the graph: ${err.message}. If you are running locally, run npm run build first.`;
   });
 
-function init() {
-  nodeById = new Map(graph.nodes.map((n) => [n.id, n]));
-  visible = new Set(graph.nodes.filter((n) => !isHidden(n)).map((n) => n.id));
-  buildTree();
-  draw();
-  buildFilters();
-  buildLegend();
-  wireSearch();
-  const hidden = graph.counts.nodes - visible.size;
-  showFreshness(
-    document.getElementById("stats"),
-    graph.generated_at,
-    `${visible.size} shown · ${hidden} inactive hidden · `,
-  );
-  const linked = nodeById.get(new URLSearchParams(location.search).get("node"));
-  if (linked) {
-    select(linked);
-    if (visible.has(linked.id)) focusNode(linked);
-  }
-}
+// ---- data --------------------------------------------------------------------
 
-/** Projects with no meaningful activity for a year (or marked unmaintained /
- * archived) are hidden from the view but kept in the data (graph.json). */
 function isHidden(n) {
-  if (n.retired) return true;
-  if (n.type === "spec" || n.type === "nut" || n.type === "core_lib" || n.type === "binding") {
-    return false;
-  }
-  if (n.linkage === "repo_unavailable") return true;
+  if (n.retired || n.type === "org" || n.linkage === "repo_unavailable") return true;
+  if (["spec", "nut", "core_lib", "binding"].includes(n.type)) return false;
   if (n.status === "archived" || n.status === "unmaintained") return true;
-  const c = n.metrics && n.metrics.last_commit;
-  if (c) {
-    const days = (Date.now() - Date.parse(c)) / 86400000;
-    if (days > HIDE_AFTER_DAYS) return true;
-  }
-  return false;
+  const last = Date.parse(n.metrics?.last_commit ?? "");
+  return (Date.now() - last) / 86400000 > HIDE_AFTER_DAYS;
 }
 
-function buildTree() {
-  children = new Map();
+function index() {
+  byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  visible = new Set(graph.nodes.filter((n) => !isHidden(n)).map((n) => n.id));
+  edgesOf = new Map(graph.nodes.map((n) => [n.id, []]));
+  for (const e of graph.edges) {
+    edgesOf.get(e.from)?.push(e);
+    edgesOf.get(e.to)?.push(e);
+  }
+  family = new Map();
+  unplaced = [];
   for (const n of graph.nodes) {
-    if (n.id === "spec" || n.type === "nut") continue;
-    if (!visible.has(n.id)) continue;
-    // Skip over hidden ancestors rather than dropping to the spec.
-    let parentId = n.primary_parent;
-    while (parentId && !visible.has(parentId)) parentId = nodeById.get(parentId)?.primary_parent;
-    parentId ??= "spec";
-    n._parent = parentId;
-    n._unplaced = parentId === "spec" && n.linkage in UNPLACED;
-    if (n._unplaced) continue;
-    const arr = children.get(parentId) ?? [];
-    arr.push(n.id);
-    children.set(parentId, arr);
+    if (!visible.has(n.id) || n.type === "spec" || n.type === "nut") continue;
+    let p = n.primary_parent; // climb past inactive ancestors
+    while (p && !visible.has(p)) p = byId.get(p)?.primary_parent;
+    n._home = p ?? "spec";
+    if (n._home === "spec" && n.linkage in UNPLACED) unplaced.push(n);
+    else family.set(n._home, [...(family.get(n._home) ?? []), n]);
   }
-  subtree = new Map();
-  const sizeOf = (id) => {
-    if (subtree.has(id)) return subtree.get(id);
-    let s = 1;
-    for (const c of children.get(id) ?? []) s += sizeOf(c);
-    subtree.set(id, s);
-    return s;
+}
+
+/** A hub has things built on it, so it can be stepped into. */
+const isHub = (n) => family.has(n.id);
+
+/**
+ * Decide what is drawn when `root` is at the centre. The whole map is the spec
+ * with every family around it. A branch is one hub with its own family, plus the
+ * projects that depend on it but live elsewhere on the whole map.
+ */
+function stage(root) {
+  for (const n of graph.nodes) n._parent = n._radius = n._edge = undefined;
+  kids = new Map();
+  shown = [];
+  const add = (n, parent) => {
+    n._parent = parent.id;
+    n._edge = edgesOf
+      .get(n.id)
+      .find((e) => e.from === n.id && e.to === parent.id && e.type !== "implements");
+    n._ink = inkOf(n);
+    kids.set(parent.id, [...(kids.get(parent.id) ?? []), n]);
+    shown.push(n);
   };
-  for (const n of graph.nodes) if (visible.has(n.id)) sizeOf(n.id);
-
-  root = nodeById.get("spec");
-  root._angle = 0;
-  root._radius = 0;
-  const roots = (children.get("spec") ?? []).slice();
-  roots.sort((a, b) => sizeOf(b) - sizeOf(a));
-  const total = roots.reduce((s, id) => s + sizeOf(id), 0) || 1;
-  // Everything with a place shares most of the circle; the rest sits apart, by reason.
-  const unplaced = graph.nodes.filter((n) => n._unplaced);
-  const apart = unplaced.length ? Math.PI * 0.6 : 0;
-  let a = -Math.PI / 2 + apart / 2 - Math.PI / 2;
-  placeUnplaced(unplaced, a - apart, apart);
-  for (const id of roots) {
-    const w = ((2 * Math.PI - apart) * sizeOf(id)) / total;
-    assignSubtrees(id, a, a + w);
-    a += w;
+  const addFamily = (parent) => {
+    for (const n of family.get(parent.id) ?? []) {
+      add(n, parent);
+      addFamily(n);
+    }
+  };
+  addFamily(root);
+  if (root.type !== "spec") {
+    const ancestors = new Set(lineage(root).map((n) => n.id));
+    const here = new Set(shown.map((n) => n.id));
+    for (const e of edgesOf.get(root.id)) {
+      const n = byId.get(e.from);
+      if (e.type !== "depends_on" || e.to !== root.id) continue;
+      if (visible.has(n.id) && !here.has(n.id) && !ancestors.has(n.id)) add(n, root);
+    }
   }
-  // NUT ring: mandatory specs hug the core, optional specs sit just outside.
-  const nuts = graph.nodes
-    .filter((n) => n.type === "nut")
-    .sort((x, y) => x.id.localeCompare(y.id));
-  const placeRing = (arr, r) =>
-    arr.forEach((n, i) => {
-      n._angle = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, arr.length);
-      n._radius = r;
+  for (const n of shown) n._leaf = !kids.has(n.id);
+}
+
+/** From the outermost hub down to `n` itself, leaving out the spec. */
+function lineage(n) {
+  const path = [];
+  for (let at = n; at && at.type !== "spec"; at = byId.get(at._home)) path.unshift(at);
+  return path;
+}
+
+/** Line colour answers one question: can this project take the current release? */
+function inkOf(n) {
+  if (n.type === "mint_instance") return "mint";
+  if (n._edge?.type !== "depends_on") return "plain";
+  if (n._edge.lag === "behind_major") return "behind";
+  return n._edge.lag === "unknown" ? "unknown" : "current";
+}
+
+const isWhole = () => state.root.type === "spec";
+const rankOf = (n) => n.scores?.rank ?? (n.type === "mint_instance" ? 0.3 : 0.1);
+const labelSize = (n) => (isWhole() ? 12 + 14 * rankOf(n) ** 2 : 14 + 8 * rankOf(n) ** 2);
+const dependents = (n) =>
+  edgesOf.get(n.id).filter((e) => e.to === n.id && ["depends_on", "runs"].includes(e.type)).length;
+const INK_ORDER = { plain: 0, current: 1, unknown: 2, behind: 3, mint: 4 };
+
+/**
+ * Every project without children gets its own slot on the rim, sized to its
+ * label, so names never collide. Siblings are ordered by ink, which turns "how
+ * many are behind" into an arc you can see.
+ */
+function layout() {
+  const whole = isWhole();
+  // Core libraries ring the spec; anything else with dependents sits further out.
+  const reach = (n, depth) => {
+    if (whole) return n.type === "core_lib" ? 0.48 : depth < 3 ? 0.735 : 0.85;
+    return depth === 1 ? 0.6 : 0.8;
+  };
+  const weigh = (n, depth) => {
+    const below = kids.get(n.id);
+    if (!below) return (n._weight = labelSize(n) * (whole ? 1.18 : 1.3));
+    n._reach = reach(n, depth);
+    const children = below.reduce((s, k) => s + weigh(k, depth + 1), 14);
+    // Room for its own rosette and name, measured where it sits rather than at the rim.
+    return (n._weight = Math.max(children, (2 * rosetteRadius(n) + 36) / n._reach));
+  };
+  const order = (a, b) =>
+    Number(kids.has(b.id)) - Number(kids.has(a.id)) ||
+    INK_ORDER[a._ink] - INK_ORDER[b._ink] ||
+    rankOf(b) - rankOf(a);
+
+  const first = kids.get(state.root.id) ?? [];
+  for (const n of first) weigh(n, 1);
+  let ring = [...first].sort(order);
+  if (whole) {
+    // Independent implementations sit between the big families and keep them apart.
+    const cores = ring.filter((n) => n.type === "core_lib").sort((a, b) => b._weight - a._weight);
+    const rest = ring.filter((n) => n.type !== "core_lib");
+    const share = Math.ceil(rest.length / cores.length);
+    ring = cores.flatMap((c, i) => [c, ...rest.slice(i * share, (i + 1) * share)]);
+  }
+
+  const gap = whole ? 9 : 4;
+  const total = ring.reduce((s, n) => s + n._weight + gap, 0);
+  // A branch is only as large as its names need, so they fill the screen.
+  rim = whole ? RIM : Math.max(300, total / (2 * Math.PI));
+  const turn = (w) => (w / total) * 2 * Math.PI;
+  const place = (n, start) => {
+    const below = kids.get(n.id);
+    n._angle = start + turn(n._weight) / 2;
+    n._radius = rim * (below ? n._reach : 1);
+    const spare = below ? n._weight - below.reduce((s, k) => s + k._weight, 0) : 0;
+    let from = start + turn(spare / 2);
+    for (const k of (below ?? []).sort(order)) {
+      place(k, from);
+      from += turn(k._weight);
+    }
+  };
+  // Start so that the first family opens across the top.
+  let from = -Math.PI / 2 - turn(ring[0]?._weight ?? 0) / 2;
+  for (const n of ring) {
+    place(n, from);
+    from += turn(n._weight + gap);
+  }
+  Object.assign(state.root, { _angle: 0, _radius: 0 });
+
+  if (!whole) return;
+  for (const [name, radius] of Object.entries(NUT_RADIUS)) {
+    const nuts = graph.nodes
+      .filter((n) => n.type === "nut" && n.tags.includes("mandatory") === (name === "mandatory"))
+      .sort((a, b) => a.id.localeCompare(b.id));
+    nuts.forEach((n, i) => {
+      n._angle = -Math.PI / 2 + (2 * Math.PI * i) / nuts.length;
+      n._radius = radius;
     });
-  placeRing(nuts.filter((n) => (n.tags || []).includes("mandatory")), NUT_RADIUS.mandatory);
-  placeRing(nuts.filter((n) => !(n.tags || []).includes("mandatory")), NUT_RADIUS.optional);
-}
-
-/** Lay the unplaced projects out in short rows, one labelled sector per reason. */
-function placeUnplaced(nodes, start, span) {
-  sectors = [];
-  const groups = Object.keys(UNPLACED)
-    .map((key) => ({ key, members: nodes.filter((n) => n.linkage === key) }))
-    .filter((g) => g.members.length);
-  const gap = 0.05;
-  const usable = span - gap * (groups.length + 1);
-  let a = start + gap;
-  for (const g of groups) {
-    const width = (usable * Math.sqrt(g.members.length)) / groups.reduce((s, x) => s + Math.sqrt(x.members.length), 0);
-    const perRow = Math.max(1, Math.floor((width * UNPLACED_RADIUS) / 34));
-    g.members.sort((x, y) => (y.scores?.rank ?? 0) - (x.scores?.rank ?? 0));
-    g.members.forEach((n, i) => {
-      const row = Math.floor(i / perRow);
-      const inRow = Math.min(perRow, g.members.length - row * perRow);
-      n._angle = a + (width * ((i % perRow) + 0.5)) / inRow;
-      n._radius = UNPLACED_RADIUS + row * 36;
-    });
-    const rows = Math.ceil(g.members.length / perRow);
-    sectors.push({ key: g.key, count: g.members.length, angle: a + width / 2, radius: UNPLACED_RADIUS + rows * 36 + 24 });
-    a += width + gap;
   }
 }
 
-function assignSubtrees(id, a0, a1) {
-  const node = nodeById.get(id);
-  if (!node) return;
-  node._angle = (a0 + a1) / 2;
-  node._radius = radiusOf(node);
-  const kids = (children.get(id) ?? []).slice();
-  kids.sort((a, b) => (nodeById.get(b)?.scores?.rank ?? 0) - (nodeById.get(a)?.scores?.rank ?? 0));
-  const total = kids.reduce((s, k) => s + subtree.get(k), 0) || 1;
-  let a = a0;
-  const pad = Math.min((a1 - a0) * 0.04, 0.01);
-  for (const k of kids) {
-    const w = ((a1 - a0 - pad * 2) * subtree.get(k)) / total;
-    assignSubtrees(k, a + pad, a + pad + w);
-    a += w;
+const xy = (angle, radius) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
+const at = (n) => xy(n._angle, n._radius);
+
+/** Radius of an inner node's rosette; grows with how much is built on it. */
+function rosetteRadius(n) {
+  if (n === state.root) return 104;
+  const d = Math.sqrt(dependents(n));
+  return n.type === "core_lib" ? 58 + d * 3 : (isWhole() ? 15 : 20) + d * 3;
+}
+
+// ---- drawing -----------------------------------------------------------------
+
+/** Always one curve with the same commands, so a line can morph between views. */
+function branch(n) {
+  const parent = byId.get(n._parent);
+  const end = n._radius - (n._leaf ? 5 : rosetteRadius(n));
+  const centred = parent === state.root;
+  const start = !centred ? parent._radius : isWhole() ? FRAME + 12 : rosetteRadius(parent) - 2;
+  const from = centred ? n._angle : parent._angle;
+  const mid = start + (end - start) * 0.52;
+  return `M${xy(from, start)}C${xy(from, mid)} ${xy(n._angle, mid)} ${xy(n._angle, end)}`;
+}
+
+/** One engraved mark per kind, told apart by form so colour can mean something else. */
+function mark(kind, r) {
+  const circle = (q) => `M${q} 0A${q} ${q} 0 1 1 ${-q} 0A${q} ${q} 0 1 1 ${q} 0Z`;
+  switch (kind) {
+    case "wallet":
+      return circle(r);
+    case "app":
+      return circle(r) + circle(r * 0.5);
+    case "mint_instance": {
+      // a coin with a milled edge
+      let d = circle(r * 0.62);
+      for (let i = 0; i < 12; i++) {
+        const t = (i * Math.PI) / 6;
+        const p = (q, o) => `${(q * Math.cos(t + o)).toFixed(2)} ${(q * Math.sin(t + o)).toFixed(2)}`;
+        d += `M${p(r * 0.82, -0.1)}L${p(r * 1.2, -0.08)}L${p(r * 1.2, 0.08)}L${p(r * 0.82, 0.1)}Z`;
+      }
+      return d;
+    }
+    case "mint_software":
+      return circle(r) + circle(r * 0.72) + circle(r * 0.36);
+    case "library":
+      return `M0 ${-r * 1.25}L${r * 1.25} 0L0 ${r * 1.25}L${-r * 1.25} 0Z`;
+    case "binding":
+      return `M0 ${-r * 1.2}L${r * 1.15} ${r * 0.9}H${-r * 1.15}Z`;
+    default:
+      return `M${-r * 0.9} ${-r * 0.9}H${r * 0.9}V${r * 0.9}H${-r * 0.9}Z`;
   }
 }
 
-function radiusOf(n) {
-  if (n.type === "spec") return 0;
-  if (n.type === "nut") {
-    return (n.tags || []).includes("mandatory") ? NUT_RADIUS.mandatory : NUT_RADIUS.optional;
-  }
-  const tier = n.tier !== undefined ? n.tier : 5;
-  const ring = n.scores && n.scores.ring !== undefined ? n.scores.ring : 0;
-  const own = tier === 5 ? (TIER_RADIUS[5] ?? 540) + ring * SAT_STEP : (TIER_RADIUS[tier] ?? 540);
-  const parent = n._parent ? nodeById.get(n._parent) : null;
-  const parentRadius = parent && parent._radius !== undefined ? parent._radius : 0;
-  return Math.max(own, parentRadius + 64);
+function shorten(name, max = 28) {
+  const clean = name.replace(/^https?:\/\//, "");
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
-function visualRadius(n) {
-  if (n.id === "spec") return 24;
-  if (n.type === "core_lib") return 16;
-  if (n.type === "binding") return 10;
-  if ((n.tags || []).includes("facet")) return 10;
-  if (n.type === "nut") return 7;
-  const rank = n.scores && n.scores.rank !== undefined ? n.scores.rank : 0.1;
-  return 4 + rank * 13;
+/** The version a project declares or runs; branches have room to show it. */
+function versionOf(n) {
+  const e = n._edge;
+  if (e?.type === "runs") return e.sources[0]?.ref?.match(/^version .*?(\d[\w.+-]*)$/)?.[1] ?? "";
+  if (e?.type !== "depends_on" || !e.declared_range || e.declared_range === "*") return "";
+  return e.declared_range.startsWith("git:") ? "git" : shorten(e.declared_range, 14);
 }
 
-function pos(n) {
-  const r = n._radius ?? 0;
-  const a = n._angle ?? 0;
-  return [Math.cos(a) * r, Math.sin(a) * r];
+function shortName(n) {
+  const repo = n.id.split("/").pop();
+  // "mintd (cdk-mintd)" says the same thing twice; "Nutshell (mint)" does not.
+  const repeats = n.name.endsWith(`(${repo})`) && !n.tags.includes("facet");
+  return n.type === "core_lib" || repeats ? repo : shorten(n.name);
 }
 
-function isNew(n) {
-  const c = n.created_at || (n.metrics && n.metrics.created_at);
-  if (!c) return false;
-  return (Date.now() - Date.parse(c)) / 86400000 < NEW_WINDOW_DAYS;
-}
+function setup() {
+  world = svg.append("g");
+  hub = world.append("g").attr("class", "hub");
+  lines = world.append("g").attr("class", "lines");
+  relations = world.append("g").attr("class", "relations");
+  things = world.append("g");
 
-function hasBehind(n) {
-  return graph.edges.some((e) => e.type === "depends_on" && e.from === n.id && e.lag === "behind_major");
-}
+  // The hub has one lobe per NUT, so the seal changes when the protocol does.
+  const nuts = graph.nodes.filter((n) => n.type === "nut");
+  hub.append("circle").attr("r", FRAME + 12).attr("class", "ground");
+  hub
+    .append("path")
+    .attr("class", "guilloche")
+    .attr("d", rosette({ outer: 98, inner: 52, lobes: nuts.length, lines: 10, twist: 0.3 }));
+  hub
+    .append("path")
+    .attr("class", "guilloche frame")
+    .attr("d", rosette({ outer: FRAME + 10, inner: FRAME - 14, lobes: nuts.length * 2, lines: 6, twist: 0.2 }));
+  hub.append("text").attr("class", "hubname").attr("dy", "0.36em").text("Cashu");
 
-let zoomLayer, linkSel, nodeSel, zoomBehavior;
-
-function draw() {
-  svg.selectAll("*").remove();
-  const defs = svg.append("defs");
-  const glow = defs.append("filter").attr("id", "glow");
-  glow.append("feGaussianBlur").attr("stdDeviation", 3).attr("result", "b");
-  const merge = glow.append("feMerge");
-  merge.append("feMergeNode").attr("in", "b");
-  merge.append("feMergeNode").attr("in", "SourceGraphic");
-
-  zoomLayer = svg.append("g");
-  linkSel = zoomLayer.append("g").attr("class", "links");
-  nodeSel = zoomLayer.append("g").attr("class", "nodes");
-
-  const paths = graph.edges
-    .map((e) => ({ ...e, s: nodeById.get(e.from), t: nodeById.get(e.to) }))
-    .filter(
-      (e) =>
-        e.s && e.t && !(e.type === "depends_on" && e.scope.join() === "service") && e.type !== "maintained_by" && visible.has(e.from) && visible.has(e.to),
-    );
-
-  linkSel
-    .selectAll("line")
-    .data(paths)
-    .join("line")
-    .attr("class", "link")
-    .attr("x1", (d) => pos(d.s)[0])
-    .attr("y1", (d) => pos(d.s)[1])
-    .attr("x2", (d) => pos(d.t)[0])
-    .attr("y2", (d) => pos(d.t)[1])
-    .attr("stroke", (d) => linkColor(d))
-    .attr("stroke-width", (d) => (d.type === "binding_of" ? 0.8 : d.role === "primary" ? 1.1 : 0.6))
-    .attr("stroke-dasharray", (d) => (d.type === "binding_of" || d.type === "facet_of" || d.type === "fork_of" || d.type === "runs" ? "2 3" : null))
-    .attr("opacity", (d) => linkOpacity(d));
-
-  const nodes = graph.nodes.filter((n) => visible.has(n.id));
-  const node = nodeSel
-    .selectAll("g")
-    .data(nodes, (d) => d.id)
+  stage(byId.get("spec"));
+  layout();
+  const centre = hub
+    .selectAll(".node")
+    .data([byId.get("spec"), ...nuts], (n) => n.id)
     .join("g")
-    .attr("class", (d) => ["node", d._unplaced && "unplaced", d.tier === 5 && "rim"].filter(Boolean).join(" "))
-    .attr("transform", (d) => {
-      const [x, y] = pos(d);
-      return `translate(${x},${y})`;
-    })
-    .on("mouseenter", (ev, d) => { state.hover = d.id; highlight(); tooltip(ev, d); })
-    .on("mousemove", (ev) => moveTooltip(ev))
-    .on("mouseleave", () => { state.hover = null; highlight(); hideTooltip(); })
-    .on("click", (ev, d) => { ev.stopPropagation(); select(d); });
-
-  node
-    .append("circle")
-    .attr("r", (d) => visualRadius(d))
-    .attr("fill", (d) => COLORS[d.type] || "#888")
-    .attr("fill-opacity", (d) => (isNew(d) || d.id === "spec" ? 1 : 0.85))
-    .attr("stroke", (d) => (hasBehind(d) ? "#ff6b8a" : "#0a0d14"))
-    .attr("stroke-width", (d) => (hasBehind(d) ? 2 : 1))
-    .attr("filter", (d) => (d.id === "spec" || isNew(d) ? "url(#glow)" : null));
-
-  node
+    .attr("class", (n) => `node ${n.type} ${n.tags.includes("legacy") ? "legacy" : ""}`)
+    .attr("transform", (n) => `translate(${at(n)})`)
+    .call(interactive);
+  centre.append("circle").attr("r", (n) => (n.type === "spec" ? 98 : 17)).attr("class", "hit");
+  centre
+    .filter((n) => n.type === "nut")
     .append("text")
-    .attr("x", (d) => visualRadius(d) + 4)
-    .attr("y", 3)
-    .attr("fill", "#cdd6e6")
-    .attr("font-size", labelSize)
-    .text((d) => shortName(d))
-    .attr("opacity", (d) => (shouldLabel(d) ? 0.9 : 0));
+    .attr("dy", "0.36em")
+    .text((n) => n.id.slice(4));
 
-  nodeSel
-    .selectAll(".sector")
-    .data(sectors)
-    .join("text")
-    .attr("class", "sector")
-    .attr("x", (s) => Math.cos(s.angle) * s.radius)
-    .attr("y", (s) => Math.sin(s.angle) * s.radius)
-    .attr("dy", (s) => (Math.sin(s.angle) > 0.3 ? "0.8em" : "0"))
-    .style("text-anchor", (s) => (Math.cos(s.angle) < -0.3 ? "end" : Math.cos(s.angle) > 0.3 ? "start" : "middle"))
-    .text((s) => `${UNPLACED[s.key].label} (${s.count})`);
-
-  svg.on("click", () => select(null));
-
-  zoomBehavior = d3
+  zoom = d3
     .zoom()
-    .scaleExtent([0.15, 8])
-    .on("zoom", (ev) => zoomLayer.attr("transform", ev.transform).classed("zoomed", ev.transform.k > 1.4));
-  svg.call(zoomBehavior);
-  svg.call(zoomBehavior.transform, fitAll());
+    .scaleExtent([0.2, 6])
+    .on("zoom", (ev) => world.attr("transform", ev.transform));
+  svg.call(zoom).on("click", () => select(null));
+  addEventListener("keydown", (ev) => {
+    if (ev.key !== "Escape") return;
+    if (!$("panel").hidden) select(null);
+    else if (!isWhole()) enter(byId.get(state.root._home));
+  });
 }
 
-/** The transform that shows the whole map, centred in the viewport. */
-function fitAll() {
-  const box = zoomLayer.node().getBBox();
-  const { clientWidth: w, clientHeight: h } = svg.node();
-  const scale = Math.min(w / (box.width + 60), h / (box.height + 60), 1);
+function interactive(node) {
+  node
+    .on("pointerenter", (ev, n) => {
+      if (ev.pointerType === "touch") return;
+      state.hover = n;
+      light();
+      showTag(ev, n);
+    })
+    .on("pointermove", (ev, n) => ev.pointerType !== "touch" && showTag(ev, n))
+    .on("pointerleave", () => {
+      state.hover = null;
+      light();
+      $("tag")?.remove();
+    })
+    .on("click", (ev, n) => {
+      ev.stopPropagation();
+      if (!isHub(n) || n === state.root) return select(n);
+      $("tag")?.remove();
+      enter(n);
+      // Keep an open panel in step with what is now at the centre.
+      if (state.selected) select(n);
+    });
+}
+
+/** Put `root` at the centre and move everything that stays to its new place. */
+function enter(root, { animate = true, record = true } = {}) {
+  const first = !state.root;
+  if (root === state.root) return;
+  state.root = root;
+  state.hover = null;
+  $("tag")?.remove();
+  stage(root);
+  layout();
+
+  const still = !animate || first || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const time = still ? 0 : 900;
+  const move = d3.transition().duration(time).ease(d3.easeCubicInOut);
+  const whole = isWhole();
+
+  // The hover fade would otherwise chase every frame of this move.
+  world.classed("moving", true).classed("quiet", false);
+  move.on("end.settle", () => state.root === root && world.classed("moving", false));
+  relations.selectAll("path").remove();
+  hub.interrupt().style("display", null).transition(move).style("opacity", whole ? 1 : 0).on("end", () => {
+    if (!isWhole()) hub.style("display", "none");
+  });
+
+  lines
+    .selectAll(".branch")
+    .data(shown, (n) => n.id)
+    .join(
+      (add) => add.append("path").attr("d", branch).attr("opacity", still ? 1 : 0),
+      (keep) => keep,
+      (gone) => gone.transition().duration(time / 3).attr("opacity", 0).remove(),
+    )
+    .attr("class", (n) => `branch ${n._ink}`)
+    .attr("stroke-width", (n) => (n._leaf ? 0.7 + rankOf(n) * 0.9 : 1.6) * (whole ? 1 : 1.25))
+    .transition(move)
+    .attr("opacity", 1)
+    .attr("d", branch);
+
+  things
+    .selectAll(".node")
+    .data(whole ? shown : [root, ...shown], (n) => n.id)
+    .join(
+      (add) =>
+        add
+          .append("g")
+          .attr("opacity", still ? 1 : 0)
+          .attr("transform", (n) => `translate(${at(n)})`)
+          .call(interactive),
+      (keep) => keep,
+      (gone) => gone.transition().duration(time / 3).attr("opacity", 0).remove(),
+    )
+    .order() // the centre lies under the names around it
+    .attr("class", (n) => `node ${n._ink ?? ""} ${n.type} ${n._leaf && n !== root ? "" : "inner"}`)
+    .each(drawNode)
+    .transition(move)
+    .attr("opacity", 1)
+    .attr("transform", (n) => `translate(${at(n)})`);
+
+  // Names turn to their new angle, so let them come in once the move is under way.
+  things.selectAll(".node text").attr("opacity", still ? 1 : 0).transition().delay(time * 0.55).duration(time * 0.4).attr("opacity", 1);
+
+  applyFilter();
+  refreshKey();
+  buildTabs();
+  if (record) remember(true);
+  moveTo(fit(), time);
+}
+
+function drawNode(n) {
+  const g = d3.select(this);
+  g.selectAll("*").remove();
+  if (n._leaf && n !== state.root) {
+    g.append("path")
+      .attr("class", "mark")
+      .attr("fill-rule", "evenodd")
+      .attr("d", mark(n.type, (isWhole() ? 3 : 4) + rankOf(n) * 4));
+    const flip = Math.cos(n._angle) < -1e-6;
+    const name = g
+      .append("text")
+      .attr("class", "name")
+      .attr("font-size", labelSize(n))
+      .attr("dy", "0.34em")
+      .attr("transform", `rotate(${(n._angle * 180) / Math.PI + (flip ? 180 : 0)})`)
+      .attr("x", flip ? -13 : 13)
+      .attr("text-anchor", flip ? "end" : "start")
+      .attr("font-weight", 400 + Math.round(rankOf(n) * 300));
+    const version = isWhole() ? "" : versionOf(n);
+    const label = () => name.append("tspan").text(shortName(n));
+    const detail = () => name.append("tspan").attr("class", "version").attr("font-size", 13).text(version);
+    if (!version) label();
+    else if (flip) {
+      // Read outward from the rim on both sides: name first, then version.
+      detail();
+      label().attr("dx", 8);
+    } else {
+      label();
+      detail().attr("dx", 8);
+    }
+    return;
+  }
+
+  const outer = rosetteRadius(n);
+  const core = n.type === "core_lib" || n === state.root;
+  g.append("circle").attr("r", outer).attr("class", "ground");
+  const lobes = Math.min(40, Math.max(9, Math.round(dependents(n) / 4)));
+  g.append("path")
+    .attr("class", "guilloche")
+    .attr(
+      "d",
+      n.type === "core_lib"
+        ? rosette({ outer, inner: outer * 0.56, lobes, lines: 12, twist: 0.25 })
+        : seal(n.id, outer, n === state.root ? 0.56 : undefined),
+    );
+  const name = shortName(n);
+  // In the lower half of a branch the fan opens downward, so the name goes on top.
+  const above = !isWhole() && Math.sin(n._angle) > 0.25;
+  const text = g
+    .append("text")
+    .attr("class", core ? "corename" : "innername")
+    .attr("dy", core ? "0.36em" : above ? -outer - 7 : outer + (isWhole() ? 14 : 18))
+    .text(name);
+  // A centred name has to fit the hole in its rosette.
+  if (core) text.attr("font-size", Math.min(n === state.root ? 30 : 21, (outer * 1.0) / (name.length * 0.56)));
+  else text.attr("font-size", isWhole() ? 15 : 17);
+}
+
+// ---- framing -------------------------------------------------------------------
+
+/** Centre a box of the map in the part of the stage the panel leaves uncovered. */
+function frame(box, maxScale = Infinity) {
+  let { clientWidth: w, clientHeight: h } = svg.node();
+  const top = isWhole() && w > 800 ? 0 : $("tabs").offsetHeight; // the whole map clears the tabs by itself
+  const panel = $("panel").getBoundingClientRect(); // all zeros while hidden
+  if (panel.width < w) w -= panel.width; // beside the map
+  else h -= panel.height; // over the bottom of it, on a phone
+  const k = Math.min((w - 24) / box.width, (h - top - 20) / box.height, maxScale);
   return d3.zoomIdentity
-    .translate(w / 2, h / 2)
-    .scale(scale)
+    .translate(w / 2, top + (h - top) / 2)
+    .scale(k)
     .translate(-(box.x + box.width / 2), -(box.y + box.height / 2));
 }
 
-function labelSize(d) {
-  if (d.id === "spec") return 14;
-  if (d.type === "core_lib") return 12;
-  if (d.type === "nut") return 10;
-  return 10;
-}
-function shortName(d) {
-  if (d.id === "spec") return "Cashu NUTs";
-  if (d.type === "nut") return d.id.replace("NUT-", "");
-  return d.name.length > 26 ? d.name.slice(0, 24) + "…" : d.name;
-}
-function shouldLabel(d) {
-  if (d.id === "spec" || d.type === "core_lib" || d.type === "binding") return true;
-  if ((d.tags || []).includes("facet")) return true;
-  if (d.tier !== undefined && d.tier <= 4) return true;
-  if (d.type === "nut" && d.id.endsWith("0")) return true;
-  const rank = d.scores && d.scores.rank;
-  return rank !== undefined && rank > 0.72;
-}
-
-function linkColor(d) {
-  if (d.type === "binding_of") return "#ffb454";
-  if (d.type === "facet_of" || d.type === "fork_of") return "#c9a26b";
-  if (d.type === "implements") return "#2f6f78";
-  if (d.type === "runs") return "#ff6bd6";
-  return "#3a4763";
-}
-function linkOpacity(d) {
-  if (d.type === "implements") return 0.16;
-  if (d.type === "binding_of" || d.type === "facet_of") return 0.7;
-  if (d.type === "runs") return 0.5;
-  return d.role === "primary" ? 0.5 : 0.18;
-}
-
-function neighbors(id) {
-  const set = new Set([id]);
-  for (const e of graph.edges) {
-    if (e.from === id) set.add(e.to);
-    if (e.to === id) set.add(e.from);
-  }
-  return set;
-}
-
-function highlight() {
-  const active = state.hover || state.selected;
-  if (!active || !visible.has(active)) {
-    nodeSel.selectAll(".node").attr("opacity", 1);
-    linkSel.selectAll(".link").attr("opacity", (d) => linkOpacity(d));
-    return;
-  }
-  const near = neighbors(active);
-  nodeSel.selectAll(".node").attr("opacity", (d) => (near.has(d.id) ? 1 : 0.12));
-  linkSel.selectAll(".link").attr("opacity", (d) =>
-    d.from === active || d.to === active ? 0.85 : 0.04,
-  );
-}
-
-function select(d) {
-  state.selected = d ? d.id : null;
-  nodeSel.selectAll(".node").classed("selected", (n) => n.id === state.selected);
-  highlight();
-  if (!d) {
-    panel.classList.add("hidden");
-    return;
-  }
-  renderPanel(d);
-}
-
-function renderPanel(d) {
-  const m = d.metrics || {};
-  const s = d.scores || {};
-  const out = graph.edges.filter((e) => e.type === "depends_on" && e.from === d.id);
-  const dependents = graph.edges.filter((e) => e.type === "depends_on" && e.to === d.id);
-  const nuts = graph.edges.filter((e) => e.type === "implements" && e.from === d.id);
-  const rows = [];
-
-  rows.push(
-    `<div class="type">${TYPE_LABEL[d.type] || d.type}${d.tier !== undefined ? " · " + (TIER_LABEL[d.tier] || "tier " + d.tier) : ""}${d.status && d.status !== "active" ? " · " + d.status : ""}${d.retired ? " · retired" : ""}</div>`,
-  );
-  rows.push(`<h2>${esc(d.name)}</h2>`);
-  if ((d.tags || []).includes("facet") && d.primary_parent) {
-    const parent = nodeById.get(d.primary_parent);
-    rows.push(`<div class="type">part of ${esc(parent?.name || d.primary_parent)}</div>`);
-  }
-  if (isNew(d)) rows.push(`<div class="type" style="color:#6ee7a8">new</div>`);
-  if (d.url) rows.push(`<div><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url)}</a></div>`);
-  if (d.description) rows.push(`<div class="desc">${esc(d.description)}</div>`);
-
-  const evidence = (d.sources || []).find((x) => x.kind === "source-scan");
-  if (d.linkage === "own_implementation") {
-    rows.push(
-      `<div class="why"><b>Implements Cashu itself</b>It attaches to the spec because it has its own protocol code${evidence ? `, in <a href="${esc(evidence.url)}" target="_blank" rel="noopener">${esc(evidence.ref)}</a>` : ""}.</div>`,
-    );
-  } else if (d.linkage in UNPLACED) {
-    rows.push(`<div class="why"><b>${UNPLACED[d.linkage].label}</b>${UNPLACED[d.linkage].why}</div>`);
-  } else if (d.linkage === "repo_unavailable") {
-    rows.push(`<div class="why"><b>Repo unavailable</b>The listed repository is deleted, private or empty.</div>`);
-  } else if (d.linkage === "fork") {
-    const of = graph.edges.find((e) => e.type === "fork_of" && e.from === d.id);
-    if (of) rows.push(`<div class="why"><b>Fork of ${esc(nodeById.get(of.to)?.name || of.to)}</b>It carries its own copy of that code.</div>`);
-  }
-
-  const metric = (k, v) => (v === undefined ? "" : `<div class="k">${k}</div><div class="v">${v}</div>`);
-  const bits = [
-    metric("stars", m.stars),
-    metric("contributors", m.contributors),
-    metric("forks", m.forks),
-    metric("releases", m.releases),
-    metric("last commit", m.last_commit ? ago(m.last_commit) : undefined),
-    metric("last release", m.last_release ? ago(m.last_release) : undefined),
-    metric("recommenders", m.recommenders),
-    metric("network", d.network),
-    metric("language", d.language),
-  ].join("");
-  if (bits) rows.push(`<div class="metrics">${bits}</div>`);
-
-  if (s.rank !== undefined) {
-    rows.push(scoreBar("popularity", s.popularity));
-    rows.push(scoreBar("freshness", s.freshness));
-    rows.push(scoreBar("rank", s.rank));
-  }
-
-  if (nuts.length) {
-    const byScope = new Map();
-    for (const e of nuts) {
-      const scopes = e.scope && e.scope.length ? e.scope : ["unspecified"];
-      for (const scope of scopes) {
-        if (!byScope.has(scope)) byScope.set(scope, []);
-        byScope.get(scope).push(e.to);
-      }
+/** A box around these projects, out to the ends of their names. */
+function around(nodes) {
+  const points = nodes.flatMap((n) => {
+    const [x, y] = at(n);
+    if (!n._leaf || n === state.root) {
+      const r = rosetteRadius(n) + 20;
+      return [[x - r, y - r], [x + r, y + r]];
     }
-    rows.push(`<h3>Implements (${nuts.length})</h3>`);
-    for (const [scope, ids] of [...byScope.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-      rows.push(
-        `<div class="type">${esc(scope)} · ${ids.length}</div><ul>${ids
-          .sort()
-          .map((id) => `<li><span>${esc(id)}</span></li>`)
-          .join("")}</ul>`,
-      );
-    }
-  }
-  if (out.length) {
-    rows.push(`<h3>Depends on (${out.length})</h3><ul>${out
-      .map(
-        (e) =>
-          `<li><span><a href="#" data-goto="${esc(e.to)}">${esc(nodeById.get(e.to)?.name || e.to)}</a></span><span class="lag ${e.lag || "unknown"}">${e.lag || "?"}</span></li>`,
-      )
-      .join("")}</ul>`);
-  }
-  if (dependents.length) {
-    const behind = dependents.filter((e) => e.lag === "behind_major").length;
-    rows.push(`<h3>Depended on by (${dependents.length})</h3>`);
-    rows.push(
-      `<div class="desc">${behind ? `${behind} are a breaking release behind. ` : ""}<a href="./impact.html?lib=${encodeURIComponent(d.id)}">See release impact</a></div>`,
-    );
-    rows.push(`<ul>${dependents
-      .sort((a, b) => lagRank(a.lag) - lagRank(b.lag))
-      .slice(0, 40)
-      .map(
-        (e) =>
-          `<li><span><a href="#" data-goto="${esc(e.from)}">${esc(nodeById.get(e.from)?.name || e.from)}</a></span><span class="lag ${e.lag || "unknown"}">${e.lag || "?"}</span></li>`,
-      )
-      .join("")}</ul>`);
-  }
+    const letters = shortName(n).length * labelSize(n) * 0.5 + (isWhole() ? 0 : versionOf(n).length * 7 + 8);
+    return [[x, y], xy(n._angle, rim + 18 + letters)];
+  });
+  const [x0, x1] = d3.extent(points, (p) => p[0]);
+  const [y0, y1] = d3.extent(points, (p) => p[1]);
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
 
-  panel.innerHTML = rows.join("");
-  panel.classList.remove("hidden");
-  panel.querySelectorAll("[data-goto]").forEach((a) =>
-    a.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      const t = nodeById.get(a.getAttribute("data-goto"));
-      if (t) {
-        select(t);
-        if (visible.has(t.id)) focusNode(t);
-      }
-    }),
-  );
-}
-function lagRank(l) {
-  return { behind_major: 0, behind_minor: 1, unknown: 2, ahead: 3, up_to_date: 4 }[l] ?? 9;
-}
-function scoreBar(k, v) {
-  if (v === undefined) return "";
-  return `<div class="k">${k} <span style="float:right">${(v * 100).toFixed(0)}</span></div><div class="bar"><span style="width:${(v * 100).toFixed(0)}%"></span></div>`;
-}
-function focusNode(d) {
-  const [x, y] = pos(d);
-  const w = svg.node().clientWidth;
-  const h = svg.node().clientHeight;
-  const scale = 2.2;
+const fit = () => frame(around(isWhole() ? shown : [...shown, state.root]), 1.4);
+
+function moveTo(transform, time = 650) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   svg
     .transition()
-    .duration(600)
-    .call(
-      zoomBehavior.transform,
-      d3.zoomIdentity.translate(w / 2, h / 2).scale(scale).translate(-x, -y),
-    );
-}
-function buildFilters() {
-  const types = [...new Set(graph.nodes.map((n) => n.type))].filter((t) => t !== "org");
-  const el = document.getElementById("filters");
-  el.innerHTML = types
-    .map(
-      (t) =>
-        `<label><input type="checkbox" checked data-type="${t}"> ${TYPE_LABEL[t] || t}</label>`,
-    )
-    .join("");
-  el.insertAdjacentHTML("beforeend", '<label><input type="checkbox" checked data-type="unplaced"> Unplaced</label>');
-  el.querySelectorAll("input").forEach((cb) =>
-    cb.addEventListener("change", () => {
-      if (cb.checked) state.hiddenTypes.delete(cb.dataset.type);
-      else state.hiddenTypes.add(cb.dataset.type);
-      applyFilters();
-    }),
-  );
-}
-function applyFilters() {
-  nodeSel
-    .selectAll(".node")
-    .style("display", (d) =>
-      state.hiddenTypes.has(d.type) || (d._unplaced && state.hiddenTypes.has("unplaced")) ? "none" : null,
-    );
-  nodeSel.selectAll(".sector").style("display", state.hiddenTypes.has("unplaced") ? "none" : null);
-  linkSel
-    .selectAll(".link")
-    .style("display", (d) => (state.hiddenTypes.has(d.s.type) || state.hiddenTypes.has(d.t.type) ? "none" : null));
+    .duration(still ? 0 : time)
+    .ease(d3.easeCubicInOut)
+    .call(zoom.transform, transform);
 }
 
-function buildLegend() {
-  const el = document.getElementById("legend");
-  const shown = ["spec", "nut", "core_lib", "binding", "library", "wallet", "mint_software", "mint_instance", "app", "tool"];
-  el.innerHTML =
-    `<div class="row" style="color:var(--ink);font-weight:600">Orbit by dependency</div>` +
-    shown
-      .map((t) => `<div class="row"><span class="sw" style="background:${COLORS[t]}"></span>${TYPE_LABEL[t]}</div>`)
+/** Bring a project into view: step into a hub, or move to a leaf where it lives. */
+function reveal(n) {
+  if (n.type === "nut" || n.type === "spec") enter(byId.get("spec"));
+  else if (isHub(n)) enter(n);
+  else if (n._radius === undefined && n._home && !unplaced.includes(n)) {
+    // A branch of one or two says less than its place on the whole map.
+    const home = byId.get(n._home);
+    enter(family.get(home.id).length > 3 ? home : byId.get("spec"));
+  }
+  // Names in a branch are already readable, so only the whole map needs to move in.
+  const close = isWhole() && n._leaf && n._radius !== undefined;
+  if (!close) return moveTo(fit(), 900);
+  const [x, y] = at(n);
+  moveTo(frame({ x: x - 190, y: y - 190, width: 380, height: 380 }, 1.6));
+}
+
+// ---- interaction ---------------------------------------------------------------
+
+/** Keep the active node, everything it touches and its path to the centre in ink. */
+function light() {
+  const active = state.hover ?? state.selected;
+  // In a branch the centre relates to everything, so lighting it would say nothing.
+  const on = Boolean(active) && active._radius !== undefined && (isWhole() || active !== state.root);
+  world.classed("quiet", on);
+  relations.selectAll("path").remove();
+  if (!on) return;
+
+  const lit = new Set([active.id]);
+  for (let n = active; n?._parent; n = byId.get(n._parent)) lit.add(n._parent);
+  const below = (n) => {
+    for (const k of kids.get(n.id) ?? []) {
+      lit.add(k.id);
+      below(k);
+    }
+  };
+  if (active.type !== "nut") below(active);
+  const path = new Set(lit);
+
+  // Relations the tree itself does not draw.
+  const others = [];
+  for (const e of active.type === "spec" ? [] : edgesOf.get(active.id)) {
+    const other = byId.get(e.from === active.id ? e.to : e.from);
+    if (other._radius === undefined || active._parent === other.id || other._parent === active.id) continue;
+    lit.add(other.id);
+    others.push({ e, other });
+  }
+  const bend = (n) => xy(n._angle, Math.max(rim * 0.15, n._radius * 0.45));
+  relations
+    .selectAll("path")
+    .data(others)
+    .join("path")
+    .attr("class", ({ e }) => e.type)
+    .attr("d", ({ other }) => `M${at(active)}C${bend(active)} ${bend(other)} ${at(other)}`);
+  world
+    .selectAll(".node")
+    .classed("lit", (n) => lit.has(n.id))
+    .classed("active", (n) => n === active);
+  world.selectAll(".branch").classed("lit", (n) => path.has(n.id));
+}
+
+/** The whole map and its largest families, always one click away. */
+function buildTabs() {
+  const path = isWhole() ? [] : lineage(state.root);
+  const cores = (family.get("spec") ?? [])
+    .filter((n) => n.type === "core_lib")
+    .sort((a, b) => dependents(b) - dependents(a));
+  const tab = (n, label, current) =>
+    `<button type="button" data-view="${esc(n.id)}"${current ? ' aria-current="true"' : ""}>${esc(label)}</button>`;
+  const inCore = cores.includes(path[0]);
+  const deeper = inCore ? path.slice(1) : path;
+  $("tabs").innerHTML =
+    tab(byId.get("spec"), "Whole map", isWhole()) +
+    cores
+      .map((n) => {
+        const here = path[0] === n;
+        const below = here ? deeper.map((d) => `<i>/</i>${tab(d, shortName(d), d === state.root)}`).join("") : "";
+        return tab(n, shortName(n), here && !deeper.length) + below;
+      })
       .join("") +
-    `<div class="row" style="margin-top:6px">Glow: created in the last 90 days<br>Red ring: a breaking release behind</div>`;
+    (inCore ? "" : deeper.map((d) => tab(d, shortName(d), d === state.root)).join(""));
+  for (const b of $("tabs").querySelectorAll("button")) {
+    b.addEventListener("click", () => {
+      const n = byId.get(b.dataset.view);
+      if (state.selected) select(null);
+      $("panel").hidden = true;
+      if (n === state.root) moveTo(fit());
+      enter(n);
+      $("tabs").querySelector("[aria-current]")?.focus({ preventScroll: true });
+    });
+  }
+}
+
+/** Views are history entries, so the browser's Back button steps back out. */
+function remember(push) {
+  const url = new URL(location.href);
+  const set = (key, value) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
+  set("view", isWhole() ? "" : state.root.id);
+  set("node", state.selected?.id);
+  history[push ? "pushState" : "replaceState"](null, "", url);
+}
+
+function openFromUrl(animate) {
+  const params = new URLSearchParams(location.search);
+  const node = byId.get(params.get("node"));
+  const view = byId.get(params.get("view"));
+  enter(view && isHub(view) ? view : byId.get("spec"), { animate, record: false });
+  if (node) select(node, { focus: true });
+  else select(null);
+}
+
+function showTag(ev, n) {
+  const tag =
+    $("tag") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "tag" }));
+  const e = n._edge;
+  let about = "";
+  if (e?.type === "depends_on") {
+    const range = e.declared_range?.startsWith("git:") ? "from git" : e.declared_range;
+    about = `${byId.get(e.to).name} ${range}, ${LAG[e.lag]}`;
+  } else if (e?.type === "runs") {
+    about = `Runs ${byId.get(e.to).name}`;
+  } else if (n.type === "nut") {
+    about = `Implemented by ${edgesOf.get(n.id).length}`;
+  }
+  if (isHub(n) && n !== state.root && n.type !== "spec") about += `${about ? ". " : ""}Click to step inside`;
+  tag.innerHTML = `<b>${esc(n.name)}</b> ${KINDS[n.type]}${about ? `<br>${esc(about)}` : ""}`;
+  tag.style.left = `${Math.min(ev.clientX + 16, innerWidth - tag.offsetWidth - 8)}px`;
+  tag.style.top = `${Math.min(ev.clientY + 16, innerHeight - tag.offsetHeight - 8)}px`;
+}
+
+function select(n, { focus = false } = {}) {
+  state.selected = n;
+  state.hover = null;
+  light();
+  if (!n) {
+    const wasOpen = !$("panel").hidden;
+    $("panel").hidden = true;
+    remember(false);
+    if (wasOpen && !isWhole()) moveTo(fit());
+    return;
+  }
+  const wasClosed = $("panel").hidden;
+  openPanel(describe(n));
+  if (focus) reveal(n);
+  else if (wasClosed && !isWhole()) moveTo(fit()); // keep the whole branch beside the panel
+  light();
+  remember(false);
+}
+
+function openPanel(html) {
+  const panel = $("panel");
+  panel.innerHTML = `<button type="button" class="close">Close</button>${html}`;
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  panel.querySelector(".close").addEventListener("click", () => select(null));
+  for (const a of panel.querySelectorAll("[data-node]")) {
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      select(byId.get(a.dataset.node), { focus: true });
+    });
+  }
+}
+
+const nodeLink = (n) =>
+  `<a href="?node=${encodeURIComponent(n.id)}" data-node="${esc(n.id)}">${esc(n.name)}</a>`;
+
+function describe(n) {
+  const m = n.metrics ?? {};
+  const edges = edgesOf.get(n.id);
+  const out = [
+    `<svg class="seal" viewBox="-52 -52 104 104" aria-hidden="true"><path d="${seal(n.id, 50)}" /></svg>`,
+    `<h1>${esc(n.name)}</h1>`,
+    `<p class="kind">${KINDS[n.type]}${n.language ? `, ${esc(n.language)}` : ""}${["archived", "unmaintained"].includes(n.status) ? `, ${n.status}` : ""}</p>`,
+  ];
+  if (n.url) {
+    out.push(`<p><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url.replace(/^https?:\/\//, ""))}</a></p>`);
+  }
+  if (n.description && n.type !== "nut") out.push(`<p>${esc(n.description)}</p>`);
+
+  const scan = (n.sources ?? []).find((s) => s.kind === "source-scan");
+  const fork = edges.find((e) => e.type === "fork_of" && e.from === n.id);
+  if (n.linkage === "own_implementation") {
+    const where = scan ? `, in <a href="${esc(scan.url)}" target="_blank" rel="noopener">${esc(scan.ref)}</a>` : "";
+    out.push(`<p class="why">Implements Cashu itself${where}, so it connects straight to the spec.</p>`);
+  } else if (n.linkage in UNPLACED) {
+    const [label, why] = UNPLACED[n.linkage];
+    out.push(`<p class="why"><b>${label}.</b> ${why}</p>`);
+  } else if (n.linkage === "repo_unavailable") {
+    out.push(`<p class="why">The listed repository is deleted, private or empty.</p>`);
+  } else if (fork) {
+    out.push(`<p class="why">Carries its own copy of ${nodeLink(byId.get(fork.to))}.</p>`);
+  }
+
+  const facts = [
+    ["Stars", m.stars],
+    ["Contributors", m.contributors],
+    ["Last commit", m.last_commit && ago(m.last_commit)],
+    ["Last release", m.last_release && ago(m.last_release)],
+    ["Recommended on Nostr by", m.recommenders],
+  ].filter(([, v]) => v);
+  if (facts.length) {
+    out.push(`<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`);
+  }
+
+  const uses = edges.filter((e) => e.type === "depends_on" && e.from === n.id);
+  if (uses.length) out.push(`<h2>Depends on</h2><ul>${uses.map((e) => usage(e, byId.get(e.to))).join("")}</ul>`);
+
+  const runs = edges.find((e) => e.type === "runs" && e.from === n.id);
+  if (runs) {
+    const version = runs.sources[0]?.ref?.match(/^version (.+)/)?.[1] ?? "";
+    out.push(`<h2>Runs</h2><ul><li>${nodeLink(byId.get(runs.to))}<span>${esc(version)}</span></li></ul>`);
+  }
+
+  const nuts = edges.filter((e) => e.type === "implements" && e.from === n.id).map((e) => byId.get(e.to));
+  if (nuts.length) {
+    nuts.sort((a, b) => a.id.localeCompare(b.id));
+    const numerals = nuts.map(
+      (t) => `<a href="?node=${t.id}" data-node="${t.id}" title="${esc(t.name)}">${t.id.slice(4)}</a>`,
+    );
+    out.push(`<h2>Implements ${nuts.length} NUT${nuts.length > 1 ? "s" : ""}</h2><p class="nuts">${numerals.join(" ")}</p>`);
+  }
+
+  const by = edges.filter((e) => e.type === "depends_on" && e.to === n.id);
+  if (by.length) {
+    const risk = { behind_major: 0, behind_minor: 1, unknown: 2, ahead: 3, up_to_date: 4 };
+    const behind = by.filter((e) => e.lag === "behind_major").length;
+    by.sort((a, b) => Number(visible.has(b.from)) - Number(visible.has(a.from)) || risk[a.lag] - risk[b.lag]);
+    out.push(
+      `<h2>${by.length === 1 ? "1 project depends" : `${by.length} projects depend`} on it</h2>`,
+      `<p>${behind ? `${behind} of them ${behind > 1 ? "are" : "is"} a breaking release behind. ` : ""}<a href="./impact.html?lib=${encodeURIComponent(n.id)}">See who a release would reach</a></p>`,
+      `<ul>${by.slice(0, 40).map((e) => usage(e, byId.get(e.from))).join("")}</ul>`,
+    );
+    if (by.length > 40) out.push(`<p>The other ${by.length - 40} are on the release impact page.</p>`);
+  }
+
+  const claimed = edges.filter((e) => e.type === "implements" && e.to === n.id).map((e) => byId.get(e.from));
+  if (claimed.length) {
+    claimed.sort(
+      (a, b) =>
+        Number(a.type === "mint_instance") - Number(b.type === "mint_instance") || a.name.localeCompare(b.name),
+    );
+    const rows = claimed.map((c) => `<li>${nodeLink(c)}<span>${KINDS[c.type]}</span></li>`);
+    out.push(`<h2>Implemented by ${claimed.length}</h2><ul>${rows.join("")}</ul>`);
+  }
+  const mints = edges.filter((e) => e.type === "runs" && e.to === n.id).map((e) => byId.get(e.from));
+  if (mints.length) {
+    out.push(
+      `<h2>${mints.length === 1 ? "1 mint runs" : `${mints.length} mints run`} it</h2><ul>${mints.map((c) => `<li>${nodeLink(c)}</li>`).join("")}</ul>`,
+    );
+  }
+  return out.join("");
+}
+
+function usage(e, other) {
+  const range = e.declared_range?.startsWith("git:") ? "git" : (e.declared_range ?? "");
+  const ink = { behind_major: "behind", unknown: "unknown" }[e.lag] ?? "current";
+  return `<li>${nodeLink(other)}<span class="${ink}" title="${LAG[e.lag]}">${esc(range)}</span></li>`;
+}
+
+// ---- stub ----------------------------------------------------------------------
+
+function buildKey() {
+  const line = (ink, text) =>
+    `<li><svg viewBox="0 0 34 12" aria-hidden="true"><path class="branch ${ink}" d="M1 10C12 10 18 2 33 2" /></svg>${text}<span data-ink="${ink}"></span></li>`;
+  const kind = (t) =>
+    `<li><button type="button" aria-pressed="true" data-kind="${t}" title="Show or hide"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${mark(t, 5.5)}" /></svg>${KINDS[t]}<span></span></button></li>`;
+  $("key").innerHTML =
+    `<h2>Lines</h2><ul>${line("current", "On the current major")}${line("behind", "Breaking release behind")}${line("unknown", "Version unknown")}${line("mint", "Live mint")}${line("plain", "Other links")}</ul>` +
+    `<h2>Marks</h2><ul>${RIM_KINDS.map(kind).join("")}</ul>` +
+    `<p>Larger names are more popular and more active. Click a rosette to step inside it.</p>`;
+  for (const b of $("key").querySelectorAll("button")) {
+    b.addEventListener("click", () => {
+      const hide = !state.hidden.has(b.dataset.kind);
+      if (hide) state.hidden.add(b.dataset.kind);
+      else state.hidden.delete(b.dataset.kind);
+      b.setAttribute("aria-pressed", String(!hide));
+      applyFilter();
+    });
+  }
+
+  $("unplaced").textContent = `${unplaced.length} projects aren't on the map`;
+  $("unplaced").addEventListener("click", () => {
+    select(null);
+    const groups = Object.entries(UNPLACED).map(([key, [label, why]]) => {
+      const list = unplaced.filter((n) => n.linkage === key);
+      if (!list.length) return "";
+      list.sort((a, b) => rankOf(b) - rankOf(a) || a.name.localeCompare(b.name));
+      const rows = list.map((n) => `<li>${nodeLink(n)}<span>${KINDS[n.type]}</span></li>`);
+      return `<h2>${label} (${list.length})</h2><p>${why}</p><ul>${rows.join("")}</ul>`;
+    });
+    openPanel(
+      `<h1>Not on the map</h1><p>Listed as Cashu projects, but we found nothing that connects them to the rest.</p>${groups.join("")}`,
+    );
+    moveTo(fit());
+  });
+}
+
+function applyFilter() {
+  world.selectAll(".node, .branch").classed("gone", (n) => n._leaf && n !== state.root && state.hidden.has(n.type));
+}
+
+/** The key counts what is in view, so it describes the branch you are in. */
+function refreshKey() {
+  for (const el of $("key").querySelectorAll("[data-ink]")) {
+    el.textContent = shown.filter((n) => n._ink === el.dataset.ink).length;
+  }
+  for (const b of $("key").querySelectorAll("[data-kind]")) {
+    const count = shown.filter((n) => n._leaf && n.type === b.dataset.kind).length;
+    b.querySelector("span").textContent = count;
+    b.parentElement.hidden = !count;
+  }
 }
 
 function wireSearch() {
-  const input = document.getElementById("search");
+  const input = $("search");
+  const results = $("results");
+  const pool = graph.nodes.filter((n) => visible.has(n.id) || n.linkage);
+  const score = (n, q) => {
+    const name = n.name.toLowerCase();
+    if (name === q) return 0;
+    if (name.startsWith(q)) return 1;
+    if (name.includes(q)) return 2;
+    return [n.id, ...n.aliases].some((x) => x.toLowerCase().includes(q)) ? 3 : 9;
+  };
+  const find = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) return [];
+    return pool
+      .map((n) => ({ n, s: score(n, q) }))
+      .filter(({ s }) => s < 9)
+      .sort((a, b) => a.s - b.s || rankOf(b.n) - rankOf(a.n))
+      .slice(0, 8)
+      .map(({ n }) => n);
+  };
+  const close = () => {
+    results.hidden = true;
+    results.innerHTML = "";
+  };
+  const go = (n) => {
+    input.value = "";
+    close();
+    select(n, { focus: true });
+  };
   input.addEventListener("input", () => {
-    state.query = input.value.trim().toLowerCase();
-    applySearch();
-  });
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      const hit = graph.nodes.find((n) =>
-        visible.has(n.id) && (n.name + " " + n.id).toLowerCase().includes(state.query),
-      );
-      if (hit) {
-        select(hit);
-        focusNode(hit);
-      }
+    const hits = find();
+    results.hidden = !input.value.trim();
+    results.innerHTML = hits.length
+      ? hits
+          .map((n) => `<li><button type="button" data-id="${esc(n.id)}">${esc(n.name)}<span>${KINDS[n.type]}</span></button></li>`)
+          .join("")
+      : `<li class="none">Nothing matches. Try part of the name or the repo.</li>`;
+    for (const b of results.querySelectorAll("button")) {
+      b.addEventListener("click", () => go(byId.get(b.dataset.id)));
     }
   });
-}
-function applySearch() {
-  if (!state.query) {
-    nodeSel.selectAll(".node").style("opacity", null);
-    return;
-  }
-  nodeSel.selectAll(".node").style("opacity", (d) =>
-    (d.name + " " + d.id + " " + (d.aliases || []).join(" ")).toLowerCase().includes(state.query)
-      ? 1
-      : 0.08,
-  );
-}
-
-// ---- tooltip ----
-let tip;
-function tooltip(ev, d) {
-  if (!tip) {
-    tip = d3.select("body").append("div").attr("class", "tooltip");
-  }
-  const m = d.metrics || {};
-  const bits = [];
-  if (m.stars !== undefined) bits.push(`★ ${m.stars}`);
-  if (m.contributors !== undefined) bits.push(`${m.contributors} contributors`);
-  if (d.type === "nut" && d.tags) bits.push(d.tags.join(", "));
-  tip.html(`<b>${esc(d.name)}</b><br><span style="color:var(--dim)">${TYPE_LABEL[d.type] || d.type}</span>${bits.length ? "<br>" + bits.join(" · ") : ""}`);
-  moveTooltip(ev);
-  tip.style("display", "block");
-}
-function moveTooltip(ev) {
-  if (tip) tip.style("left", ev.clientX + 14 + "px").style("top", ev.clientY + 14 + "px");
-}
-function hideTooltip() {
-  if (tip) tip.style("display", "none");
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && find()[0]) go(find()[0]);
+    if (ev.key === "ArrowDown") results.querySelector("button")?.focus();
+  });
+  document.addEventListener("click", (ev) => $("find").contains(ev.target) || close());
 }
