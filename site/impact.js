@@ -30,7 +30,7 @@ fetch("./data/impact.json")
   .then((data) => {
     report = data;
     start();
-    $("boot").classList.add("hidden");
+    $("boot").remove();
     $("impact").hidden = false;
   })
   .catch((err) => {
@@ -152,7 +152,7 @@ function versionLines(dependents) {
 function row(d) {
   const floor = rangeFloor(d.range, d.registry);
   const scope = d.scope === "service" ? "runs it as a container" : d.scope === "dev" ? "dev or test only" : "";
-  const detail = [d.type.replace("_", " "), d.stars ? `★ ${d.stars}` : "", scope].filter(Boolean).join(" · ");
+  const detail = [d.type.replace("_", " "), d.stars ? `${d.stars} star${d.stars === 1 ? "" : "s"}` : "", scope].filter(Boolean).join(", ");
   const range = !floor && d.range.startsWith("git:") ? d.range.replace("git:", "git ") : d.range;
   return `<tr${d.active ? "" : ' class="inactive"'}>
     <td><a href="./?node=${encodeURIComponent(d.id)}">${esc(d.name)}</a><small>${esc(detail)}</small></td>
