@@ -5,6 +5,10 @@ export interface PackageEntry {
   registry: RegistryId;
   name: string;
   node: string;
+  /** the package that replaced this one; version lag is measured against it */
+  supersededBy?: string;
+  /** others have used this name too, so defining it does not make a repo a fork */
+  genericName?: boolean;
 }
 
 export interface PackageIndex {
@@ -13,7 +17,7 @@ export interface PackageIndex {
 }
 
 interface PackagesFile {
-  packages?: Array<{ registry: string; name: string; node: string }>;
+  packages?: Array<{ registry: string; name: string; node: string; superseded_by?: string; generic_name?: boolean }>;
 }
 
 const VALID: ReadonlySet<string> = new Set([
@@ -25,6 +29,7 @@ const VALID: ReadonlySet<string> = new Set([
   "pub",
   "maven",
   "swift",
+  "docker",
 ]);
 
 /**
@@ -40,6 +45,8 @@ export async function loadPackages(): Promise<PackageIndex> {
       registry: p.registry as RegistryId,
       name: p.name,
       node: normalizeNodeId(p.node),
+      ...(p.generic_name ? { genericName: true } : {}),
+      ...(p.superseded_by ? { supersededBy: p.superseded_by } : {}),
     });
   }
 

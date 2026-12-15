@@ -13,9 +13,11 @@
     "graph": "tsx src/cli.ts graph",
     "impact": "tsx src/cli.ts impact",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "smol-toml": "^1.9.1",
     "socks-proxy-agent": "^10.1.0",
     "yaml": "^2.6.0",
     "zod": "^3.23.8"

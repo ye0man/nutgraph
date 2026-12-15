@@ -2,82 +2,91 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { CodeHost, RawDependency, RepoMeta } from "./types.js";
+import type { CodeHost, HostRead, RepoContents, RepoMeta } from "./types.js";
 import type { DataQualityLog } from "../data-quality.js";
-import { isManifestPath, parseManifest } from "../ingest/manifests.js";
-import { CACHE_DIR, exists, fetchJson, fetchJsonPost, fetchOptionalText, githubToken } from "../util.js";
+import {
+  compareManifestPaths,
+  isManifestPath,
+  parseRepoManifests,
+  type ManifestText,
+} from "../ingest/manifests.js";
+import {
+  CACHE_DIR,
+  cacheAgeMs,
+  fetchJson,
+  fetchJsonPost,
+  fetchResult,
+  githubToken,
+  pMap,
+  sleep,
+} from "../util.js";
+import { compareVersions, parseVersion } from "../../site/range.js";
 
 const GRAPHQL = "https://api.github.com/graphql";
 
 interface GraphqlRepo {
+  nameWithOwner: string;
   stargazerCount: number;
   forkCount: number;
   isArchived: boolean;
   createdAt: string;
   pushedAt: string;
+  parent: { nameWithOwner: string } | null;
+  primaryLanguage: { name: string } | null;
   issues: { totalCount: number };
   releases: { totalCount: number; nodes: Array<{ publishedAt: string }> };
+  refs: { nodes: Array<{ name: string }> } | null;
   defaultBranchRef: { target: { committedDate?: string } } | null;
 }
 
 const REPO_QUERY = `
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
+    nameWithOwner
     stargazerCount
     forkCount
     isArchived
     createdAt
     pushedAt
+    parent { nameWithOwner }
+    primaryLanguage { name }
     issues(states: OPEN) { totalCount }
     releases(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
       totalCount
       nodes { publishedAt }
     }
+    refs(refPrefix: "refs/tags/", first: 30, orderBy: { field: TAG_COMMIT_DATE, direction: DESC }) {
+      nodes { name }
+    }
     defaultBranchRef { target { ... on Commit { committedDate } } }
   }
 }`;
 
-/**
- * Fallback dependency source: GitHub's dependency graph. It is convenient
- * (covers ecosystems we don't parse) but has been observed returning 502s and
- * empty results, so it is only consulted when direct manifest parsing finds
- * nothing.
- */
-const DEPS_QUERY = `
-query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    dependencyGraphManifests(first: 25) {
-      totalCount
-      nodes {
-        filename
-        parseable
-        dependencies(first: 100) {
-          nodes { packageName requirements packageManager }
-        }
-      }
-    }
-  }
-}`;
+/** Large monorepos (cdk) have ~50 manifests; beyond this we are reading noise. */
+const MAX_MANIFESTS = 60;
+const MAX_SOURCE_FILES = 40;
+/** Contributor counts move slowly and cost one REST call each. */
+const CONTRIBUTORS_MAX_AGE_MS = 7 * 24 * 3_600_000;
 
-/** package managers we care about, normalized to registry ids */
-const MANAGER_MAP: Record<string, string> = {
-  NPM: "npm",
-  CARGO: "crates",
-  PIP: "pypi",
-  NUGET: "nuget",
-  GO: "go",
-  PUB: "pub",
-  SWIFT: "swift",
-  MAVEN: "maven",
-  GRADLE: "maven",
-};
+interface Blob {
+  path: string;
+  type: string;
+  sha: string;
+  size?: number;
+}
 
 export class GitHubHost implements CodeHost {
   id = "github";
   private token?: string;
-  private repoCache = new Map<string, GraphqlRepo | null>();
+  private refresh: boolean;
   /** Per-run budget for anonymous API calls (GitHub allows ~60/hour/IP). */
   private unauthBudget = 45;
+  private blobs = new Map<string, Blob[]>();
+
+  constructor(opts: { token?: string; refresh?: boolean } = {}) {
+    this.token = opts.token ?? githubToken() ?? ghToken();
+    this.refresh = opts.refresh ?? false;
+  }
 
   private takeUnauth(): boolean {
     if (this.unauthBudget <= 0) return false;
@@ -85,183 +94,146 @@ export class GitHubHost implements CodeHost {
     return true;
   }
 
-  constructor(token?: string) {
-    this.token = token ?? githubToken() ?? ghToken();
-  }
-
   private headers(): Record<string, string> {
     return this.token ? { authorization: `Bearer ${this.token}` } : {};
   }
 
-  private split(repo: string): [string, string] {
+  async fetchRepoMeta(repo: string): Promise<HostRead<RepoMeta>> {
     const [owner, name] = repo.split("/");
-    return [owner ?? "", name ?? ""];
-  }
-
-  private async queryRepo(repo: string, refresh: boolean): Promise<GraphqlRepo | null> {
-    if (!refresh && this.repoCache.has(repo)) return this.repoCache.get(repo) ?? null;
-    const [owner, name] = this.split(repo);
-    if (!owner || !name) return null;
-    // GitHub returns HTTP 200 with an `errors` body (often a secondary rate
-    // limit) and a null repository. Treat that as retryable and never cache it.
-    const shouldCache = (j: unknown): boolean =>
-      Boolean((j as { data?: { repository?: unknown } })?.data?.repository);
+    if (!owner || !name) return { status: "missing" };
+    type Response = {
+      data?: { repository: GraphqlRepo | null };
+      errors?: Array<{ type?: string }>;
+    };
+    const notFound = (j: Response | undefined): boolean =>
+      Boolean(j?.errors?.some((e) => e.type === "NOT_FOUND"));
     for (let attempt = 1; attempt <= 4; attempt++) {
-      const res = await fetchJsonPost<{ data?: { repository: GraphqlRepo | null }; errors?: unknown }>(
+      const res = await fetchJsonPost<Response>(
         GRAPHQL,
         { query: REPO_QUERY, variables: { owner, name } },
-        { refresh, headers: this.headers(), shouldCache },
+        {
+          refresh: this.refresh,
+          headers: this.headers(),
+          // GitHub answers HTTP 200 with an `errors` body when it is rate
+          // limiting. That is retryable and must never be cached.
+          shouldCache: (j) => Boolean((j as Response)?.data?.repository),
+        },
       );
-      const repoData = res?.data?.repository ?? null;
-      if (repoData) {
-        this.repoCache.set(repo, repoData);
-        return repoData;
-      }
+      const r = res?.data?.repository;
+      if (r) return { status: "ok", value: toMeta(repo, r) };
+      // A fine-grained token cannot see repos it was not granted, so only an
+      // anonymous read settles whether the repo is really gone.
+      if (notFound(res)) return this.restRepoMeta(repo);
       await sleep(500 * attempt * attempt);
     }
-    this.repoCache.set(repo, null);
-    return null;
+    return this.restRepoMeta(repo);
   }
 
-  async fetchRepoMeta(repo: string, refresh = false): Promise<RepoMeta | undefined> {
-    const r = await this.queryRepo(repo, refresh);
-    if (r) {
-      return {
-        stars: r.stargazerCount,
-        forks: r.forkCount,
-        openIssues: r.issues.totalCount,
-        releases: r.releases.totalCount,
-        createdAt: r.createdAt,
-        pushedAt: r.pushedAt,
-        lastCommit: r.defaultBranchRef?.target?.committedDate,
-        lastRelease: r.releases.nodes[0]?.publishedAt,
-        archived: r.isArchived,
-      };
-    }
-    // The token may not have access to this (public) repo -- e.g. a fine-grained
-    // PAT scoped to selected repositories. Fall back to an unauthenticated REST
-    // read, which still works for public repos (small per-hour budget).
-    return this.restRepoMeta(repo, refresh);
-  }
-
-  private async restRepoMeta(repo: string, refresh: boolean): Promise<RepoMeta | undefined> {
-    const [owner, name] = this.split(repo);
-    if (!owner || !name) return undefined;
-    if (!this.takeUnauth()) return undefined;
-    const j = await fetchJson<{
+  private async restRepoMeta(repo: string): Promise<HostRead<RepoMeta>> {
+    if (!this.takeUnauth()) return { status: "failed" };
+    const res = await fetchResult(`https://api.github.com/repos/${repo}`, {
+      refresh: this.refresh,
+      silent: true,
+    });
+    if (res.status !== "ok") return { status: res.status };
+    const j = JSON.parse(res.text ?? "{}") as {
       stargazers_count?: number;
       forks_count?: number;
       open_issues_count?: number;
       created_at?: string;
       pushed_at?: string;
       archived?: boolean;
-    }>(`https://api.github.com/repos/${owner}/${name}`, { refresh, silent: true });
-    if (!j || j.stargazers_count === undefined) return undefined;
+    };
+    if (j.stargazers_count === undefined) return { status: "failed" };
     return {
-      stars: j.stargazers_count,
-      forks: j.forks_count,
-      openIssues: j.open_issues_count,
-      createdAt: j.created_at,
-      pushedAt: j.pushed_at,
-      lastCommit: j.pushed_at,
-      archived: j.archived,
+      status: "ok",
+      value: {
+        stars: j.stargazers_count,
+        forks: j.forks_count,
+        openIssues: j.open_issues_count,
+        createdAt: j.created_at,
+        pushedAt: j.pushed_at,
+        lastCommit: j.pushed_at,
+        archived: j.archived,
+      },
     };
   }
 
-  async fetchDependencies(repo: string, refresh = false): Promise<RawDependency[]> {
-    // Tier 1: walk the repo tree and parse every manifest (handles monorepos,
-    // where the interesting dependency lives in a nested package.json /
-    // build.gradle, not the root).
-    const paths = await this.listManifestPaths(repo, refresh);
-    const parsedResults = await Promise.all(
-      paths.map(async (p) => {
-        const text = await fetchOptionalText(
-          `https://raw.githubusercontent.com/${repo}/HEAD/${p}`,
-          { refresh },
-        );
-        if (!text) return [];
-        try {
-          return parseManifest(p, text);
-        } catch {
-          return [];
-        }
-      }),
-    );
-    const parsed = parsedResults.flat();
-    if (parsed.length) return parsed;
-    // Tier 2: GitHub's dependency graph (covers ecosystems we don't parse; flaky).
-    return this.fetchGraphqlDependencies(repo, refresh);
-  }
+  /** Walk the repo tree and parse every manifest, nested ones included. */
+  async fetchContents(repo: string): Promise<HostRead<RepoContents>> {
+    const url = `https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`;
+    const opts = { refresh: this.refresh, silent: true };
+    let res = await fetchResult(url, { ...opts, headers: this.headers() });
+    if (res.status !== "ok" && this.takeUnauth()) {
+      // `#anon` changes our cache key without affecting the request.
+      res = await fetchResult(`${url}#anon`, opts);
+    }
+    if (res.status !== "ok") return { status: res.status };
 
-  /** List manifest files in the repo (shallow-first, capped). */
-  private async listManifestPaths(repo: string, refresh: boolean): Promise<string[]> {
-    const [owner, name] = this.split(repo);
-    if (!owner || !name) return [];
-    const url = `https://api.github.com/repos/${owner}/${name}/git/trees/HEAD?recursive=1`;
-    let j = await fetchJson<{ tree?: Array<{ path: string; type: string }> }>(url, {
-      headers: this.headers(),
-      refresh,
-      silent: true,
+    const tree = (JSON.parse(res.text ?? "{}") as { tree?: Blob[] }).tree ?? [];
+    this.blobs.set(repo, tree.filter((t) => t.type === "blob"));
+    const manifests = this.blobs
+      .get(repo)!
+      .filter((t) => isManifestPath(t.path))
+      .sort((a, b) => compareManifestPaths(a.path, b.path))
+      .slice(0, MAX_MANIFESTS);
+
+    const files: ManifestText[] = [];
+    const unread: string[] = [];
+    await pMap(manifests, 8, async (blob) => {
+      const text = await this.readBlob(repo, blob);
+      if (text === undefined) unread.push(blob.path);
+      else files.push({ path: blob.path, text });
     });
-    if (!j && this.takeUnauth()) {
-      // Unauthenticated fallback for public repos the token cannot see.
-      // The `#anon` fragment changes our cache key without affecting the request.
-      j = await fetchJson<{ tree?: Array<{ path: string; type: string }> }>(`${url}#anon`, {
-        refresh,
-        silent: true,
-      });
-    }
-    const paths = (j?.tree ?? [])
-      .filter((t) => t.type === "blob" && isManifestPath(t.path))
-      .map((t) => t.path);
-    paths.sort((a, b) => a.split("/").length - b.split("/").length);
-    return paths.slice(0, 20);
+    files.sort((a, b) => compareManifestPaths(a.path, b.path));
+    const parsed = parseRepoManifests(files);
+    return {
+      status: "ok",
+      value: {
+        dependencies: parsed.dependencies,
+        publishes: parsed.publishes,
+        manifests: files.length,
+        failed: [...parsed.failed, ...unread],
+      },
+    };
   }
 
-  private async fetchGraphqlDependencies(repo: string, refresh: boolean): Promise<RawDependency[]> {
-    const [owner, name] = this.split(repo);
-    if (!owner || !name) return [];
-    const res = await fetchJsonPost<{
-      data?: {
-        repository: {
-          dependencyGraphManifests: {
-            nodes: Array<{
-              filename: string;
-              parseable: boolean;
-              dependencies: {
-                nodes: Array<{ packageName: string; requirements: string; packageManager: string }>;
-              };
-            }>;
-          };
-        } | null;
-      };
-    }>(GRAPHQL, { query: DEPS_QUERY, variables: { owner, name } }, { refresh, headers: this.headers() });
-    const nodes = res?.data?.repository?.dependencyGraphManifests.nodes ?? [];
-    const out: RawDependency[] = [];
-    for (const m of nodes) {
-      if (!m.parseable) continue;
-      for (const d of m.dependencies.nodes) {
-        const manager = MANAGER_MAP[d.packageManager];
-        if (!manager) continue;
-        out.push({ manager, name: d.packageName, requirements: d.requirements, manifest: m.filename, origin: "gh-dependency-graph" });
-      }
-    }
-    return out;
+  /**
+   * Read one file. Cached by blob sha, so the content can never go stale and a
+   * nightly run only downloads files that actually changed.
+   */
+  private async readBlob(repo: string, { path, sha }: Blob): Promise<string | undefined> {
+    const url = `https://raw.githubusercontent.com/${repo}/HEAD/${path.split("/").map(encodeURIComponent).join("/")}`;
+    const res = await fetchResult(url, { cacheKey: `blob:${sha}:${path}`, maxAgeMs: Infinity, silent: true });
+    if (res.status === "ok") return res.text ?? "";
+    return res.status === "missing" ? "" : undefined;
+  }
+
+  async findSource(repo: string, path: RegExp, text: RegExp): Promise<string | undefined> {
+    const candidates = (this.blobs.get(repo) ?? [])
+      .filter((b) => isFirstPartySource(b.path) && path.test(b.path) && (b.size ?? 0) < 500_000)
+      .sort((a, b) => a.path.length - b.path.length)
+      .slice(0, MAX_SOURCE_FILES);
+    const hits: string[] = [];
+    await pMap(candidates, 8, async (blob) => {
+      if (!hits.length && text.test((await this.readBlob(repo, blob)) ?? "")) hits.push(blob.path);
+    });
+    return hits[0];
   }
 
   /** Distinct-contributor count via REST (GraphQL has no count field). */
-  async fetchContributors(repo: string, refresh = false): Promise<number | undefined> {
+  async fetchContributors(repo: string): Promise<number | undefined> {
     const cacheFile = join(CACHE_DIR, `contrib-${hash(repo)}.json`);
-    if (!refresh && (await exists(cacheFile))) {
-      return JSON.parse(await readFile(cacheFile, "utf8")) as number;
-    }
+    const age = await cacheAgeMs(cacheFile);
+    const cached = async (): Promise<number | undefined> =>
+      age === undefined ? undefined : (JSON.parse(await readFile(cacheFile, "utf8")) as number);
+    if (!this.refresh && age !== undefined && age <= CONTRIBUTORS_MAX_AGE_MS) return cached();
     try {
-      const [owner, name] = this.split(repo);
       const res = await fetch(
-        `https://api.github.com/repos/${owner}/${name}/contributors?per_page=1&anon=1`,
+        `https://api.github.com/repos/${repo}/contributors?per_page=1&anon=1`,
         { headers: this.headers() },
       );
-      if (!res.ok) return undefined;
+      if (!res.ok) return cached();
       const link = res.headers.get("link") ?? "";
       const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/);
       const count = m ? Number(m[1]) : ((await res.json()) as unknown[]).length;
@@ -269,25 +241,56 @@ export class GitHubHost implements CodeHost {
       await writeFile(cacheFile, JSON.stringify(count), "utf8");
       return count;
     } catch {
-      return undefined;
+      return cached();
     }
   }
+}
+
+/** Source the project wrote, as opposed to docs, bundles and vendored copies. */
+function isFirstPartySource(path: string): boolean {
+  return (
+    /\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|kts|swift|dart|cs|c|cc|cpp|h|hpp|ex|exs|zig|php|rb)$/i.test(path) &&
+    !/(^|\/)(node_modules|dist|build|vendor|third_party|bundles?|tests?|examples?)\/|\.min\.|[._-]bundle\./i.test(path)
+  );
+}
+
+function toMeta(repo: string, r: GraphqlRepo): RepoMeta {
+  return {
+    stars: r.stargazerCount,
+    forks: r.forkCount,
+    openIssues: r.issues.totalCount,
+    releases: r.releases.totalCount,
+    createdAt: r.createdAt,
+    pushedAt: r.pushedAt,
+    lastCommit: r.defaultBranchRef?.target?.committedDate,
+    lastRelease: r.releases.nodes[0]?.publishedAt,
+    archived: r.isArchived,
+    language: r.primaryLanguage?.name.toLowerCase(),
+    forkOf: r.parent?.nameWithOwner.toLowerCase(),
+    latestVersion: newestStable((r.refs?.nodes ?? []).map((t) => t.name)),
+    movedTo:
+      r.nameWithOwner.toLowerCase() === repo.toLowerCase() ? undefined : r.nameWithOwner.toLowerCase(),
+  };
+}
+
+function newestStable(tags: string[]): string | undefined {
+  const stable = tags
+    .map((tag) => ({ tag, v: parseVersion(tag) }))
+    .filter((t) => t.v && t.v.parts === 3 && !t.v.pre.length);
+  stable.sort((a, b) => compareVersions(b.v!, a.v!));
+  return stable[0]?.tag.replace(/^v/, "");
 }
 
 function hash(s: string): string {
   return createHash("sha1").update(s).digest("hex");
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
-
 /**
  * Report whether we have a working token and how much API budget remains.
  * This is the first thing to look at when a CI run has many METADATA_MISSING
- * issues.
+ * issues, so it is always read live.
  */
-export async function logAuthStatus(dq: DataQualityLog, refresh: boolean): Promise<void> {
+export async function logAuthStatus(dq: DataQualityLog): Promise<void> {
   const token = githubToken() ?? ghToken();
   if (!token) {
     dq.add({
@@ -299,8 +302,12 @@ export async function logAuthStatus(dq: DataQualityLog, refresh: boolean): Promi
     });
     return;
   }
-  const headers = { authorization: `Bearer ${token}` };
-  const user = await fetchJson<{ login?: string }>("https://api.github.com/user", { headers, refresh });
+  const live = {
+    headers: { authorization: `Bearer ${token}` },
+    refresh: true,
+    offlineFallback: false,
+  };
+  const user = await fetchJson<{ login?: string }>("https://api.github.com/user", live);
   if (!user?.login) {
     dq.add({
       code: "AUTH_REJECTED",
@@ -308,13 +315,13 @@ export async function logAuthStatus(dq: DataQualityLog, refresh: boolean): Promi
       subject: "github token",
       detail: "A token is set but GitHub rejected it for /user (403/401).",
       suggestion:
-        "Most likely a fine-grained PAT that does not include these repos. Use a classic PAT with public_repo, or grant the fine-grained token access to all repositories.",
+        "Most likely expired, or a fine-grained PAT that does not include these repos. Use a classic PAT with public_repo, or grant the fine-grained token access to all repositories.",
     });
     return;
   }
   const rl = await fetchJson<{
     resources?: { graphql?: { remaining?: number; limit?: number }; core?: { remaining?: number } };
-  }>("https://api.github.com/rate_limit", { headers, refresh });
+  }>("https://api.github.com/rate_limit", live);
   dq.add({
     code: "AUTH_STATUS",
     severity: "info",

@@ -4,10 +4,20 @@
 # about the ecosystem, not something we can derive. It is the join key that
 # turns machine-read dependencies into `depends_on` edges.
 #
-# `registry` must be one of: npm, crates, pypi, nuget, go, pub, maven, swift.
-# The dependency's package manager (from the GitHub dependency graph) is mapped
-# onto these (NPM->npm, CARGO->crates, PIP->pypi, NUGET->nuget, GO->go,
-# PUB->pub, MAVEN/GRADLE->maven).
+# `registry` must be one of: npm, crates, pypi, nuget, go, pub, maven, docker.
+#
+# Most packages need no entry here. Two cases are derived automatically:
+#   - a dependency that names a GitHub repo (Go modules, Swift packages, git
+#     URLs, submodules) is matched on the repo itself;
+#   - a Cashu-named package that exactly one project in the graph defines in its
+#     own manifest is matched to that project.
+# PACKAGE_UNMAPPED in DATA_QUALITY.md lists what neither rule could place.
+#
+# `superseded_by` names the package that replaced this one. Version lag is then
+# measured against the successor, not against the last release of a dead package.
+#
+# A repo that defines a package listed here is treated as a fork of its owner,
+# unless the entry says `generic_name: true`.
 #
 # Many packages can map to the same node (coco ships several).
 
@@ -29,6 +39,7 @@ packages:
   - registry: npm
     name: "coco-cashu-core"
     node: cashubtc/coco
+    superseded_by: "@cashu/coco-core"
   - registry: npm
     name: "@cashu/coco-indexeddb"
     node: cashubtc/coco
@@ -47,12 +58,24 @@ packages:
   - registry: npm
     name: "coco-cashu-sqlite3"
     node: cashubtc/coco
+    superseded_by: "@cashu/coco-sqlite"
   - registry: npm
     name: "coco-cashu-sqlite-bun"
     node: cashubtc/coco
+    superseded_by: "@cashu/coco-sqlite-bun"
   - registry: npm
     name: "coco-cashu-react"
     node: cashubtc/coco
+    superseded_by: "@cashu/coco-react"
+
+  - registry: npm
+    name: "coco-cashu-indexeddb"
+    node: cashubtc/coco
+    superseded_by: "@cashu/coco-indexeddb"
+  - registry: npm
+    name: "coco-cashu-expo-sqlite"
+    node: cashubtc/coco
+    superseded_by: "@cashu/coco-expo-sqlite"
 
   # --- cdk (Rust crates published from the monorepo) ---
   - registry: crates
@@ -70,6 +93,7 @@ packages:
   - registry: crates
     name: "cashu"
     node: cashubtc/cdk
+    generic_name: true # several unrelated early crates were also called "cashu"
   - registry: crates
     name: "cashu-crypto"
     node: cashubtc/cdk
@@ -86,3 +110,14 @@ packages:
   - registry: maven
     name: "org.cashudevkit:cdk-android"
     node: cashubtc/cdk-kotlin
+
+  # --- container images (a mint a project runs alongside itself) ---
+  - registry: docker
+    name: "cashubtc/nutshell"
+    node: cashubtc/nutshell
+  - registry: docker
+    name: "cashubtc/mintd"
+    node: cashubtc/cdk-mintd
+  - registry: docker
+    name: "nutmixbtc/nutmix"
+    node: lescuer97/nutmix

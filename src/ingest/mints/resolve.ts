@@ -1,9 +1,9 @@
 import type { Edge, Node, SourceRef } from "../../schema.js";
 import type { DataQualityLog } from "../../data-quality.js";
-import { exists, fetchJson, nowIso, path, readJson, readYaml, writeJson } from "../../util.js";
+import { exists, fetchJson, nowIso, path, pMap, readJson, readYaml, writeJson } from "../../util.js";
 import { discoverNostr, type MintAnnouncement } from "./nostr.js";
 import { discoverDirectories } from "./directories.js";
-import { probeMint, type MintInfo } from "./probe.js";
+import { normalizeMintUrl, probeMint, type MintInfo } from "./probe.js";
 
 interface SourcesFile {
   nostr?: { kinds?: number[]; relays?: string[] };
@@ -56,7 +56,8 @@ export async function resolveMints(
 
   const candidates = new Map<string, Candidate>();
   const addCandidate = (c: Candidate): void => {
-    const key = c.url;
+    const key = normalizeMintUrl(c.url);
+    if (!key) return;
     const prev = candidates.get(key);
     if (prev) {
       prev.sources.push(...c.sources);
@@ -67,7 +68,7 @@ export async function resolveMints(
       prev.implementation ??= c.implementation;
       prev.version ??= c.version;
     } else {
-      candidates.set(key, c);
+      candidates.set(key, { ...c, url: key });
     }
   };
 
@@ -113,6 +114,9 @@ export async function resolveMints(
 
   const list = [...candidates.values()].slice(0, limit);
   const byPubkey = new Map<string, { info: MintInfo; candidate: Candidate }>();
+  // Every URL that answered, including alternates of a mint we keep under another
+  // URL, so the directory fallback below cannot add it a second time.
+  const probedUrls = new Set<string>();
   let probed = 0;
 
   await pMap(list, 8, async (c) => {
@@ -122,6 +126,7 @@ export async function resolveMints(
       networkHint: c.network,
     });
     if (!info) return;
+    probedUrls.add(c.url);
     const existing = byPubkey.get(info.pubkey);
     if (!existing) {
       byPubkey.set(info.pubkey, { info, candidate: c });
@@ -132,7 +137,6 @@ export async function resolveMints(
 
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  const probedUrls = new Set<string>();
 
   const addMint = (
     id: string,
@@ -188,7 +192,6 @@ export async function resolveMints(
   };
 
   for (const { info, candidate } of byPubkey.values()) {
-    probedUrls.add(candidate.url);
     const software =
       implementationToNode(candidate.implementation, softwareAliases) ?? detectSoftware(info, softwareAliases);
     const recommenders = recommenderCounts.get(info.pubkey);
@@ -234,7 +237,9 @@ export async function resolveMints(
   });
 
   const liveUrls = nodes.map((n) => n.url).filter((u): u is string => Boolean(u));
-  const allUrls = [...new Set([...known, ...liveUrls])].sort();
+  const allUrls = [
+    ...new Set([...known, ...liveUrls].map(normalizeMintUrl).filter((u): u is string => Boolean(u))),
+  ].sort();
   await writeJson(knownPath, { updated: nowIso(), count: allUrls.length, urls: allUrls });
 
   return { nodes, edges, candidates: list.length, probed, live: nodes.length };
@@ -246,10 +251,11 @@ function normalizeNetwork(net: string | undefined): string | undefined {
   return ["mainnet", "testnet", "signet", "regtest"].includes(n) ? n : undefined;
 }
 
-/** Stable id fragment for a mint we could not probe (no pubkey). */
+/** Stable id fragment for a mint we could not probe (no pubkey): its host and path. */
 function mintSlug(url: string): string {
   try {
-    return new URL(url).host.toLowerCase();
+    const u = new URL(url);
+    return u.host.toLowerCase() + u.pathname.replace(/\/+$/, "");
   } catch {
     return url.replace(/[^a-z0-9.]/gi, "");
   }
@@ -368,14 +374,4 @@ function dedupeSources(sources: SourceRef[]): SourceRef[] {
     out.push(s);
   }
   return out;
-}
-
-async function pMap<T>(items: T[], concurrency: number, fn: (item: T) => Promise<void>): Promise<void> {
-  let i = 0;
-  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (i < items.length) {
-      await fn(items[i++]!);
-    }
-  });
-  await Promise.all(workers);
 }

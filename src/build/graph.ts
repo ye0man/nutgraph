@@ -1,4 +1,4 @@
-import type { Edge, Graph, Node, SourceRef } from "../schema.js";
+import type { Edge, Freshness, Graph, Node, SourceRef } from "../schema.js";
 import { SCHEMA_VERSION } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
 import {
@@ -11,10 +11,12 @@ import { fetchNuts, nutNodes, type NutImplementerRef, type NutSpec } from "../in
 import { resolveNutSupport } from "../ingest/nut-support.js";
 import { GitHubHost, logAuthStatus } from "../hosts/github.js";
 import { loadPackages } from "../resolve/packages.js";
-import { resolveDependencies } from "../resolve/dependencies.js";
+import { resolveDependencies, type EdgeOverride } from "../resolve/dependencies.js";
 import { resolveMints } from "../ingest/mints/resolve.js";
 import { computeScores } from "../score/rank.js";
+import { canonicalByRepo } from "../resolve/identity.js";
 import {
+  fetchStats,
   fetchText,
   githubRepoFromUrl,
   normalizeNodeId,
@@ -266,9 +268,10 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
 
   // M1: machine-derived software dependency graph + metrics + scoring.
   const packages = await loadPackages();
-  const host = new GitHubHost();
-  await logAuthStatus(dq, refresh);
-  const dep = await resolveDependencies(nodes, host, packages, dq, refresh);
+  const { edges: overrides } = await readYaml<{ edges?: EdgeOverride[] }>(path("overrides", "edges.yaml"));
+  const host = new GitHubHost({ refresh });
+  await logAuthStatus(dq);
+  const dep = await resolveDependencies(nodes, host, packages, dq, refresh, overrides);
 
   // Per-repo NUT support declarations (direct implementers only).
   const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh);
@@ -280,6 +283,10 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
   for (const c of core) {
     const node = byId.get(normalizeNodeId(c.id));
     if (node && !node.primary_parent) node.primary_parent = "spec";
+  }
+
+  for (const n of nodes) {
+    if (n.linkage === "own_implementation") n.primary_parent ??= "spec";
   }
 
   assignTiers(nodes);
@@ -300,11 +307,33 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
   const graph: Graph = {
     schema_version: SCHEMA_VERSION,
     generated_at: nowIso(),
+    freshness: measureFreshness(nodes, dep.metadataCoverage, dq),
     counts: { nodes: nodes.length, edges: edges.length, by_type: byType },
     nodes,
     edges,
   };
   return graph;
+}
+
+function measureFreshness(nodes: Node[], metadataCoverage: number, dq: DataQualityLog): Freshness {
+  const commits = nodes.map((n) => n.metrics.last_commit).filter((c): c is string => Boolean(c));
+  const { stale } = fetchStats;
+  const oldest = [...stale].sort((a, b) => b.ageHours - a.ageHours).slice(0, 20);
+  for (const s of oldest) {
+    dq.add({
+      code: "STALE_SOURCE",
+      severity: "warn",
+      subject: s.url,
+      detail: `Refetch failed; used a cached copy ${s.ageHours}h old.`,
+      suggestion: "Transient unless it repeats for several nights.",
+    });
+  }
+  return {
+    ...(commits.length ? { newest_activity: commits.sort().at(-1)! } : {}),
+    stale_requests: stale.length,
+    max_stale_hours: oldest[0]?.ageHours ?? 0,
+    metadata_coverage: Math.round(metadataCoverage * 1000) / 1000,
+  };
 }
 
 function emptyNode(id: string, type: Node["type"], name: string): Node {
@@ -399,7 +428,7 @@ function addImplementerClaim(
       {
         kind: "spec",
         ref: "cashubtc/nuts README",
-        url: `https://github.com/cashubtc/nuts/blob/master/${nut.number}.md`,
+        url: `https://github.com/cashubtc/nuts/blob/master/${nut.file}`,
       },
     ],
     confidence: 0.9,
@@ -424,10 +453,10 @@ function buildImplementerIndex(nodes: Node[], projects: ProjectOverride[]): Impl
   for (const p of projects) {
     for (const u of p.url_aliases ?? []) byUrl.set(u, normalizeNodeId(p.id));
   }
+  for (const [repo, n] of canonicalByRepo(nodes)) if (!n.retired) byRepo.set(repo, n.id);
   for (const n of nodes) {
     if (n.tags.includes("facet") || n.retired) continue;
     if (n.url) byUrl.set(n.url, n.id);
-    for (const r of n.repos) byRepo.set(r.toLowerCase(), n.id);
     byName.set(n.name.toLowerCase(), n.id);
     for (const a of n.aliases) byName.set(a.toLowerCase(), n.id);
   }
@@ -473,6 +502,8 @@ function assignTiers(nodes: Node[]): void {
     if (n.tags.includes("facet")) {
       const parent = n.primary_parent ? byId.get(n.primary_parent) : undefined;
       n.tier = Math.min(5, (parent?.tier ?? baseTier(parent?.type ?? "library")) + 1);
+    } else if (n.linkage === "own_implementation" && (n.type === "library" || n.type === "mint_software")) {
+      n.tier = 4; // a peer of the SDKs: things are built on it, it is built on the spec
     } else {
       n.tier = baseTier(n.type);
     }

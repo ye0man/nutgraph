@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Release impact · nutgraph</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="page">
+    <header id="topbar">
+      <a class="brand" href="./"><span class="dot"></span> nutgraph</a>
+      <nav><a href="./">Map</a><a href="./impact.html" aria-current="page">Release impact</a></nav>
+      <div id="stats"></div>
+    </header>
+
+    <main id="impact" hidden>
+      <h1>Who does a release reach?</h1>
+      <form id="controls">
+        <label>Library <select id="library"></select></label>
+        <label>Planned version <input id="version" autocomplete="off" spellcheck="false" /></label>
+        <label class="check"><input type="checkbox" id="inactive" /> Include inactive projects</label>
+      </form>
+      <p id="verdict" aria-live="polite"></p>
+      <p id="lines"></p>
+      <div id="tiles" role="group" aria-label="Filter by outcome"></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Project</th><th>Outcome</th><th>Declares</th><th>Against today's release</th><th>Last commit</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <section id="more"></section>
+      <p class="note">
+        Ranges come from each project's own manifests, not lockfiles, so “picks it up” means a fresh install would.
+        Data: <a href="./data/impact.json">impact.json</a> · <a href="./data/schema.md">schema</a>
+      </p>
+    </main>
+
+    <div id="boot">Loading release data…</div>
+    <script type="module" src="./impact.js"></script>
+  </body>
+</html>

@@ -20,11 +20,16 @@ export interface ProbeOptions {
   networkHint?: string;
 }
 
-function normalize(url: string): string | undefined {
+/**
+ * Canonical mint URL. The path is part of a mint's identity: one host can serve
+ * several mints (https://mint.minibits.cash/Bitcoin), each with its own /v1/info.
+ */
+export function normalizeMintUrl(url: string): string | undefined {
   try {
     const u = new URL(url.trim());
     if (u.protocol !== "http:" && u.protocol !== "https:") return undefined;
-    return `${u.protocol}//${u.host}`;
+    const path = u.pathname.replace(/\/v1\/info\/?$/, "").replace(/\/+$/, "");
+    return `${u.protocol}//${u.host}${path}`;
   } catch {
     return undefined;
   }
@@ -36,7 +41,7 @@ function normalize(url: string): string | undefined {
  */
 export async function probeMint(rawUrl: string, opts: ProbeOptions = {}): Promise<MintInfo | undefined> {
   const { timeoutMs = 8000, socksProxy, networkHint } = opts;
-  const url = normalize(rawUrl);
+  const url = normalizeMintUrl(rawUrl);
   if (!url) return undefined;
 
   const isOnion = new URL(url).hostname.endsWith(".onion");

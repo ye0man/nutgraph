@@ -9,7 +9,7 @@ import { z } from "zod";
  * migration note in DATA_QUALITY.md.
  */
 
-export const SCHEMA_VERSION = "1.1.0";
+export const SCHEMA_VERSION = "1.2.0";
 
 export const NodeType = z.enum([
   "spec", // the protocol hub itself (the gravitational center)
@@ -53,6 +53,46 @@ export type SemverLag = z.infer<typeof SemverLag>;
 
 export const EdgeRole = z.enum(["primary", "secondary"]);
 export type EdgeRole = z.infer<typeof EdgeRole>;
+
+/**
+ * What kind of reliance a dependency is:
+ *   runtime  shipped with the project
+ *   dev      tooling, tests or an example app only
+ *   service  a container image run alongside it (e.g. a bundled mint)
+ */
+export const DependencyScope = z.enum(["runtime", "dev", "service"]);
+export type DependencyScope = z.infer<typeof DependencyScope>;
+
+/** One declared package behind a depends_on edge (an edge may aggregate several). */
+export const DeclaredPackage = z.object({
+  registry: z.string(),
+  name: z.string(),
+  range: z.string(),
+  scope: DependencyScope,
+  manifest: z.string(),
+  latest: z.string().optional(),
+  lag: SemverLag,
+  accepts_latest: z.boolean().optional(),
+  /** the package that replaced this one; `latest` and `lag` are measured against it */
+  superseded_by: z.string().optional(),
+});
+export type DeclaredPackage = z.infer<typeof DeclaredPackage>;
+
+/**
+ * Why a project sits where it does in the hierarchy, including why it has no
+ * parent. Distinguishes "we could not look" from "we looked and found nothing".
+ */
+export const LinkageStatus = z.enum([
+  "dependency", // has a depends_on edge to a Cashu project
+  "fork", // a fork or vendored copy of a project in the graph
+  "own_implementation", // carries its own Cashu cryptography: attaches to the spec
+  "no_cashu_dependency", // manifests were read; none name a known Cashu package
+  "no_manifest", // public repo, but nothing we can read dependencies from
+  "repo_unavailable", // repo is deleted, private or empty
+  "no_repo", // listed by website only
+  "not_checked", // code host we have no adapter for, or the read failed
+]);
+export type LinkageStatus = z.infer<typeof LinkageStatus>;
 
 /** Where a fact came from. Every computed edge carries at least one source. */
 export const SourceRef = z.object({
@@ -115,6 +155,8 @@ export const Node = z.object({
   retired: z.boolean().optional(),
   /** orbit attachment: which node this one clusters around in the radial layout */
   primary_parent: z.string().optional(),
+  /** why this project is (or is not) attached to something; projects only */
+  linkage: LinkageStatus.optional(),
   /** NUT ids this node implements/claims (mints from /v1/info, libs from curation/detection) */
   nuts: z.array(z.string()).default([]),
   network: z.string().optional(), // mint instances: mainnet | testnet | signet | regtest
@@ -135,14 +177,32 @@ export const Edge = z.object({
   resolved_version: z.string().optional(), // lockfile-pinned version
   latest_at_build: z.string().optional(), // newest upstream version seen
   lag: SemverLag.optional(),
+  /** would a fresh install of the declared range pick up `latest_at_build`? */
+  accepts_latest: z.boolean().optional(),
+  /** every package declaration this edge summarizes; the edge carries the most at-risk one */
+  packages: z.array(DeclaredPackage).optional(),
   sources: z.array(SourceRef).default([]),
   confidence: z.number().min(0).max(1).default(1),
 });
 export type Edge = z.infer<typeof Edge>;
 
+/** How current the underlying evidence is, as opposed to when the file was written. */
+export const Freshness = z.object({
+  /** newest commit seen on any tracked project */
+  newest_activity: z.string().optional(),
+  /** requests answered by an expired cached copy because a refetch failed */
+  stale_requests: z.number(),
+  /** age in hours of the oldest such copy */
+  max_stale_hours: z.number(),
+  /** share of reachable repos whose metadata was read this run */
+  metadata_coverage: z.number(),
+});
+export type Freshness = z.infer<typeof Freshness>;
+
 export const Graph = z.object({
   schema_version: z.literal(SCHEMA_VERSION),
   generated_at: z.string(),
+  freshness: Freshness,
   counts: z.object({
     nodes: z.number(),
     edges: z.number(),
@@ -162,6 +222,8 @@ export const Manifest = z.object({
     edges: z.number(),
     by_type: z.record(z.string(), z.number()),
   }),
+  freshness: Freshness,
+  files: z.record(z.string(), z.string()),
   data_quality_issues: z.number().default(0),
 });
 export type Manifest = z.infer<typeof Manifest>;
