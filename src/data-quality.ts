@@ -51,12 +51,16 @@ const CODE_DOCS: Record<string, string> = {
     "The spec README credits a wallet/mint with a NUT, but no matching node exists (or it is not in the list). Add it to the ontology or accept the missing edge.",
   PACKAGE_TARGET_MISSING:
     "A machine-read dependency maps (via ontology/packages.yaml) to a node that is not in the graph. Add the project or fix the mapping.",
-  MONOREPO_INTERNAL_EDGE:
-    "A dependency resolved to a node in the same repo (a monorepo-internal relationship); it was skipped so it does not create a bogus cross-node edge or orbit parent.",
-  DEP_NO_MANIFEST:
-    "No parseable dependency manifest was found for an open-source project, so it has no depends_on edges.",
   METADATA_MISSING:
-    "Repo metadata could not be fetched (e.g. transient GitHub 502 or missing repo). Metrics/ranking will be absent until a later run fills the cache.",
+    "Repo metadata could not be read this run. Metrics and ranking are absent until a later run succeeds.",
+  REPO_UNAVAILABLE:
+    "A listed repository is deleted, private or empty. Its node stays, with linkage `repo_unavailable`.",
+  REPO_MOVED: "A repository was renamed or transferred; GitHub redirects the listed URL.",
+  MANIFEST_UNREADABLE: "A dependency manifest exists but could not be read or parsed, so its edges may be missing.",
+  PACKAGE_UNMAPPED:
+    "A dependency looks like a Cashu package but no node owns it. Each one is an edge we are probably missing.",
+  OVERRIDE_UNRESOLVED: "An entry in overrides/edges.yaml names a project that is not in the graph.",
+  STALE_SOURCE: "A source could not be refetched, so an expired cached copy was used (oldest 20 shown).",
   AUTH_STATUS: "Which GitHub identity the run authenticated as, and remaining API budget (informational).",
   AUTH_REJECTED:
     "A token is set but GitHub rejected it -- usually a fine-grained PAT that does not cover these repositories, or missing scopes.",

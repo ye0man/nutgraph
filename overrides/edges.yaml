@@ -1,17 +1,68 @@
-# Manual edge overrides -- the escape hatch.
+# Manual dependency edges -- the escape hatch.
 #
-# Use ONLY when machine collection provably cannot see a real relationship
-# (e.g. an app that vendors a library with no manifest). Every override is
-# tagged confidence:1 and source kind "curated", so it is visible as manual in
-# the UI and in the agent bundle.
+# Use ONLY when a real dependency provably cannot be read from a manifest: a
+# library loaded from a CDN, an image name inside deployment code, a tarball
+# fetched in a Dockerfile. Prefer teaching src/ingest/manifests.ts a format over
+# adding entries here; edges are supposed to be computed.
 #
-# Prefer fixing the ontology (identity/type) or the ingest layer over adding
-# overrides here: edges are supposed to be computed, not hand-maintained.
+#   from      node id of the project
+#   to        node id of what it depends on
+#   registry  npm | crates | docker | git ...   (default git: version unknown)
+#   package   package or image name             (default: the target id)
+#   range     version requirement as declared   (omit if it has none)
+#   scope     runtime | dev | service           (default runtime)
+#   evidence  file in the project's repo that shows it (required)
 
-edges: []
-  # - from: someorg/someapp
-  #   to: cashubtc/cashu-ts
-  #   type: depends_on
-  #   role: primary
-  #   declared_range: "~0.15.0"
-  #   note: vendors a bundled copy with no package.json
+edges:
+  - from: satsandsports/blossom-server
+    to: cashubtc/cashu-ts
+    registry: npm
+    package: "@cashu/cashu-ts"
+    range: "3.1.1"
+    evidence: public/index.html # imported from a CDN
+
+  - from: horologger/cashu-startos
+    to: cashubtc/cdk-mintd
+    registry: docker
+    package: cashubtc/mintd
+    scope: service
+    evidence: startos/manifest/index.ts
+
+  - from: asmogo/cashu-operator
+    to: cashubtc/cdk-mintd
+    registry: docker
+    package: cashubtc/mintd
+    range: "0.16"
+    scope: service
+    evidence: api/v1alpha1/cashumint_types.go
+
+  - from: rits1272/tg-mint-orchestrator
+    to: cashubtc/cdk-mintd
+    registry: docker
+    package: cashubtc/mintd
+    range: "=0.14.3"
+    scope: service
+    evidence: group_vars/all.yml
+
+  - from: jurraca/mint-anywhere
+    to: cashubtc/cdk-mintd
+    scope: service
+    evidence: examples/flake.nix # via a fork of cdk
+
+  - from: massmux/nutshell-docker
+    to: cashubtc/nutshell
+    registry: docker
+    package: cashubtc/nutshell
+    range: "=0.15.0"
+    scope: service
+    evidence: Dockerfile # downloads the release tarball
+
+  - from: amperstrand/cashucacher
+    to: cashubtc/nutshell
+    scope: service
+    evidence: docker-compose.yml # builds from the git repo
+
+  - from: aljazceru/nutshell-azure-tee
+    to: cashubtc/nutshell
+    scope: service
+    evidence: README.md # runs a custom fork

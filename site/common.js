@@ -1,0 +1,21 @@
+export function esc(s) {
+  return String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+}
+
+export function ago(iso) {
+  const d = (Date.now() - Date.parse(iso)) / 86400000;
+  if (d < 1) return "today";
+  if (d < 30) return `${Math.round(d)}d ago`;
+  if (d < 365) return `${Math.round(d / 30)}mo ago`;
+  return `${Math.round(d / 365)}y ago`;
+}
+
+/** Builds are nightly, so anything older than three days means the job is failing. */
+export function showFreshness(el, generatedAt, prefix = "") {
+  const stale = (Date.now() - Date.parse(generatedAt)) / 86400000 > 3;
+  el.textContent = `${prefix}updated ${ago(generatedAt)}${stale ? " (nightly build is behind)" : ""}`;
+  el.classList.toggle("stale", stale);
+}

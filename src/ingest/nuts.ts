@@ -9,12 +9,18 @@ export interface NutImplementerRef {
   url?: string;
 }
 
+/** `legacy` NUTs still describe live behaviour, but new work should not build on them. */
+export type NutStanding = "mandatory" | "optional" | "legacy";
+
 export interface NutSpec {
   /** "NUT-07" */
   id: string;
   number: string;
   title: string;
-  mandatory: boolean;
+  /** which table of the spec README lists it */
+  standing: NutStanding;
+  /** file in the spec repo, e.g. "07.md" or "legacy/11.md" */
+  file: string;
   /** wallet implementers, resolved from the spec README's link refs */
   wallets: NutImplementerRef[];
   /** mint implementers */
@@ -91,20 +97,13 @@ export function parseNuts(markdown: string, dq: DataQualityLog): NutSpec[] {
   const refs = linkRefs(markdown);
   const lines = markdown.split(/\r?\n/);
   const specs = new Map<string, NutSpec>();
-  let mode: "mandatory" | "optional" | null = null;
+  let mode: NutStanding | null = null;
 
   for (const line of lines) {
-    if (/^###\s+Mandatory/i.test(line)) {
-      mode = "mandatory";
-      continue;
-    }
-    if (/^###\s+Optional/i.test(line)) {
-      mode = "optional";
-      continue;
-    }
     if (/^#{2,4}\s+/.test(line)) {
       // any other heading ends the table region
-      if (!/^###\s+(Mandatory|Optional)/i.test(line)) mode = null;
+      const heading = line.match(/^###\s+(Mandatory|Optional|Legacy)\b/i)?.[1];
+      mode = heading ? (heading.toLowerCase() as NutStanding) : null;
       continue;
     }
     if (!mode) continue;
@@ -123,11 +122,12 @@ export function parseNuts(markdown: string, dq: DataQualityLog): NutSpec[] {
     const title = (cells[1] ?? "").trim();
     if (!title) continue;
 
-    const mandatory = mode === "mandatory";
-    const wallets = mandatory ? [] : parseImplementers(cells[2] ?? "", refs);
-    const mints = mandatory ? [] : parseImplementers(cells[3] ?? "", refs);
+    // The mandatory table has no implementer columns: everyone implements those.
+    const wallets = parseImplementers(cells[2] ?? "", refs);
+    const mints = parseImplementers(cells[3] ?? "", refs);
+    const file = (cells[0] ?? "").match(/\]\(([^)]+\.md)\)/)?.[1] ?? `${number}.md`;
 
-    specs.set(id, { id, number, title, mandatory, wallets, mints });
+    specs.set(id, { id, number, title, standing: mode, file, wallets, mints });
   }
 
   if (specs.size === 0) {
@@ -142,7 +142,8 @@ export function parseNuts(markdown: string, dq: DataQualityLog): NutSpec[] {
         id: `NUT-${number}`,
         number,
         title,
-        mandatory,
+        standing: mandatory ? "mandatory" : "optional",
+        file: `${number}.md`,
         wallets: [],
         mints: [],
       });
@@ -177,11 +178,11 @@ export function nutNodes(specs: NutSpec[]): Node[] {
     name: `NUT-${s.number}: ${s.title}`,
     host: "github",
     repos: ["cashubtc/nuts"],
-    url: `https://github.com/cashubtc/nuts/blob/master/${s.number}.md`,
+    url: `https://github.com/cashubtc/nuts/blob/master/${s.file}`,
     description: s.title,
     status: "active" as const,
     aliases: [],
-    tags: [s.mandatory ? "mandatory" : "optional"],
+    tags: [s.standing],
     nuts: [],
     sources: [source],
     metrics: {},

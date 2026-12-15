@@ -31,6 +31,8 @@ jobs:
           sleep 5
 
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
       - name: Restore fetch cache
         uses: actions/cache@v4
@@ -44,7 +46,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN_2 }}
           NUTGRAPH_TOR_SOCKS: socks5h://127.0.0.1:9050
+        # Refuses to write, and fails the job, if the result looks stale or gutted
+        # (src/check.ts). The site and dataset then keep the last good build.
         run: npm run build
+
+      - name: Keep the rejected build for inspection
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rejected-build
+          path: dist
+          if-no-files-found: ignore
 
       - name: Commit refreshed outputs
         run: |

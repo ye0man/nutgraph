@@ -9,10 +9,9 @@ it; release tooling and agent context are the others.
 
 > **Live site: https://ye0man.github.io/nutgraph/**
 >
-> Status: **M4**. The pipeline emits the full graph (spec, NUTs, core libs,
-> bindings, projects, **live mints**), with machine-derived version-aware
-> dependencies and a static 2D radial viewer. Mint discovery uses NIP-87 relays,
-> directories, and Tor-aware `/v1/info` probing.
+> Two views: the [map](https://ye0man.github.io/nutgraph/) and
+> [release impact](https://ye0man.github.io/nutgraph/impact.html). The data is
+> published next to them, see [Using the data](#using-the-data).
 
 ## What it does
 
@@ -22,13 +21,30 @@ it; release tooling and agent context are the others.
    that depends on it, which version they pin, and who may break.
 3. **Context** -- a regenerated machine-readable bundle an agent can query.
 
+## Using the data
+
+Everything is served from `https://ye0man.github.io/nutgraph/`:
+
+| file | contents |
+| --- | --- |
+| [`llms.txt`](https://ye0man.github.io/nutgraph/llms.txt) | short orientation for agents |
+| [`data/manifest.json`](https://ye0man.github.io/nutgraph/data/manifest.json) | build time, freshness, counts, file list |
+| [`data/schema.md`](https://ye0man.github.io/nutgraph/data/schema.md) | node and edge types, field meanings |
+| [`data/impact.json`](https://ye0man.github.io/nutgraph/data/impact.json) | per library: who depends on it, on which version |
+| [`data/nodes.jsonl`](https://ye0man.github.io/nutgraph/data/nodes.jsonl), [`data/edges.jsonl`](https://ye0man.github.io/nutgraph/data/edges.jsonl) | the graph, one record per line |
+| [`graph.json`](https://ye0man.github.io/nutgraph/graph.json) | the graph in one file |
+
+`generated_at` is when the files were written; `freshness` is how current the
+evidence behind them is. Check the second one.
+
 ## Architecture
 
 ```
 1. INGEST     repos + services  -> raw metadata, manifests, registry data
 2. RESOLVE    raw              -> canonical projects (nodes) + edges w/ provenance
 3. SCORE      graph            -> metrics, rankings, staleness
-4. BUILD      graph            -> graph.json + snapshots + agent bundle
+4. CHECK      graph            -> refuse to publish stale or gutted data
+5. BUILD      graph            -> graph.json, agent files, impact report, snapshot
 ```
 
 Implemented: **ingest** of the awesome-cashu README, the NUTs spec, repo
@@ -37,7 +53,22 @@ directory JSON, live mints (NIP-87 relays, directories, `/v1/info` over
 clearnet/Tor), and per-repo `nut-support.yaml`; **resolve** of node identity
 (including URL redirects and same-codebase facets), role-scoped NUT support,
 version-aware dependencies, tiers, ranking and mint/software edges; **build** of
-`dist/graph.json`, dated snapshots, and `DATA_QUALITY.md`.
+`site/` (the published artifact), dated snapshots, and `DATA_QUALITY.md`.
+
+### Freshness and the publish check
+
+Responses are cached under `data/cache/` for 12 hours
+(`NUTGRAPH_MAX_AGE_HOURS`), so every nightly run re-reads its sources. File
+contents are cached by git blob sha and never expire. If a refetch fails, the
+expired copy is used and reported as `STALE_SOURCE`.
+
+Before anything is written, [`src/check.ts`](./src/check.ts) compares the new
+graph with the live one. The build fails, and the last good version stays
+published, if the schema is invalid, edges dangle, the awesome-cashu list could
+not be read, no tracked project has a commit in the last 5 days, under 90% of
+repos were readable, a source has been stale for over 3 days, or any node or edge
+type shrank by more than 20%. Rejected output goes to `dist/`. If a large drop is
+real, rebuild with `npm run build -- --force`.
 
 ## The curation line
 
@@ -68,12 +99,35 @@ only spreads nodes *inside* a tier.
 | 1 | NUTs | mandatory and optional NUT rings |
 | 2 | core libs | cashu-ts, cdk, nutshell |
 | 3 | core-adjacent | language bindings, first-party facets (Nutshell mint/CLI) |
-| 4 | SDK / framework | coco |
+| 4 | SDKs and independent implementations | coco, CashuSwift, DotNut |
 | 5 | applications | wallets, apps, mint software, mints, tools, other libraries |
 
 A **facet** (`facet_of`) is a role that shares its parent's codebase, not a
 separate implementation. It nests under the canonical project, inherits its repo
 for metrics/dependencies, and does not carry its own NUT claims.
+
+A project nests under the most specific thing it ships with: an app using coco and
+cashu-ts sits under coco. Dependencies that appear only in tests, examples or
+container files never decide where a library goes.
+
+### Why a project is unconnected
+
+Every project carries a `linkage` saying what its place is based on:
+
+| linkage | meaning |
+| --- | --- |
+| `dependency` | depends on another project in the graph |
+| `fork` | a fork, or a copied codebase that still defines the original's package |
+| `own_implementation` | has its own NUT-00 hash-to-curve code, so it attaches to the spec |
+| `no_cashu_dependency` | manifests were read and none names a Cashu package we know |
+| `no_manifest` | public repo with nothing to read dependencies from |
+| `no_repo` | listed by website only |
+| `repo_unavailable` | the repo is deleted, private or empty |
+| `not_checked` | unsupported code host, or the read failed |
+
+The last five have no place in the hierarchy, and the map shows them apart.
+`PACKAGE_UNMAPPED` in the ledger lists Cashu-looking packages nobody in the graph
+owns; each is an edge we are probably missing.
 
 ## NUT support declarations
 
@@ -95,18 +149,20 @@ unknown role or NUT id is reported in `DATA_QUALITY.md`. The schema lives in
 
 ```sh
 npm install
-npm run build                 # ingest -> resolve -> build -> dist/ + DATA_QUALITY.md + snapshot
+npm run build                 # full pipeline; writes site/, DATA_QUALITY.md and a snapshot
 npm run graph                 # pipeline summary only, writes nothing
 npm run impact -- cashubtc/cashu-ts   # who depends on a lib, most-at-risk first
 npm run typecheck
+npm test
 ```
 
 Set `GITHUB_TOKEN` (or have `gh` authenticated) for metadata. Mint discovery is
-controlled by `NUTGRAPH_MINT_SOURCES` (`seed,directories,nostr`, default all)
+controlled by `NUTGRAPH_MINT_SOURCES` (default `seed,directory_json,nostr`; add
+`directories` to also scrape directory pages)
 and `NUTGRAPH_TOR_SOCKS` (e.g. `socks5h://127.0.0.1:9050`) to reach `.onion`
 mints. Other test filters: `NUTGRAPH_REPOS=owner/a,owner/b`,
-`NUTGRAPH_LIMIT=N`, `NUTGRAPH_MINT_LIMIT=N`. Network responses are cached under
-`data/cache/`; pass `--refresh` to bypass.
+`NUTGRAPH_LIMIT=N`, `NUTGRAPH_MINT_LIMIT=N`. Pass `--refresh` to ignore cached
+responses.
 
 ### View the site
 
@@ -125,16 +181,18 @@ outputs, and deploys the site.
 ```
 ontology/     curated: core.yaml, bindings.yaml, facets.yaml, projects.yaml, packages.yaml, sections.yaml, hosts.yaml
 discovery/    curated: sources.yaml (mint discovery), mints-seed.yaml
-overrides/    curated: edges.yaml (escape hatch)
+overrides/    curated: edges.yaml (dependencies no manifest can show)
 schema/       JSON schema for repo-side nut-support.yaml
 src/hosts/    CodeHost adapter: github (forgejo -> M6)
 src/ingest/   readme, nuts, nut-support, manifests, registries, mints/ (nostr, directories, probe)
-src/resolve/  packages, dependencies (depends_on + semver), versions
+src/resolve/  identity, packages, dependencies (edges, forks, linkage), versions
 src/score/    profiles, rank (popularity/freshness/rings)
-src/build/    graph compose, snapshots, agent bundle
-site/         static 2D radial viewer (d3 from CDN)
+src/build/    graph compose, release impact
+src/check.ts  publish check
+site/         published as is: map, release impact, dataset (data/ is generated)
+test/         unit tests (npm test)
 .github/      nightly build + GitHub Pages deploy
-dist/         generated output (gitignored)
+dist/         builds the publish check rejected (gitignored)
 snapshots/    dated graphs (growth animation + release diffs)
 ```
 
@@ -156,16 +214,16 @@ explains the *classes* so they can be fixed deliberately.
 | Implementer unmatched | The spec README credits a project with a NUT, but no node matched by URL/repo/alias. | A missing compatibility edge. | Add the project or an alias; logged as `NUT_IMPLEMENTER_UNMATCHED`. |
 | Identity redirects | A README/legacy URL redirects to the canonical repo (`cashubtc/cashu` → `cashubtc/nutshell`). | Two nodes for one codebase would split dependency and NUT history. | Canonicalized by `url_aliases` in `ontology/projects.yaml`; logged as `IDENTITY_REDIRECT_MERGED`. |
 | Same-codebase roles | A mint or CLI wallet ships from the parent library's repo. | Without facets the role floats at the spec hub. | Declared in `ontology/facets.yaml`; `FACET_PARENT_MISSING` flags a bad parent. |
-| Orphan structural nodes | A core lib, binding, library or mint software has no dependency parent. | The viewer attaches it to the spec hub. | `ORPHAN_NODE` in the ledger; add `primary_parent` if it belongs elsewhere. |
 | NUT support declarations | `nut-support.yaml` is malformed or names an unknown role/NUT. | That repo's claims are dropped for the run. | `NUT_SUPPORT_PARSE_FAILED`, `NUT_SUPPORT_UNKNOWN_ROLE`, `NUT_SUPPORT_UNKNOWN_NUT`. |
-| `METADATA_MISSING` | Repo metadata fetch failed (transient GitHub 502, or repo moved/renamed). | No metrics/ranking for that node until a later run. | Re-run (failures aren't cached as empty); the retry/backoff usually clears it. |
+| `METADATA_MISSING` | Repo metadata could not be read this run. | No metrics for that node until a later run. | Transient; the next run retries. |
+| `REPO_UNAVAILABLE` | The repo is deleted, private or empty. | The node stays but is hidden in the map. | Fix or remove the awesome-cashu entry. |
+| `REPO_MOVED` | The repo was renamed or transferred. | None: redirects are followed. | Update the awesome-cashu link. |
+| `PACKAGE_UNMAPPED` | A dependency looks like a Cashu package nobody owns. | Probably a missing edge. | Add the publishing project, or map it in `ontology/packages.yaml`. |
+| `STALE_SOURCE` | A source could not be refetched. | An expired copy was used. | Usually transient; the build fails after 3 days. |
 | `PACKAGE_TARGET_MISSING` | A machine-read dependency maps to a node not in the graph. | The edge is dropped. | Add the project, or fix `ontology/packages.yaml`. |
-| Dependency scope unlabelled | Manifests don't say whether a dep is runtime or dev/test. | A dev-only dependency looks like a real one. | M1.5: prefer `dependencies` over `devDependencies`; flag test-only edges. |
-| Monorepo attribution | One repo backs several nodes (e.g. cdk + cdk-mintd). | Repo-level metrics attach to the canonical node; nested manifests (`packages/*/package.json`, `app/build.gradle.kts`) ARE parsed via the git tree. | Per-node crate/module attribution is future work. |
-| Maven version lag | Some artifacts (e.g. `org.cashudevkit:cdk-android`) aren't in Maven Central's search index. | Lag shows `unknown` for those edges. | The edge still exists; improve the Maven lookup later. |
+| Monorepo attribution | One repo backs several nodes (e.g. cdk + cdk-mintd). | Metrics, dependencies and NUT claims attach to the canonical node. | Per-crate attribution is future work. |
 | Stale projects hidden | Display-only rule: no commit in >1y, or marked unmaintained/archived. | Hidden in the viewer (data retained in `graph.json`). | `HIDE_AFTER_DAYS` in `site/app.js`. |
-| GitHub dependency-graph flakiness | The GraphQL dependency field returns 502s/empties under load. | Was the sole dep source; now only a fallback. | Primary source is direct manifest parsing (tier 1); GraphQL is a fallback for unparsed ecosystems (NuGet/Maven/Swift). |
-| Semver `unknown` | Range is non-semver (git URL, `workspace:`, PR ref). | Lag not computed for that edge. | Expected; shown as `unknown`. |
+| Semver `unknown` | The requirement is a git ref, path, snapshot build or unversioned image. | Lag not computed for that edge. | Expected; shown as `unknown`. |
 | Semver `ahead` | Declared range is ahead of the latest *stable* release (a pre-release or unreleased major, e.g. cashu-ts v5 RC). | Not stale; the dependent is proactively on a newer line. | Expected; shown as `ahead`. Track pre-release tags if ahead-vs-behind matters within the same major. |
 | Mint software unknown | `/v1/info` rarely reports the implementation. | `runs` edges are sparse; some mints attach to the spec instead of their software. | Detection is name/version heuristics; add curated mappings or mint-side reporting. |
 | Mint network junk | Some NIP-87 announcements put free text in the `n` tag. | Bad `network` values. | Sanitized to mainnet/testnet/signet/regtest; unknown → unset. |
@@ -182,7 +240,8 @@ explains the *classes* so they can be fixed deliberately.
 - **M2** NUT axis: `implements` edges from live-mint `/v1/info` plus the spec README. *(done)*
 - **M3** mint discovery: NIP-87 relays, directory fan-in, seed list, Tor-aware `/v1/info` probing, pubkey identity. *(done)*
 - **M4** static 2D radial site: spec at center, NUT ring, core/binding rings, dependency orbit, detail panel, filters, search. *(done)*
-- **M5** agent bundle + snapshots: `nodes/edges.jsonl`, `schema.md`, `manifest.json`, growth animation.
+- **M5** agent files, release-impact page, publish check, linkage. *(done)*
+  Still open: a growth animation over the snapshots.
 - **M5.5** hierarchy model: identity/redirect resolution, `facet_of` roles, curated
   tiers (core → SDK → app), per-repo `nut-support.yaml`, role-scoped `implements`
   edges. *(done)*

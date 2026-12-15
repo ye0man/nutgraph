@@ -1,6 +1,7 @@
-import { fetchJson } from "../util.js";
+import { fetchJson, fetchText } from "../util.js";
+import { parseVersion } from "../../site/range.js";
 
-export type RegistryId = "npm" | "crates" | "pypi" | "nuget" | "go" | "pub" | "maven" | "swift";
+export type RegistryId = "npm" | "crates" | "pypi" | "nuget" | "go" | "pub" | "maven" | "swift" | "git" | "docker";
 
 /** Latest published stable version of a package, from its registry. */
 export async function latestVersion(
@@ -36,7 +37,7 @@ export async function latestVersion(
           `https://api.nuget.org/v3-flatcontainer/${name.toLowerCase()}/index.json`,
           opts,
         );
-        return j?.versions?.[j.versions.length - 1];
+        return j?.versions?.filter((v) => !parseVersion(v)?.pre.length).pop() ?? j?.versions?.pop();
       }
       case "go": {
         const j = await fetchJson<{ Version?: string }>(
@@ -55,16 +56,16 @@ export async function latestVersion(
       case "maven": {
         const [group, artifact] = name.split(":");
         if (!group || !artifact) return undefined;
-        const j = await fetchJson<{ response?: { docs?: Array<{ latestVersion?: string }> } }>(
-          `https://search.maven.org/solrsearch/select?q=g:%22${encodeURIComponent(group)}%22+AND+a:%22${encodeURIComponent(artifact)}%22&rows=1&wt=json`,
+        // The repository itself, not search.maven.org: the search index omits artifacts.
+        const xml = await fetchText(
+          `https://repo1.maven.org/maven2/${group.replace(/\./g, "/")}/${artifact}/maven-metadata.xml`,
           opts,
         );
-        return j?.response?.docs?.[0]?.latestVersion;
+        const versions = [...(xml ?? "").matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]!);
+        return versions.filter((v) => !parseVersion(v)?.pre.length).pop() ?? versions.pop();
       }
-      case "swift":
-        // No central Swift package registry; version tracking is a known gap.
-        return undefined;
       default:
+        // swift, git and docker have no registry; callers use the repo's newest tag.
         return undefined;
     }
   } catch {

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { mkdir, readFile, writeFile, access, stat } from "node:fs/promises";
 import { constants } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -45,9 +45,13 @@ function sha1(s: string): string {
 }
 
 export interface FetchOptions {
-  /** bypass the on-disk cache */
+  /** ignore any cached copy, however recent (a failed fetch may still fall back to it) */
   refresh?: boolean;
-  /** return cached content if the network fails (default true) */
+  /** how old a cached copy may be before it must be refetched */
+  maxAgeMs?: number;
+  /** cache identity, when it is something better than the URL (e.g. a git blob sha) */
+  cacheKey?: string;
+  /** return an expired cached copy if the network fails (default true) */
   offlineFallback?: boolean;
   /** suppress the console warning on failure */
   silent?: boolean;
@@ -56,65 +60,132 @@ export interface FetchOptions {
 }
 
 /**
- * Fetch a URL as text, with an on-disk cache under data/cache/.
- *
- * The cache exists for two reasons: (1) keep nightly runs inside API rate
- * limits and (2) make local iteration fast and offline-friendly. Every network
- * fact in the pipeline should go through here.
+ * Cached responses expire. Without this, a cache restored by CI is served
+ * forever and the nightly build republishes the same facts with a new date.
  */
-export async function fetchText(
-  url: string,
-  opts: FetchOptions = {},
-): Promise<string | undefined> {
-  const { refresh = false, offlineFallback = true, silent = false, headers = {}, timeoutMs = 30000 } = opts;
-  const cacheFile = join(CACHE_DIR, `${sha1(url)}.txt`);
+export const DEFAULT_MAX_AGE_MS = Number(process.env.NUTGRAPH_MAX_AGE_HOURS ?? "12") * 3_600_000;
 
-  if (!refresh && (await exists(cacheFile))) {
-    return readFile(cacheFile, "utf8");
+export type FetchStatus =
+  | "ok"
+  /** the server says it does not exist (404, 410, 451) or is empty (409) */
+  | "missing"
+  /** no usable response and no cached copy */
+  | "failed";
+
+export interface FetchResult {
+  status: FetchStatus;
+  text?: string;
+}
+
+/** What the run actually read, so the publish check can judge freshness. */
+export const fetchStats = {
+  network: 0,
+  cached: 0,
+  failed: 0,
+  /** expired copies served because a refetch failed */
+  stale: [] as Array<{ url: string; ageHours: number }>,
+};
+
+export async function cacheAgeMs(file: string): Promise<number | undefined> {
+  try {
+    return Date.now() - (await stat(file)).mtimeMs;
+  } catch {
+    return undefined;
+  }
+}
+
+interface CachedRequest {
+  url: string;
+  init?: RequestInit;
+  cacheFile: string;
+  attempts: number;
+  /** decide whether a successful body is worth caching and returning as fresh */
+  shouldCache?: (text: string) => boolean;
+}
+
+const MISSING = new Set([404, 409, 410, 451]);
+
+/**
+ * The one network path. A copy younger than `maxAgeMs` is served from disk;
+ * otherwise we refetch, and only fall back to the expired copy if that fails
+ * (recorded in `fetchStats.stale`). An empty file is a cached "missing".
+ */
+async function cachedRequest(req: CachedRequest, opts: FetchOptions): Promise<FetchResult> {
+  const {
+    refresh = false,
+    maxAgeMs = DEFAULT_MAX_AGE_MS,
+    offlineFallback = true,
+    silent = false,
+    headers = {},
+    timeoutMs = 30000,
+  } = opts;
+  const fromCache = async (): Promise<FetchResult> => {
+    const text = await readFile(req.cacheFile, "utf8");
+    return text.length ? { status: "ok", text } : { status: "missing" };
+  };
+
+  const age = await cacheAgeMs(req.cacheFile);
+  if (!refresh && age !== undefined && age <= maxAgeMs) {
+    const hit = await fromCache();
+    if (hit.status === "missing" || !req.shouldCache || req.shouldCache(hit.text ?? "")) {
+      fetchStats.cached++;
+      return hit;
+    }
   }
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  let lastError = "";
+  for (let attempt = 1; attempt <= req.attempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const res = await fetch(url, {
+      const res = await fetch(req.url, {
+        ...req.init,
         headers: { "user-agent": "nutgraph/0.0.1", ...headers },
         signal: controller.signal,
       });
-      clearTimeout(timer);
-      if (res.status === 404) {
+      if (MISSING.has(res.status)) {
         await mkdir(CACHE_DIR, { recursive: true });
-        await writeFile(cacheFile, "", "utf8");
-        return undefined;
+        await writeFile(req.cacheFile, "", "utf8");
+        fetchStats.network++;
+        return { status: "missing" };
       }
-      if (res.status === 502 || res.status === 503 || res.status === 429 || res.status >= 500) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
-      await mkdir(CACHE_DIR, { recursive: true });
-      await writeFile(cacheFile, text, "utf8");
-      return text;
+      fetchStats.network++;
+      if (!req.shouldCache || req.shouldCache(text)) {
+        await mkdir(CACHE_DIR, { recursive: true });
+        await writeFile(req.cacheFile, text, "utf8");
+      }
+      return { status: "ok", text };
     } catch (err) {
-      if (attempt < 3) {
-        await sleep(400 * attempt * attempt);
-        continue;
-      }
-      if (offlineFallback && (await exists(cacheFile))) {
-        const cached = await readFile(cacheFile, "utf8");
-        return cached.length ? cached : undefined;
-      }
-      if (!silent) console.warn(`[fetch] failed: ${url} -- ${(err as Error).message}`);
-      return undefined;
+      lastError = (err as Error).message;
+      if (attempt < req.attempts) await sleep(500 * attempt * attempt);
+    } finally {
+      clearTimeout(timer);
     }
   }
-  return undefined;
+
+  if (offlineFallback && age !== undefined) {
+    fetchStats.stale.push({ url: req.url, ageHours: Math.round(age / 3_600_000) });
+    return fromCache();
+  }
+  fetchStats.failed++;
+  if (!silent) console.warn(`[fetch] failed: ${req.url} -- ${lastError}`);
+  return { status: "failed" };
 }
 
-export async function fetchJson<T>(
-  url: string,
-  opts: FetchOptions = {},
-): Promise<T | undefined> {
+/** Fetch a URL, keeping "does not exist" distinct from "could not be read". */
+export async function fetchResult(url: string, opts: FetchOptions = {}): Promise<FetchResult> {
+  const cacheFile = join(CACHE_DIR, `${sha1(opts.cacheKey ?? url)}.txt`);
+  return cachedRequest({ url, cacheFile, attempts: 3 }, opts);
+}
+
+/** Fetch a URL as text, or undefined if it is missing or unreadable. */
+export async function fetchText(url: string, opts: FetchOptions = {}): Promise<string | undefined> {
+  return (await fetchResult(url, opts)).text;
+}
+
+export async function fetchJson<T>(url: string, opts: FetchOptions = {}): Promise<T | undefined> {
   const text = await fetchText(url, opts);
   if (text === undefined) return undefined;
   try {
@@ -133,112 +204,44 @@ export async function fetchJsonPost<T>(
   body: unknown,
   opts: FetchOptions & { shouldCache?: (json: unknown) => boolean } = {},
 ): Promise<T | undefined> {
-  const { refresh = false, offlineFallback = true, headers = {}, timeoutMs = 30000, shouldCache } = opts;
-  const cacheFile = join(CACHE_DIR, `${sha1(url + "\n" + JSON.stringify(body))}.json`);
-
-  if (!refresh && (await exists(cacheFile))) {
-    const cached = JSON.parse(await readFile(cacheFile, "utf8")) as unknown;
-    if (!shouldCache || shouldCache(cached)) return cached as T;
-  }
-  const attempts = 4;
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "user-agent": "nutgraph/0.0.1",
-          "content-type": "application/json",
-          ...headers,
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.status === 502 || res.status === 503 || res.status === 429 || res.status >= 500) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status} ${body.slice(0, 200)}`);
-      }
-      const text = await res.text();
-      const parsed = JSON.parse(text) as unknown;
-      // Only cache responses the caller considers valid (e.g. not GraphQL errors).
-      if (!shouldCache || shouldCache(parsed)) {
-        await mkdir(CACHE_DIR, { recursive: true });
-        await writeFile(cacheFile, text, "utf8");
-      }
-      return parsed as T;
-    } catch (err) {
-      if (attempt === attempts) {
-        if (offlineFallback && (await exists(cacheFile))) {
-          return JSON.parse(await readFile(cacheFile, "utf8")) as T;
-        }
-        console.warn(`[fetch:post] failed: ${url} -- ${(err as Error).message}`);
-        return undefined;
-      }
-      await sleep(500 * attempt * attempt);
-    }
-  }
-  return undefined;
+  const { shouldCache, headers = {}, ...rest } = opts;
+  const payload = JSON.stringify(body);
+  const { text } = await cachedRequest(
+    {
+      url,
+      init: { method: "POST", body: payload },
+      cacheFile: join(CACHE_DIR, `${sha1(url + "\n" + payload)}.json`),
+      attempts: 4,
+      shouldCache: shouldCache && ((t) => shouldCache(tryParse(t))),
+    },
+    { ...rest, headers: { "content-type": "application/json", ...headers } },
+  );
+  return text === undefined ? undefined : (tryParse(text) as T | undefined);
 }
 
-function sleep(ms: number): Promise<void> {
+function tryParse(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/**
- * Fetch a file that may legitimately not exist (manifests, lockfiles). Returns
- * undefined on 404 without noise, and caches the miss (empty sentinel) so we
- * don't refetch 404s every run.
- */
-export async function fetchOptionalText(
-  url: string,
-  opts: FetchOptions = {},
-): Promise<string | undefined> {
-  const { refresh = false, headers = {}, timeoutMs = 20000 } = opts;
-  const cacheFile = join(CACHE_DIR, `opt-${sha1(url)}.txt`);
-  if (!refresh && (await exists(cacheFile))) {
-    const cached = await readFile(cacheFile, "utf8");
-    return cached.length ? cached : undefined;
-  }
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const res = await fetch(url, {
-        headers: { "user-agent": "nutgraph/0.0.1", ...headers },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      await mkdir(CACHE_DIR, { recursive: true });
-      if (res.status === 404) {
-        await writeFile(cacheFile, "", "utf8");
-        return undefined;
-      }
-      if (res.status === 502 || res.status === 503 || res.status === 429 || res.status >= 500) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      await writeFile(cacheFile, text, "utf8");
-      return text;
-    } catch (err) {
-      if (attempt < 3) {
-        await sleep(400 * attempt * attempt);
-        continue;
-      }
-      if (await exists(cacheFile)) {
-        const cached = await readFile(cacheFile, "utf8");
-        return cached.length ? cached : undefined;
-      }
-      console.warn(`[fetch:opt] failed: ${url} -- ${(err as Error).message}`);
-      return undefined;
-    }
-  }
-  return undefined;
+/** Minimal p-map with bounded concurrency. */
+export async function pMap<T>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  let i = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (i < items.length) await fn(items[i++]!);
+  });
+  await Promise.all(workers);
 }
 
 export function githubToken(): string | undefined {
@@ -265,6 +268,12 @@ export function githubRepoFromUrl(url: string): string | undefined {
   const m = url.match(/^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/#?]+)/i);
   if (!m) return undefined;
   return `${m[1]}/${m[2]}`.replace(/\.git$/, "");
+}
+
+/** Extract a lowercased owner/repo from any git URL form (https, ssh, scp-like, git+). */
+export function githubRepoFromGitUrl(url: string): string | undefined {
+  const m = url.match(/github\.com[/:]([\w.-]+)\/([\w.-]+)/i);
+  return m ? `${m[1]}/${m[2]}`.replace(/\.git$/, "").toLowerCase() : undefined;
 }
 
 /** Extract an owner-only github.com URL (e.g. github.com/foo -- an org/user

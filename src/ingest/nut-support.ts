@@ -1,7 +1,8 @@
 import { parse as parseYaml } from "yaml";
 import type { Edge, Node, SourceRef } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
-import { fetchText } from "../util.js";
+import { canonicalByRepo } from "../resolve/identity.js";
+import { fetchText, pMap } from "../util.js";
 
 /** NUT support declaration shipped in a cashubtc repo. */
 interface NutSupportFile {
@@ -26,21 +27,12 @@ export async function resolveNutSupport(
   dq: DataQualityLog,
   refresh: boolean,
 ): Promise<Edge[]> {
-  const byRepo = new Map<string, Node>();
-  for (const n of nodes) {
-    if (n.retired || n.tags.includes("facet")) continue;
-    if (n.host !== "github" || n.type === "spec" || n.type === "nut" || n.type === "org") {
-      continue;
-    }
-    for (const repo of n.repos) {
-      const key = repo.toLowerCase();
-      if (!key.startsWith("cashubtc/")) continue;
-      if (!byRepo.has(key)) byRepo.set(key, n);
-    }
-  }
+  // One repo can back several nodes (cdk and cdk-mintd): claims belong to the
+  // canonical one, whatever order the nodes were discovered in.
+  const byRepo = [...canonicalByRepo(nodes)].filter(([repo]) => repo.startsWith("cashubtc/"));
 
   const edges: Edge[] = [];
-  await pMap([...byRepo.entries()], 4, async ([repo, node]) => {
+  await pMap(byRepo, 4, async ([repo, node]) => {
     const raw = `https://raw.githubusercontent.com/${repo}/HEAD/${MANIFEST}`;
     const text = await fetchText(raw, { refresh, silent: true });
     if (!text) return; // no declaration in this repo
@@ -121,20 +113,4 @@ function normalizeNutId(value: string | number): string | undefined {
   const match = String(value).trim().match(/(\d{1,2})/);
   if (!match) return undefined;
   return `NUT-${match[1]!.padStart(2, "0")}`;
-}
-
-/** Minimal p-map with bounded concurrency (one small fetch per repo). */
-async function pMap<T>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let i = 0;
-  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (i < items.length) {
-      const idx = i++;
-      await fn(items[idx]!);
-    }
-  });
-  await Promise.all(workers);
 }

@@ -6,6 +6,8 @@
  * behind it.
  */
 
+import type { DependencyScope } from "../schema.js";
+
 export interface RepoMeta {
   stars?: number;
   forks?: number;
@@ -18,7 +20,20 @@ export interface RepoMeta {
   lastRelease?: string;
   archived?: boolean;
   releases?: number;
+  language?: string;
+  /** owner/repo of the upstream, when the host says this is a fork */
+  forkOf?: string;
+  /** newest stable version tag */
+  latestVersion?: string;
+  /** current owner/repo, when the host redirected us */
+  movedTo?: string;
 }
+
+/** A read that distinguishes "gone" from "could not be read this time". */
+export type HostRead<T> =
+  | { status: "ok"; value: T }
+  | { status: "missing" }
+  | { status: "failed" };
 
 export interface RawDependency {
   /** package manager, normalized to a registry id where possible */
@@ -29,16 +44,38 @@ export interface RawDependency {
   requirements: string;
   /** manifest filename this came from */
   manifest: string;
-  /** how the dependency was read: the repo's own manifest (tier 1, highest
-   * trust) or GitHub's dependency graph (tier 2 fallback). */
-  origin: "manifest" | "gh-dependency-graph";
+  scope: DependencyScope;
+  /** owner/repo, when the declaration names a repository rather than a registry package */
+  repo?: string;
+  /** asserted in overrides/edges.yaml rather than read from a manifest */
+  curated?: boolean;
+}
+
+/** A package a repo itself defines. */
+export interface PublishedPackage {
+  manager: string;
+  name: string;
+  version?: string;
+  manifest: string;
+  /** defined here but never released (a private workspace package) */
+  internal?: boolean;
+}
+
+export interface RepoContents {
+  dependencies: RawDependency[];
+  publishes: PublishedPackage[];
+  /** manifests read; 0 means we had nothing to read dependencies from */
+  manifests: number;
+  failed: string[];
 }
 
 export interface CodeHost {
   id: string;
   /** owner/repo */
-  fetchRepoMeta(repo: string): Promise<RepoMeta | undefined>;
-  fetchDependencies(repo: string): Promise<RawDependency[]>;
+  fetchRepoMeta(repo: string): Promise<HostRead<RepoMeta>>;
+  fetchContents(repo: string): Promise<HostRead<RepoContents>>;
   /** optional: distinct contributor count, if the host can provide it cheaply */
   fetchContributors?(repo: string): Promise<number | undefined>;
+  /** first source file whose path and text both match, after fetchContents has run */
+  findSource(repo: string, path: RegExp, text: RegExp): Promise<string | undefined>;
 }
