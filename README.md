@@ -145,6 +145,9 @@ Humans curate the **ontology**; machines compute the **edges**.
 Litmus test: *if a field changes when the world changes, compute it; if it only
 changes when our understanding changes, curate it.*
 
+Found something wrong? [CONTRIBUTING.md](./CONTRIBUTING.md) says where each kind
+of fact lives and how to check a change.
+
 ## Where to try a project
 
 Each project carries a `homepage` (the website awesome-cashu links, else the one

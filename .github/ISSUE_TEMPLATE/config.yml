@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Add a project to the map
+    url: https://github.com/cashubtc/awesome-cashu
+    about: nutgraph reads awesome-cashu every night. A project added there appears here the next day.
