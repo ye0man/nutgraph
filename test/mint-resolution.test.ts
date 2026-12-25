@@ -84,4 +84,5 @@ test("live mint software takes precedence over directory hints", async (t) => {
   assert.equal(runs("mint:cd")?.sources[0]?.url, directory);
   assert.equal(runs("mint:ef"), undefined);
   assert.equal(edges.find((e) => e.type === "implements")?.sources[0]?.kind, "mint-probe");
+  assert.equal(edges.find((e) => e.type === "implements")?.sources[0]?.url, fallback + "/v1/info");
 });
