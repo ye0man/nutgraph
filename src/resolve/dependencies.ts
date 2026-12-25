@@ -70,6 +70,7 @@ export async function resolveDependencies(
     if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
     applyMetrics(node, meta.value);
+    applyPresence(node, meta.value, contents.get(repo), host.platformHints?.(repo) ?? []);
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
   });
@@ -537,6 +538,42 @@ async function followMovedRepos(
 function sharesRepo(a: Node, b: Node): boolean {
   const repos = new Set(a.repos.map((r) => r.toLowerCase()));
   return b.repos.some((r) => repos.has(r.toLowerCase()));
+}
+
+const CODE_HOST = /^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev|bitbucket\.org)\//i;
+const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_software"]);
+
+/**
+ * Where to try a project and what it runs on. The awesome-cashu line comes
+ * first (a human wrote it), then what the repo's owner set, then what its files
+ * show. Anything not stated by a human is recorded as inferred.
+ */
+export function applyPresence(
+  node: Node,
+  meta: RepoMeta,
+  read: HostRead<RepoContents> | undefined,
+  hints: string[],
+): void {
+  if (meta.topics?.length) node.topics = meta.topics;
+  if (!node.homepage) {
+    if (node.url && !CODE_HOST.test(node.url)) node.homepage = node.url;
+    else if (meta.homepage && /^https?:\/\//i.test(meta.homepage) && !CODE_HOST.test(meta.homepage)) {
+      node.homepage = meta.homepage;
+      node.sources.push({ kind: "repo-homepage", url: meta.homepage, note: "website set on the repo" });
+    }
+  }
+  if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
+  const stated = node.platforms ?? [];
+  const inferred = [...hints];
+  // A package with a binary and no app shell is a command-line tool.
+  if (!hints.length && read?.status === "ok" && read.value.publishes.some((p) => p.manager === "crates" || p.manager === "pypi")) {
+    if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
+  }
+  const added = inferred.filter((p) => !stated.includes(p));
+  if (added.length) {
+    node.platforms = [...stated, ...added];
+    node.sources.push({ kind: "inferred", note: `platforms: ${added.join(", ")} (from the repo's build files)` });
+  }
 }
 
 function applyMetrics(node: Node, meta: RepoMeta): void {

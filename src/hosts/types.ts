@@ -27,6 +27,9 @@ export interface RepoMeta {
   latestVersion?: string;
   /** current owner/repo, when the host redirected us */
   movedTo?: string;
+  /** the website the repo's owner set on it */
+  homepage?: string;
+  topics?: string[];
 }
 
 /** A read that distinguishes "gone" from "could not be read this time". */
@@ -76,6 +79,8 @@ export interface CodeHost {
   fetchContents(repo: string): Promise<HostRead<RepoContents>>;
   /** optional: distinct contributor count, if the host can provide it cheaply */
   fetchContributors?(repo: string): Promise<number | undefined>;
+  /** platforms the repo's files show it is built for (ios, android, web, desktop, extension). After fetchContents. */
+  platformHints?(repo: string): string[];
   /** is this exact path in the repo? Undefined if its tree was not read. After fetchContents has run. */
   hasFile?(repo: string, path: string): boolean | undefined;
   /** first source file whose path and text both match, after fetchContents has run */

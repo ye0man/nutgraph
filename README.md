@@ -132,6 +132,16 @@ Humans curate the **ontology**; machines compute the **edges**.
 Litmus test: *if a field changes when the world changes, compute it; if it only
 changes when our understanding changes, curate it.*
 
+## Where to try a project
+
+Each project carries a `homepage` (the website awesome-cashu links, else the one
+set on its repo; never a code host) and `platforms` (`ios`, `android`, `web`,
+`desktop`, `cli`, `extension`). Platforms come from the awesome-cashu line first
+(store links, and plain words such as "for Android"), then from build files in
+the repo (an Xcode project, `android/app/`, a Tauri config). Anything read from
+build files is marked `inferred` in the node's `sources`. Set `homepage` or
+`platforms` in `ontology/projects.yaml` to correct either.
+
 ## The hierarchy model
 
 `primary_parent` is the nesting edge (from dependencies, or curated in the

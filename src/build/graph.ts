@@ -287,6 +287,13 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
     if (n.linkage === "own_implementation") n.primary_parent ??= "spec";
   }
 
+  // A project listed by its website alone: that website is where to try it.
+  for (const n of nodes) {
+    if (n.homepage || !n.url || n.repos.length) continue;
+    if (["spec", "nut", "mint_instance", "org"].includes(n.type)) continue;
+    if (!/^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev)\//i.test(n.url)) n.homepage = n.url;
+  }
+
   assignTiers(nodes);
   warnOrphans(nodes, dq);
 
