@@ -159,6 +159,10 @@ export class GitHubHost implements CodeHost {
     };
   }
 
+  hasFile(repo: string, path: string): boolean | undefined {
+    return this.blobs.get(repo)?.some((b) => b.path === path);
+  }
+
   /** Walk the repo tree and parse every manifest, nested ones included. */
   async fetchContents(repo: string): Promise<HostRead<RepoContents>> {
     const url = `https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`;

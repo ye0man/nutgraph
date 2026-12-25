@@ -193,9 +193,30 @@ roles:
   library: { nuts: ["00", "01", "02"] }
 ```
 
-nutgraph reads it from every `cashubtc`-owned repo. A missing file is fine; an
-unknown role or NUT id is reported in `DATA_QUALITY.md`. The schema lives in
+nutgraph reads it from the root of every GitHub repo in the graph, whoever owns
+it. A missing file is fine; an unknown role or NUT id is reported in
+`DATA_QUALITY.md`. The schema lives in
 [`schema/nut-support.schema.json`](./schema/nut-support.schema.json).
+
+### Declare your project's NUT support
+
+Until a project says which NUTs it implements, nutgraph only knows what the
+[`cashubtc/nuts` README](https://github.com/cashubtc/nuts) credits it with, which
+is incomplete. To state it yourself:
+
+1. Add `nut-support.yaml` to the root of your repo's default branch.
+2. List NUTs under the roles your code plays: `wallet`, `mint`, `library`. Use
+   only NUTs your own code implements, not ones a dependency implements for you.
+3. Wait for the next nightly build. Your claims appear on your project's panel
+   with `repo-declared` as their source, and `NUT_SUPPORT_DECLARED` in
+   [`DATA_QUALITY.md`](./DATA_QUALITY.md) lists your repo.
+
+```yaml
+# nut-support.yaml
+repo: your-org/your-wallet
+roles:
+  wallet: { nuts: ["00", "01", "02", "03", "04", "05", "07", "08", "12"] }
+```
 
 ## Run it
 

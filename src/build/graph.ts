@@ -272,7 +272,7 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
   const dep = await resolveDependencies(nodes, host, packages, dq, refresh, overrides);
 
   // Per-repo NUT support declarations (direct implementers only).
-  const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh);
+  const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh, host);
   for (const e of nutSupport) mergeImplements(implementsByKey, e);
 
   // Core modules left without a dependency-derived parent are top-level: hang
