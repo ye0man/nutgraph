@@ -123,6 +123,14 @@ roles:
 Those claims are direct implementers only; nothing is inherited from a
 dependency.
 
+## Mints
+
+A \`mint_instance\` carries \`software\` and \`software_version\` (from its NUT-06
+\`version\`, "Nutshell/0.22.1"), \`units\` (from the methods it advertises for NUT-04
+and NUT-05), \`network\`, and \`metrics.uptime\` (0..1 over 30 days, where a directory
+reports it). A \`network\` of mainnet that the mint did not state itself has a
+\`sources\` entry of kind \`inferred\`. Its id is \`mint:<pubkey>\`.
+
 ## Scores
 
 \`scores.popularity\` and \`scores.freshness\` are percentiles among projects of
@@ -144,7 +152,7 @@ one event with a \`count\` and no \`id\`.
 ## Reserved fields
 
 These are in the schema but not collected yet, so they are always absent:
-metrics \`downloads\`, \`uptime\`, \`watchers\`, \`closed_issues\`; edge
+metrics \`downloads\`, \`watchers\`, \`closed_issues\`; edge
 \`resolved_version\`; edge types \`implemented_by\`, \`imports\`, \`maintained_by\`.
 A node's \`nuts\` lists the targets of its \`implements\` edges.
 

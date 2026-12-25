@@ -8,6 +8,8 @@ export interface MintInfo {
   name?: string;
   version?: string;
   nuts: number[];
+  /** units of the mint and melt methods it advertises */
+  units: string[];
   motd?: string;
   tosUrl?: string;
   network?: string;
@@ -33,6 +35,35 @@ export function normalizeMintUrl(url: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Split a NUT-06 version string, "Nutshell/0.22.1", into who and which. A bare
+ * version has no implementation; a bare word has no version.
+ */
+export function parseMintVersion(raw: string | undefined): { software?: string; version?: string } {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  if (!text) return {};
+  const slash = text.indexOf("/");
+  if (slash > 0) {
+    const version = text.slice(slash + 1).trim().replace(/^v(?=\d)/, "");
+    return { software: text.slice(0, slash).trim(), ...(version ? { version } : {}) };
+  }
+  return /^v?\d/.test(text) ? { version: text.replace(/^v(?=\d)/, "") } : { software: text };
+}
+
+/** Units named by the mint (NUT-04) and melt (NUT-05) methods in a /v1/info `nuts` object. */
+export function unitsOf(nuts: Record<string, unknown> | undefined): string[] {
+  const units = new Set<string>();
+  for (const key of ["4", "5"]) {
+    const methods = (nuts?.[key] as { methods?: unknown } | undefined)?.methods;
+    if (!Array.isArray(methods)) continue;
+    for (const m of methods) {
+      const unit = (m as { unit?: unknown } | null)?.unit;
+      if (typeof unit === "string" && unit.trim()) units.add(unit.trim().toLowerCase());
+    }
+  }
+  return [...units].sort();
 }
 
 /**
@@ -78,6 +109,7 @@ export async function probeMint(rawUrl: string, opts: ProbeOptions = {}): Promis
     name: info.name,
     version: info.version,
     nuts,
+    units: unitsOf(info.nuts),
     motd: info.motd,
     tosUrl: info.tos_url,
     network: networkHint ?? (/testnut|test\./i.test(url) ? "testnet" : undefined),

@@ -749,6 +749,9 @@ function describe(n) {
     ["Last commit", m.last_commit && ago(m.last_commit)],
     ["Last release", m.last_release && ago(m.last_release)],
     ["Recommended on Nostr by", m.recommenders],
+    ["Network", n.network && esc(n.network)],
+    ["Units", n.units?.length && esc(n.units.join(", "))],
+    ["Online, last 30 days", m.uptime !== undefined && `${Math.round(m.uptime * 1000) / 10}%`],
   ].filter(([, v]) => v);
   if (facts.length) {
     out.push(`<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`);
@@ -759,7 +762,7 @@ function describe(n) {
 
   const runs = edges.find((e) => e.type === "runs" && e.from === n.id);
   if (runs) {
-    const version = runs.sources[0]?.ref?.match(/^version (.+)/)?.[1] ?? "";
+    const version = n.software_version ?? runs.sources[0]?.ref?.match(/^version (.+)/)?.[1] ?? "";
     out.push(`<h2>Runs</h2><ul><li>${nodeLink(byId.get(runs.to))}<span>${esc(version)}</span></li></ul>`);
   }
 

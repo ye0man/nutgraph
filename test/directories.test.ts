@@ -8,7 +8,7 @@ const source = { id: "mintradar", url: "https://example.test/api/mints/known" };
 test("a directory's JSON yields mints with identity and software hints", () => {
   const mints = parseDirectoryJson(
     [
-      { url: "https://21mint.me", name: "21Mint", pubkey: "03AB", version: "Nutshell/0.21.0", online: true },
+      { url: "https://21mint.me", name: "21Mint", pubkey: "03AB", version: "Nutshell/0.21.0", online: true, uptimePct30d: 99.97, units: ["usd", "SAT"] },
       { url: "https://down.example", online: false },
       { url: "https://gone.example", archived: true },
       { url: "not a url" },
@@ -18,7 +18,7 @@ test("a directory's JSON yields mints with identity and software hints", () => {
     source,
   );
   assert.deepEqual(mints, [
-    { url: "https://21mint.me", name: "21Mint", pubkey: "03ab", implementation: "Nutshell", version: "0.21.0", source },
+    { url: "https://21mint.me", name: "21Mint", pubkey: "03ab", implementation: "Nutshell", version: "0.21.0", uptime: 0.9997, units: ["sat", "usd"], source },
     // Offline is the probe's call; archived is the directory saying it is gone.
     { url: "https://down.example", name: undefined, pubkey: undefined, implementation: undefined, version: undefined, source },
   ]);

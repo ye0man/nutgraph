@@ -119,7 +119,7 @@ export const Metrics = z
     created_at: z.string().optional(), // ISO datetime
     archived: z.boolean().optional(),
     downloads: z.number().optional(), // reserved, not collected
-    uptime: z.number().optional(), // reserved, not collected
+    uptime: z.number().optional(), // 0..1 over the last 30 days, mint instances, as a directory reports it
     recommenders: z.number().optional(), // distinct NIP-87 recommenders, mint instances
   })
   .partial();
@@ -161,6 +161,12 @@ export const Node = z.object({
   /** NUT ids this node implements: the targets of its `implements` edges, sorted */
   nuts: z.array(z.string()).default([]),
   network: z.string().optional(), // mint instances: mainnet | testnet | signet | regtest
+  /** mint instances: the implementation the mint says it runs, as it spells it ("Nutshell", "cdk-mintd") */
+  software: z.string().optional(),
+  /** mint instances: the version it reports, without the implementation prefix ("0.22.1") */
+  software_version: z.string().optional(),
+  /** mint instances: units it mints or melts ("sat", "usd") */
+  units: z.array(z.string()).optional(),
   /** provenance for the node's existence/discovery */
   sources: z.array(SourceRef).default([]),
   metrics: Metrics.default({}),

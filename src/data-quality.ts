@@ -35,6 +35,8 @@ const CODE_DOCS: Record<string, string> = {
     "nut-support.yaml declared a role outside wallet|mint|library.",
   NUT_SUPPORT_UNKNOWN_NUT:
     "nut-support.yaml declared a NUT id that is not in the parsed spec list.",
+  KNOWN_MINT_FORGOTTEN:
+    "A mint remembered from earlier runs has not answered for a month, so it was dropped from data/known-mints.json.",
   README_NO_REPO:
     "A listed project has no GitHub/Forgejo repo, so its dependencies cannot be derived. It will never have edges until a repo or override is supplied.",
   README_REPO_AMBIGUOUS:
