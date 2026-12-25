@@ -84,15 +84,15 @@ function nextBreaking(latest) {
 /** The release line a version belongs to: its major, or its minor while 0.x. */
 const lineOf = (v) => (v.major > 0 ? [v.major, 0] : [0, v.minor]);
 
-function outcomeFor(d) {
+function outcomeFor(d, planned) {
   if (d.superseded_by) return "replaced";
   const accepts = acceptsVersion(d.range, state.version, d.registry);
   if (accepts === null) return "unknown";
   if (accepts) return "auto";
   const floor = rangeFloor(d.range, d.registry);
-  const planned = parseVersion(state.version);
-  const sameLine = floor && planned && String(lineOf(floor)) === String(lineOf(planned));
-  return sameLine && floor.pre.length ? "pre" : "held";
+  const sameRelease = floor && planned &&
+    floor.major === planned.major && floor.minor === planned.minor && floor.patch === planned.patch;
+  return sameRelease && floor.pre.length ? "pre" : "held";
 }
 
 /** How far a held-back project has to travel: "2 majors behind". Empty if unknown or not behind. */
@@ -119,7 +119,7 @@ function render() {
   $("version").setAttribute("aria-invalid", String(!planned));
   const shown = library.dependents
     .filter((d) => state.inactive || d.active)
-    .map((d) => ({ ...d, outcome: outcomeFor(d), distance: distance(d) }));
+    .map((d) => ({ ...d, outcome: outcomeFor(d, planned), distance: distance(d) }));
   // Nearest first: the projects one bump away are the ones worth a nudge.
   const order = Object.keys(OUTCOMES);
   shown.sort(
@@ -141,8 +141,9 @@ function render() {
       (latest ? ` The current release is ${esc(latest)}.` : "");
   $("lines").innerHTML = versionLines(shown);
 
-  $("tiles").innerHTML = Object.entries(OUTCOMES)
-    .filter(([k]) => tally(k) || k === "auto" || k === "held")
+  const tiles = Object.entries(OUTCOMES).filter(([k]) => tally(k) || k === "auto" || k === "held");
+  if (!tiles.some(([k]) => k === state.outcome)) state.outcome = null;
+  $("tiles").innerHTML = tiles
     .map(
       ([k, o]) =>
         `<button type="button" data-outcome="${k}" aria-pressed="${state.outcome === k}" title="${esc(o.help)}">` +
