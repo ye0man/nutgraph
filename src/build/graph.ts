@@ -282,18 +282,11 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
       ? new ForgejoHost({ api: forgejoConfig.api, refresh })
       : undefined;
   const dep = await resolveDependencies(nodes, host, packages, dq, refresh, overrides, {
-    elsewhere: forgejo ? new Set(["forgejo"]) : undefined,
+    additional: forgejo ? [forgejo] : [],
   });
-  if (forgejo) {
-    const more = await resolveDependencies(nodes, forgejo, packages, dq, refresh, overrides, { ownOnly: true });
-    dep.edges.push(...more.edges);
-    dep.reachable += more.reachable;
-    dep.readable += more.readable;
-    dep.metadataCoverage = dep.reachable ? dep.readable / dep.reachable : 0;
-  }
 
   // Per-repo NUT support declarations (direct implementers only).
-  const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh, host);
+  const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh, host, forgejo);
   for (const e of nutSupport) mergeImplements(implementsByKey, e);
 
   // Core modules left without a dependency-derived parent are top-level: hang
