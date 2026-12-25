@@ -14,7 +14,7 @@ const ROLES: ReadonlySet<string> = new Set(["wallet", "mint", "library"]);
 const MANIFEST = "nut-support.yaml";
 
 /**
- * Read `nut-support.yaml` from every cashubtc-owned repo in the graph.
+ * Read `nut-support.yaml` from every cashubtc-owned GitHub repo in the graph.
  *
  * The file is the repo owner's explicit claim of which NUTs the code implements,
  * by role. It is the second authority alongside the spec README tables: direct
@@ -29,7 +29,8 @@ export async function resolveNutSupport(
 ): Promise<Edge[]> {
   // One repo can back several nodes (cdk and cdk-mintd): claims belong to the
   // canonical one, whatever order the nodes were discovered in.
-  const byRepo = [...canonicalByRepo(nodes)].filter(([repo]) => repo.startsWith("cashubtc/"));
+  const github = canonicalByRepo(nodes.filter((node) => node.host === "github"));
+  const byRepo = [...github].filter(([repo]) => repo.startsWith("cashubtc/"));
 
   const edges: Edge[] = [];
   await pMap(byRepo, 4, async ([repo, node]) => {

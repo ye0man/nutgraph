@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DataQualityLog } from "../src/data-quality.js";
+import { resolveNutSupport } from "../src/ingest/nut-support.js";
 import { parseReadme, trailingRepo } from "../src/ingest/readme.js";
 
 const parse = (line: string, nonProjectSections: string[] = []) => {
@@ -37,4 +38,33 @@ test("code links that do not claim to be the project's repo are reported, not us
 
 test("an entry whose first link is already a repo ignores later links", () => {
   assert.deepEqual(trailingRepo("https://github.com/o/r", "see [GitHub](https://github.com/x/y)"), {});
+});
+
+test("distinct labelled repos are ambiguous, repeated links to one repo are not", () => {
+  const { node, codes } = parse(
+    "- [App](https://app.example) iOS [GitHub](https://github.com/a/ios) Android [GitHub](https://github.com/a/android)",
+  );
+  assert.deepEqual(node?.repos, []);
+  assert.ok(codes.includes("README_REPO_AMBIGUOUS"));
+  assert.deepEqual(trailingRepo("https://app.example", "[GitHub](https://github.com/A/App) [Source](https://github.com/a/app.git)"), {
+    repoUrl: "https://github.com/A/App",
+  });
+  assert.ok(trailingRepo("https://app.example", "[GitHub](https://github.com/a/app) [Git](https://git.cashu.dev/a/app)").otherRepos);
+});
+
+test("skipped entries still report ambiguous code links", () => {
+  const { node, codes } = parse("- [Tool](https://tool.example) [CLI](https://github.com/a/cli)", [
+    "Tools / Mint Discovery and Audit",
+  ]);
+  assert.equal(node, undefined);
+  assert.ok(codes.includes("README_REPO_AMBIGUOUS"));
+  assert.ok(codes.includes("README_NON_PROJECT_SKIP"));
+});
+
+test("Forgejo repositories never trigger GitHub NUT manifest requests", async (t) => {
+  const { node } = parse("- [Finder](https://imf.gg) [Git](https://git.cashu.dev/cashubtc/internet-mint-finder)");
+  assert.ok(node);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+  await resolveNutSupport([node], new Set(), new DataQualityLog(), true);
+  assert.equal(fetch.mock.callCount(), 0);
 });

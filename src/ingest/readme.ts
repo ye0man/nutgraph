@@ -42,7 +42,7 @@ interface RawEntry {
   subsection?: string;
   /** the project's repo, when the entry links its website first and the code after */
   repoUrl?: string;
-  /** code links that follow the first link but do not say they are the project's repo */
+  /** code links that do not identify a single project repo */
   otherRepos?: string[];
 }
 
@@ -62,8 +62,13 @@ export function trailingRepo(firstUrl: string, rest: string): { repoUrl?: string
   const links = [...rest.matchAll(LINK_RE)]
     .map((m) => ({ label: stripMarkdown(m[1] ?? ""), url: (m[2] ?? "").trim() }))
     .filter((l) => isRepoUrl(l.url));
-  const labelled = links.find((l) => REPO_LABEL.test(l.label));
-  if (labelled) return { repoUrl: labelled.url };
+  const labelled = links.filter((l) => REPO_LABEL.test(l.label));
+  const repos = new Set(labelled.map(({ url }) => {
+    const gh = githubRepoFromUrl(url);
+    return (gh ? `github:${gh}` : `forgejo:${forgejoRepoFromUrl(url)}`).toLowerCase();
+  }));
+  if (repos.size === 1) return { repoUrl: labelled[0]!.url };
+  if (repos.size > 1) return { otherRepos: labelled.map((l) => l.url) };
   return links.length ? { otherRepos: links.map((l) => l.url) } : {};
 }
 
@@ -222,6 +227,16 @@ export function parseReadme(
     const status: NodeStatus = override?.status ?? (unmaintained ? "unmaintained" : "active");
     const category = e.subsection ? `${e.section} / ${e.subsection}` : e.section;
 
+    if (!repos.length && !isOrg && e.otherRepos?.length) {
+      dq.add({
+        code: "README_REPO_AMBIGUOUS",
+        severity: "info",
+        subject: id,
+        detail: `"${e.rawName}" does not identify a single project repo among its code links (${e.otherRepos.slice(0, 3).join(", ")}).`,
+        suggestion: "Label one project repo [GitHub] in awesome-cashu, or set the repo in ontology/projects.yaml.",
+      });
+    }
+
     // Section-aware filtering: a repo-less entry in a section that is inherently
     // not a code project (hosted decoders, testnut mints, status boards, ...) is
     // not a graph participant. Repo-backed entries in those sections are kept.
@@ -270,15 +285,6 @@ export function parseReadme(
         subject: id,
         detail: `Type "${type}" inferred from section "${e.section}".`,
         suggestion: "Add a type override in ontology/projects.yaml if wrong.",
-      });
-    }
-    if (!repos.length && !isOrg && e.otherRepos?.length) {
-      dq.add({
-        code: "README_REPO_AMBIGUOUS",
-        severity: "info",
-        subject: id,
-        detail: `"${e.rawName}" links code (${e.otherRepos.slice(0, 3).join(", ")}) without saying it is the project's own repo.`,
-        suggestion: "Label the link [GitHub] in awesome-cashu, or set the repo in ontology/projects.yaml.",
       });
     }
     if (!repos.length && !isOrg) {
