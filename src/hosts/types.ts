@@ -55,6 +55,8 @@ export interface RawDependency {
 
 /** A package a repo itself defines. */
 export interface PublishedPackage {
+  /** Declares a binary or console script in its manifest. */
+  cli?: boolean;
   manager: string;
   name: string;
   version?: string;

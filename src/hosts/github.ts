@@ -147,6 +147,8 @@ export class GitHubHost implements CodeHost {
       created_at?: string;
       pushed_at?: string;
       archived?: boolean;
+      homepage?: string | null;
+      topics?: string[];
     };
     if (j.stargazers_count === undefined) return { status: "failed" };
     return {
@@ -159,6 +161,8 @@ export class GitHubHost implements CodeHost {
         pushedAt: j.pushed_at,
         lastCommit: j.pushed_at,
         archived: j.archived,
+        homepage: j.homepage?.trim() || undefined,
+        topics: (j.topics ?? []).map((topic) => topic.toLowerCase()),
       },
     };
   }
@@ -280,7 +284,11 @@ const PLATFORM_FILES: Array<[string, RegExp]> = [
 
 export function platformsFromPaths(paths: string[]): string[] {
   const own = paths.filter((p) => !/(^|\/)(node_modules|vendor|third_party|examples?|samples?|demo|docs?|tests?)\//i.test(p));
-  return PLATFORM_FILES.filter(([, re]) => own.some((p) => re.test(p))).map(([name]) => name);
+  const platforms = PLATFORM_FILES.filter(([, re]) => own.some((p) => re.test(p))).map(([name]) => name);
+  if (!platforms.length && own.includes("Cargo.toml") && own.some((p) => /^src\/(main|bin\/[^/]+)\.rs$/.test(p))) {
+    platforms.push("cli");
+  }
+  return platforms;
 }
 
 /** Source the project wrote, as opposed to docs, bundles and vendored copies. */

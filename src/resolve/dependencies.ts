@@ -3,7 +3,7 @@ import type { DataQualityLog } from "../data-quality.js";
 import type { CodeHost, HostRead, RawDependency, RepoContents, RepoMeta } from "../hosts/types.js";
 import type { PackageEntry, PackageIndex } from "./packages.js";
 import { latestVersion, monthlyDownloads, type RegistryId } from "../ingest/registries.js";
-import { normalizeNodeId, pMap } from "../util.js";
+import { normalizeNodeId, pMap, projectHomepage } from "../util.js";
 import { canonicalByRepo, typeRank } from "./identity.js";
 import { lockedVersion, lockfileFor } from "./lockfiles.js";
 import { computeLag } from "./versions.js";
@@ -68,10 +68,10 @@ export async function resolveDependencies(
   await pMap(repos, 6, async (repo) => {
     const meta = await host.fetchRepoMeta(repo);
     metas.set(repo, meta);
-    if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
+    applyPresence(node, meta.status === "ok" ? meta.value : {}, contents.get(repo), host.platformHints?.(repo) ?? []);
+    if (meta.status !== "ok") return;
     applyMetrics(node, meta.value);
-    applyPresence(node, meta.value, contents.get(repo), host.platformHints?.(repo) ?? []);
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
   });
@@ -616,7 +616,6 @@ function sharesRepo(a: Node, b: Node): boolean {
   return b.repos.some((r) => repos.has(r.toLowerCase()));
 }
 
-const CODE_HOST = /^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev|bitbucket\.org)\//i;
 const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_software"]);
 
 /**
@@ -631,18 +630,18 @@ export function applyPresence(
   hints: string[],
 ): void {
   if (meta.topics?.length) node.topics = meta.topics;
-  if (!node.homepage) {
-    if (node.url && !CODE_HOST.test(node.url)) node.homepage = node.url;
-    else if (meta.homepage && /^https?:\/\//i.test(meta.homepage) && !CODE_HOST.test(meta.homepage)) {
-      node.homepage = meta.homepage;
-      node.sources.push({ kind: "repo-homepage", url: meta.homepage, note: "website set on the repo" });
-    }
+  node.homepage ??= projectHomepage(node.url);
+  const site = projectHomepage(meta.homepage);
+  if (!node.homepage && site) {
+    node.homepage = site;
+    node.sources.push({ kind: "repo-homepage", url: site, note: "website set on the repo" });
   }
   if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
+  if (node.sources.some((s) => s.ref === "ontology/projects.yaml" && s.note === "platforms")) return;
   const stated = node.platforms ?? [];
-  const inferred = [...hints];
+  const inferred = hints.filter((p) => p !== "cli");
   // A package with a binary and no app shell is a command-line tool.
-  if (!hints.length && read?.status === "ok" && read.value.publishes.some((p) => p.manager === "crates" || p.manager === "pypi")) {
+  if (!inferred.length && (hints.includes("cli") || (read?.status === "ok" && read.value.publishes.some((p) => p.cli)))) {
     if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
   }
   const added = inferred.filter((p) => !stated.includes(p));
