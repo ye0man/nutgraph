@@ -313,6 +313,7 @@ function forkEvidence(
   if (read.status === "ok") {
     const seen = new Set<string>();
     for (const p of read.value.publishes) {
+      if (p.internal) continue;
       const entry = packages.lookup(p.manager, p.name);
       const to = entry && byId.get(entry.node);
       if (!to || entry.genericName || seen.has(to.repos[0] ?? to.id)) continue;
@@ -382,7 +383,7 @@ async function resolveLocked(edges: Edge[], byId: Map<string, Node>, host: CodeH
       const key = `${repo}\n${lock}`;
       if (!texts.has(key)) texts.set(key, host.readFile!(repo, lock));
       const text = await texts.get(key);
-      const version = text ? lockedVersion(lock, text, p.name) : undefined;
+      const version = text ? lockedVersion(lock, text, p.name, p.manifest, p.range) : undefined;
       if (version) p.resolved = version;
     }
     const lead = edge.packages?.[0]?.resolved;
@@ -410,7 +411,18 @@ async function countDownloads(
     (wanted.get(node) ?? wanted.set(node, new Set()).get(node)!).add(`${registry}|${name}`);
   };
   const byId = new Map([...nodeOfRepo.values()].map((n) => [n.id, n]));
-  for (const p of packages.all()) if (!p.supersededBy) want(byId.get(p.node), p.registry, p.name);
+  for (const p of packages.all()) {
+    const node = byId.get(p.node);
+    if (!node || p.supersededBy) continue;
+    const repo = node.repos[0]?.toLowerCase();
+    const read = repo && contents.get(repo);
+    const meta = repo && metas.get(repo);
+    if (!read || (meta && meta.status === "ok" && meta.value.forkOf)) continue;
+    if (read.status === "ok" && read.value.publishes.some((pkg) =>
+      pkg.internal && pkg.manager === p.registry && pkg.name.toLowerCase() === p.name.toLowerCase(),
+    )) continue;
+    want(node, p.registry, p.name);
+  }
   for (const repo of repos) {
     const read = contents.get(repo)!;
     const meta = metas.get(repo)!;
@@ -447,7 +459,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
   for (const { dep, entry } of uses) {
     const newest = latest.get(packageKey(entry));
     const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
-    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}`;
+    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}`;
     if (packages.has(key)) continue;
     packages.set(key, {
       registry: dep.manager,
