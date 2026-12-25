@@ -8,13 +8,32 @@ const catalogue: Catalogue = {
     { id: "cdk-mintd", name: "cdk-mintd", reports: ["cdk-mintd"] },
   ],
   guideline: { share: 0.75, days: 2 },
-  changes: [{ id: "x", title: "X", since: { nutshell: { version: "0.20.2" } } }],
+  changes: [{ id: "x", title: "X", confirmed: true, since: { nutshell: { version: "0.20.2" } } }],
 };
 const change = catalogue.changes[0]!;
 const mint = (id: string, software?: string, software_version?: string) => ({
   id, type: "mint_instance", name: id, software, software_version,
 });
 const graph = (...nodes: MintSource["nodes"]): MintSource => ({ nodes, edges: [] });
+
+test("a missing build breaks the coverage streak", () => {
+  const current = graph(mint("mint:a", "Nutshell", "0.22.0"));
+  const history = ["2026-01-01", "2026-01-31"].map((date) => ({ date, ...current }));
+  const c = buildCompat(current, catalogue, history, "2026-02-01T00:00:00Z", "1").changes[0]!;
+  assert.equal(c.above_since, "2026-01-31");
+  assert.equal(c.safe, false);
+});
+
+test("meeting the coverage threshold still requires maintainer confirmation", () => {
+  const current = graph(mint("mint:a", "Nutshell", "0.22.0"));
+  const history = ["2026-01-01", "2026-01-02"].map((date) => ({ date, ...current }));
+  for (const confirmed of [false, undefined]) {
+    const pending = { ...catalogue, changes: [{ ...change, confirmed }] };
+    const c = buildCompat(current, pending, history, "2026-01-03T00:00:00Z", "1").changes[0]!;
+    assert.equal(c.safe, false);
+    assert.equal(c.threshold_met, true);
+  }
+});
 
 test("a mint is judged by the version it reports, and by nothing else", () => {
   const verdict = (software?: string, version?: string) =>
