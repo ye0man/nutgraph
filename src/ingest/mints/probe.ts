@@ -2,6 +2,11 @@ import http from "node:http";
 import https from "node:https";
 import { SocksProxyAgent } from "socks-proxy-agent";
 
+export function normalizeNetwork(value: unknown): string | undefined {
+  const network = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ["mainnet", "testnet", "signet", "regtest"].includes(network) ? network : undefined;
+}
+
 export interface MintInfo {
   url: string;
   pubkey: string;
@@ -86,6 +91,7 @@ export async function probeMint(rawUrl: string, opts: ProbeOptions = {}): Promis
   if (!text) return undefined;
 
   let info: {
+    network?: unknown;
     name?: string;
     pubkey?: string;
     version?: string;
@@ -112,7 +118,8 @@ export async function probeMint(rawUrl: string, opts: ProbeOptions = {}): Promis
     units: unitsOf(info.nuts),
     motd: info.motd,
     tosUrl: info.tos_url,
-    network: networkHint ?? (/testnut|test\./i.test(url) ? "testnet" : undefined),
+    network: normalizeNetwork(info.network) ?? normalizeNetwork(networkHint) ??
+      (/testnut|test\./i.test(url) ? "testnet" : undefined),
   };
 }
 
