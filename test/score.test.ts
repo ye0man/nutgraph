@@ -10,8 +10,14 @@ const wallet = (id: string, extra: Partial<Node> = {}): Node =>
 test("a project about Cashu keeps its rank; one with Cashu as a feature is scaled down", () => {
   assert.equal(cashuFocus(wallet("cashubtc/cashu.me")), 1);
   assert.equal(cashuFocus(wallet("minibits-cash/minibits_wallet", { category: "Wallets" })), 1);
-  assert.equal(cashuFocus(wallet("zeusln/zeus", { category: "Wallets- On-Chain/Lightning Wallets" })), 0.75);
-  assert.equal(cashuFocus(wallet("x/amethyst", { category: "Wallets - Nostr NIP-60/61 support" })), 0.75);
+  assert.equal(cashuFocus(wallet("zeusln/zeus", { category: "Wallets- On-Chain/Lightning Wallets" })), 0.7);
+  assert.equal(cashuFocus(wallet("x/amethyst", { category: "Wallets - Nostr NIP-60/61 support" })), 0.7);
+  // Its own description says it does Cashu: between the two.
+  assert.equal(cashuFocus(wallet("zeusln/zeus", { description: "A Lightning wallet with Cashu ecash integration." })), 0.85);
+  // The owner tagged the repo, or the project carries its own protocol code.
+  assert.equal(cashuFocus(wallet("x/pay", { topics: ["bitcoin", "cashu"] })), 1);
+  assert.equal(cashuFocus(wallet("x/pay", { topics: ["donuts", "peanuts-app"] })), 0.7);
+  assert.equal(cashuFocus(wallet("x/core", { type: "library", linkage: "own_implementation" })), 1);
   assert.equal(cashuFocus(Node.parse({ id: "a/b", type: "core_lib", name: "b" })), 1);
 });
 
@@ -26,7 +32,7 @@ test("a smaller Cashu wallet outranks a larger wallet that only supports Cashu",
     metrics: { stars: 5000, last_commit: now },
   });
   computeScores([...filler, native, feature]);
-  assert.equal(feature.scores.focus, 0.75);
+  assert.equal(feature.scores.focus, 0.7);
   assert.ok(native.scores.rank! > feature.scores.rank!);
 });
 

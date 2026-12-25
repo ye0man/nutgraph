@@ -145,8 +145,8 @@ reports it). A \`network\` of mainnet that the mint did not state itself has a
 ## Scores
 
 \`scores.popularity\` and \`scores.freshness\` are percentiles among projects of
-the same type. \`scores.focus\` is 1 for a project that is about Cashu and lower
-for one where Cashu is a single feature (a Nostr client with a wallet tab);
+the same type. \`scores.focus\` is 1 for a project that is about Cashu, 0.85 for one
+whose description says it does Cashu, and 0.7 where Cashu is a single feature;
 \`scores.rank\` combines all three and orders the map.
 
 ## Changes

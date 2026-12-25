@@ -31,6 +31,29 @@ export interface ProjectOverride {
   platforms?: string[];
 }
 
+/**
+ * What kind of thing a project is beyond its type, from where the list files
+ * it: "Projects / Marketplaces" -> marketplace. Only subsections that describe
+ * the project are used; "Various nutcases" and language names say nothing.
+ */
+const SECTION_TAGS: Array<[RegExp, string]> = [
+  [/marketplace/i, "marketplace"],
+  [/messenger/i, "messenger"],
+  [/llm|\bai\b/i, "ai-payments"],
+  [/x-cashu|\b402\b/i, "http-402"],
+  [/ln address|lightning address/i, "lightning-address"],
+  [/redeem/i, "redeem"],
+  [/p2pk|multi-?sig/i, "locked-tokens"],
+  [/nostr|nip-?6[01]/i, "nostr"],
+  [/on-chain|lightning wallets/i, "lightning-wallet"],
+  [/discovery|audit/i, "mint-audit"],
+  [/decoder/i, "decoder"],
+];
+export function sectionTags(section: string, subsection?: string): string[] {
+  const where = `${section} / ${subsection ?? ""}`;
+  return SECTION_TAGS.filter(([re]) => re.test(where)).map(([, tag]) => tag);
+}
+
 const RUNS_SOMEWHERE = new Set<NodeType>(["wallet", "app", "tool", "mint_software"]);
 
 /** Store and install links name a platform outright. */
@@ -127,7 +150,13 @@ export function describeEntry(rest: string): string {
   return text ? text[0]!.toUpperCase() + text.slice(1) : text;
 }
 
-function inferType(section: string, subsection: string | undefined, unmaintained: boolean): {
+/**
+ * What a README section says its entries are. Two sections need care:
+ * "Wallets - Nostr NIP-60/61 support" lists Nostr clients and marketplaces that
+ * hold ecash, which are apps, not wallets; and "Nostr Libraries" is a top-level
+ * section of libraries.
+ */
+export function inferType(section: string, subsection: string | undefined, unmaintained: boolean): {
   type: NodeType;
   confident: boolean;
 } {
@@ -137,8 +166,11 @@ function inferType(section: string, subsection: string | undefined, unmaintained
   if (unmaintained) {
     if (sub === "mints") return { type: "mint_software", confident: true };
     if (sub === "wallets") return { type: "wallet", confident: true };
+    if (sub === "libraries") return { type: "library", confident: true };
     return { type: "app", confident: false };
   }
+  if (s.startsWith("wallets") && /nostr|nip-?6[01]/.test(s)) return { type: "app", confident: true };
+  if (/\blibraries\b/.test(s)) return { type: "library", confident: true };
   if (s === "mints") return { type: "mint_software", confident: true };
   if (s.startsWith("wallets")) return { type: "wallet", confident: true };
   if (s === "libraries") return { type: "library", confident: true };
@@ -350,7 +382,7 @@ export function parseReadme(
       category,
       status,
       aliases: [...(override?.aliases ?? [])],
-      tags: [],
+      tags: sectionTags(e.section, e.subsection),
       tier: override?.tier,
       retired: override?.retired ?? false,
       primary_parent: override?.primary_parent

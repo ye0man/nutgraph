@@ -1,6 +1,7 @@
 import type { Node } from "../schema.js";
 import {
   COMMIT_WINDOW_DAYS,
+  DESCRIBED_FOCUS,
   FEATURE_FOCUS,
   FRESHNESS_KEYS,
   type MetricWeights,
@@ -30,15 +31,27 @@ const CASHU_NAME = /cashu|ecash|nuts?|mint/i;
 /** awesome-cashu sections that list Cashu-first projects; its other wallet sections are "X with Cashu support". */
 const CASHU_SECTION = /^(Wallets|Mints|Libraries|Tools)( \/|$)/;
 
+const CASHU_TOPIC = /^(cashu|ecash|e-cash|cashu-.+|.+-cashu|nuts?|chaumian-ecash|nutzaps?)$/;
+const CASHU_WORD = /\b(cashu|e-?cash|nutzaps?|NUT-\d\d)\b/i;
+
 /**
- * 1 if the project is about Cashu, FEATURE_FOCUS if Cashu is one feature of
- * something larger. Decided by what it is, what it is called, and where the
- * awesome-cashu maintainers filed it.
+ * How much of a project is about Cashu, from 1 (it is a Cashu project) down to
+ * FEATURE_FOCUS (Cashu is one feature of something larger and nothing about it
+ * says otherwise). Each step down is a weaker kind of evidence:
+ *
+ *   1.0   it is part of the protocol's own stack, or its name, its repo's name
+ *         or the topics its owner chose say Cashu, or awesome-cashu files it
+ *         under a Cashu-first section, or it carries its own NUT-00 code
+ *   0.85  its description names Cashu or ecash
+ *   0.7   none of the above (FEATURE_FOCUS)
  */
 export function cashuFocus(n: Node): number {
   if (STRUCTURAL.has(n.type) || n.tags.includes("facet")) return 1;
   if (CASHU_NAME.test(n.name) || n.repos.some((r) => CASHU_NAME.test(r.split("/")[1] ?? ""))) return 1;
+  if ((n.topics ?? []).some((t) => CASHU_TOPIC.test(t))) return 1;
   if (CASHU_SECTION.test(n.category ?? "")) return 1;
+  if (n.linkage === "own_implementation" && n.type !== "app") return 1;
+  if (CASHU_WORD.test(n.description ?? "")) return DESCRIBED_FOCUS;
   return FEATURE_FOCUS;
 }
 

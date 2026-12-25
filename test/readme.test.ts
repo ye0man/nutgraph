@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DataQualityLog } from "../src/data-quality.js";
 import { resolveNutSupport } from "../src/ingest/nut-support.js";
-import { parseReadme, trailingRepo } from "../src/ingest/readme.js";
+import { inferType, parseReadme, sectionTags, trailingRepo } from "../src/ingest/readme.js";
 
 const parse = (line: string, nonProjectSections: string[] = []) => {
   const dq = new DataQualityLog();
@@ -67,4 +67,22 @@ test("Forgejo repositories never trigger GitHub NUT manifest requests", async (t
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
   await resolveNutSupport([node], new Set(), new DataQualityLog(), true);
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("Nostr clients that hold ecash are apps, and Nostr libraries are libraries", () => {
+  assert.equal(inferType("Wallets", undefined, false).type, "wallet");
+  assert.equal(inferType("Wallets- On-Chain/Lightning Wallets", undefined, false).type, "wallet");
+  assert.equal(inferType("Wallets - Nostr NIP-60/61 support", undefined, false).type, "app");
+  assert.equal(inferType("Nostr Libraries", undefined, false).type, "library");
+  assert.equal(inferType("Libraries", "Rust", false).type, "library");
+  assert.equal(inferType("Currently Unmaintained Projects", "Libraries", true).type, "library");
+  assert.equal(inferType("Projects", "Marketplaces", false).type, "app");
+});
+
+test("a subsection that describes the project becomes a tag; a catch-all does not", () => {
+  assert.deepEqual(sectionTags("Projects", "Marketplaces"), ["marketplace"]);
+  assert.deepEqual(sectionTags("Projects", "LLM Purchase"), ["ai-payments"]);
+  assert.deepEqual(sectionTags("Wallets - Nostr NIP-60/61 support"), ["nostr"]);
+  assert.deepEqual(sectionTags("Projects", "Various nutcases"), []);
+  assert.deepEqual(sectionTags("Libraries", "Rust"), []);
 });

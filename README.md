@@ -158,9 +158,17 @@ only spreads nodes *inside* a tier.
 | 5 | applications | wallets, apps, mint software, mints, tools, other libraries |
 
 Within a tier, `scores.rank` orders projects by popularity and activity, scaled
-by `scores.focus`: 1 for a project that is about Cashu, 0.75 for one where Cashu
-is a single feature (a Nostr client with a wallet tab, a Lightning wallet with
-ecash support). Without it the top of every list is the largest Nostr project.
+by `scores.focus`: 1 for a project that is about Cashu (by its name, the topics
+on its repo, the awesome-cashu section it is filed under, or its own NUT-00
+code), 0.85 for one whose description says it does Cashu, and 0.7 for one where
+Cashu is a single feature and nothing says more (a Nostr client with a wallet
+tab). Without it the top of every list is the largest Nostr project.
+
+A project's `type` comes from its awesome-cashu section, with two corrections:
+the "Wallets - Nostr NIP-60/61 support" section lists Nostr clients and
+marketplaces, which are typed `app`, and "Nostr Libraries" are typed `library`.
+Subsections that describe a project become `tags` (`marketplace`, `messenger`,
+`ai-payments`, `http-402`, `nostr`, `lightning-wallet`, ...).
 
 A **facet** (`facet_of`) is a role that shares its parent's codebase, not a
 separate implementation. It nests under the canonical project, inherits its repo
