@@ -5,6 +5,7 @@ import { composeGraph } from "./build/graph.js";
 import { buildChangelog, loadSnapshots, renderFeed } from "./build/changelog.js";
 import { buildCompat, loadCatalogue, type MintSource } from "./build/compat.js";
 import { buildImpact } from "./build/impact.js";
+import { slimAll, writeSnapshot } from "./build/snapshots.js";
 import { checkGraph, type PreviousGraph } from "./check.js";
 import { exists, nowIso, path, readJson, writeJson, writeText } from "./util.js";
 
@@ -249,7 +250,7 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
 
   await writeText(path("DATA_QUALITY.md"), dq.renderMarkdown(graph.generated_at));
   // Dated snapshot for growth animation + release diffs.
-  await writeJson(path("snapshots", `${graph.generated_at.slice(0, 10)}.json`), graph);
+  await writeSnapshot(graph);
   await writeChangelog(graph.generated_at);
 }
 
@@ -330,6 +331,14 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (cmd === "slim-snapshots") {
+    // One-off: rewrite full-graph snapshots from before the slim format.
+    const { converted, before, after } = await slimAll();
+    const mb = (n: number): string => `${(n / 1_048_576).toFixed(1)} MB`;
+    console.log(converted ? `Rewrote ${converted} snapshot(s): ${mb(before)} -> ${mb(after)}.` : "Every snapshot is already slim.");
+    return;
+  }
+
   if (cmd === "changes") {
     // Rebuild the changelog from the snapshots on disk; reads no sources.
     const days = await writeChangelog();
@@ -348,7 +357,7 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `unknown command: ${cmd}\nusage: nutgraph [build|graph|readme|changes|impact <nodeId>] [--refresh] [--force]`,
+    `unknown command: ${cmd}\nusage: nutgraph [build|graph|readme|changes|slim-snapshots|impact <nodeId>] [--refresh] [--force]`,
   );
   process.exit(1);
 }

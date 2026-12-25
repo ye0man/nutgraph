@@ -2,6 +2,9 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { compareVersions, parseVersion } from "../../site/range.js";
 import { path, readJson } from "../util.js";
+import { decode, type SnapEdge, type SnapNode, type Snapshot } from "./snapshots.js";
+
+export type { Snapshot } from "./snapshots.js";
 
 /**
  * What changed between nightly builds, read from the dated graphs in
@@ -50,29 +53,6 @@ export interface Changelog {
   schema_version: string;
   generated_at: string;
   days: ChangeDay[];
-}
-
-interface SnapNode {
-  id: string;
-  type: string;
-  name: string;
-  status?: string;
-  linkage?: string;
-  url?: string;
-}
-interface SnapEdge {
-  from: string;
-  to: string;
-  type: string;
-  declared_range?: string;
-  latest_at_build?: string;
-  packages?: Array<{ name: string }>;
-}
-export interface Snapshot {
-  date: string;
-  schema_version?: string;
-  nodes: SnapNode[];
-  edges: SnapEdge[];
 }
 
 /** More events of one kind than this in a day is an import or a pipeline change, not news. */
@@ -289,13 +269,13 @@ export async function loadSnapshots(dir = path("snapshots")) {
   }
   for (const [i, f] of files.entries()) {
     try {
-      const g = await readJson<Partial<Snapshot>>(join(dir, f));
-      if (!Array.isArray(g.nodes) || !Array.isArray(g.edges)) continue;
+      const g = decode(f.slice(0, 10), await readJson<unknown>(join(dir, f)));
+      if (!g) continue;
       if (i < files.length - MAX_SNAPSHOTS) {
         for (const n of g.nodes) if (n.type === "mint_instance") earlierMints.add(n.id);
         continue;
       }
-      snapshots.push({ date: f.slice(0, 10), schema_version: g.schema_version, nodes: g.nodes, edges: g.edges });
+      snapshots.push(g);
     } catch {
       // A snapshot that does not parse is skipped; the days either side are compared directly.
     }
