@@ -13,6 +13,17 @@ export interface DependencyResolution {
   edges: Edge[];
   /** share of reachable repos whose metadata was read this run */
   metadataCoverage: number;
+  /** the counts behind it, so passes over several hosts can be added up */
+  reachable: number;
+  readable: number;
+}
+
+/** Which nodes one pass is responsible for, when several code hosts are read. */
+export interface PassScope {
+  /** hosts another pass reads: their projects are left alone here */
+  elsewhere?: ReadonlySet<string>;
+  /** this is not the main pass: touch only this host's own projects */
+  ownOnly?: boolean;
 }
 
 /** A dependency asserted in overrides/edges.yaml. */
@@ -50,9 +61,14 @@ export async function resolveDependencies(
   dq: DataQualityLog,
   refresh: boolean,
   overrides: EdgeOverride[] = [],
+  scope: PassScope = {},
 ): Promise<DependencyResolution> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const nodeOfRepo = canonicalByRepo(nodes.filter((n) => n.host === host.id));
+  // A dependency may name a repo on another host; it is still a project we know.
+  const anyRepo = canonicalByRepo(nodes);
+  const mine = (n: Node): boolean =>
+    scope.ownOnly ? n.host === host.id && n.repos.length > 0 : !(n.repos.length && scope.elsewhere?.has(n.host));
 
   const filter = process.env.NUTGRAPH_REPOS?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const limit = process.env.NUTGRAPH_LIMIT ? Number(process.env.NUTGRAPH_LIMIT) : undefined;
@@ -123,7 +139,7 @@ export async function resolveDependencies(
   const lookup = (d: RawDependency): PackageEntry | undefined => {
     const curated = packages.lookup(d.manager, d.name);
     if (curated) return curated;
-    const target = d.repo ? nodeOfRepo.get(d.repo) : undefined;
+    const target = d.repo ? (nodeOfRepo.get(d.repo) ?? anyRepo.get(d.repo)) : undefined;
     if (target) return { registry: d.manager as RegistryId, name: d.name, node: target.id };
     return published.get(`${d.manager}|${d.name.toLowerCase()}`);
   };
@@ -174,6 +190,8 @@ export async function resolveDependencies(
   for (const o of overrides) {
     const from = normalizeNodeId(o.from);
     const to = normalizeNodeId(o.to);
+    const owner = byId.get(from);
+    if (owner ? !mine(owner) : scope.ownOnly) continue; // another pass's project, or its complaint to make
     if (!byId.has(from) || !byId.has(to)) {
       dq.add({
         code: "OVERRIDE_UNRESOLVED",
@@ -227,13 +245,15 @@ export async function resolveDependencies(
   await resolveLocked(edges, byId, host);
   await countDownloads(repos, contents, metas, nodeOfRepo, packages, refresh);
   const all = [...edges, ...forkEdges];
-  await placeProjects(nodes, all, contents, byId, host);
+  await placeProjects(nodes.filter(mine), all, contents, byId, host);
 
   const reachable = repos.filter((r) => metas.get(r)!.status !== "missing");
   const readable = reachable.filter((r) => metas.get(r)!.status === "ok");
   return {
     edges: all,
     metadataCoverage: reachable.length ? readable.length / reachable.length : 0,
+    reachable: reachable.length,
+    readable: readable.length,
   };
 }
 
@@ -627,7 +647,7 @@ const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_softw
 export function applyPresence(
   node: Node,
   meta: RepoMeta,
-  read: HostRead<RepoContents> | undefined,
+  _read: HostRead<RepoContents> | undefined,
   hints: string[],
 ): void {
   if (meta.topics?.length) node.topics = meta.topics;
@@ -640,12 +660,7 @@ export function applyPresence(
   }
   if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
   const stated = node.platforms ?? [];
-  const inferred = [...hints];
-  // A package with a binary and no app shell is a command-line tool.
-  if (!hints.length && read?.status === "ok" && read.value.publishes.some((p) => p.manager === "crates" || p.manager === "pypi")) {
-    if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
-  }
-  const added = inferred.filter((p) => !stated.includes(p));
+  const added = hints.filter((p) => !stated.includes(p));
   if (added.length) {
     node.platforms = [...stated, ...added];
     node.sources.push({ kind: "inferred", note: `platforms: ${added.join(", ")} (from the repo's build files)` });

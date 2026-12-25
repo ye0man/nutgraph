@@ -1,9 +1,10 @@
 # Code hosts. The ingest layer talks to these through a single CodeHost
 # interface so adding a host is a drop-in adapter, not a pipeline rewrite.
 #
-# Forgejo (git.cashu.dev) is first-class in the Cashu ecosystem; the adapter is
-# planned for M6. Nodes always carry a `host` field so mixed-host graphs work
-# without a schema change.
+# Forgejo (git.cashu.dev) is first-class in the Cashu ecosystem and is read
+# through its public API (src/hosts/forgejo.ts). Nodes always carry a `host`
+# field, so a graph can mix hosts. Set `enabled: false` to stop reading one;
+# its projects are then reported as `not_checked`.
 
 hosts:
   github:
@@ -14,4 +15,4 @@ hosts:
   forgejo:
     kind: forgejo
     api: https://git.cashu.dev/api/v1
-    enabled: false
+    enabled: true

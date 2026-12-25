@@ -9,6 +9,7 @@ import {
 } from "../ingest/readme.js";
 import { fetchNuts, nutNodes, type NutImplementerRef, type NutSpec } from "../ingest/nuts.js";
 import { resolveNutSupport } from "../ingest/nut-support.js";
+import { ForgejoHost } from "../hosts/forgejo.js";
 import { GitHubHost, logAuthStatus } from "../hosts/github.js";
 import { loadPackages } from "../resolve/packages.js";
 import { resolveDependencies, type EdgeOverride } from "../resolve/dependencies.js";
@@ -271,7 +272,25 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
   const { edges: overrides } = await readYaml<{ edges?: EdgeOverride[] }>(path("overrides", "edges.yaml"));
   const host = new GitHubHost({ refresh });
   await logAuthStatus(dq);
-  const dep = await resolveDependencies(nodes, host, packages, dq, refresh, overrides);
+  // Other code hosts are read by their own adapter, in their own pass over the same nodes.
+  const hostsFile = await readYaml<{ hosts?: Record<string, { kind?: string; api?: string; enabled?: boolean }> }>(
+    path("ontology", "hosts.yaml"),
+  );
+  const forgejoConfig = hostsFile.hosts?.forgejo;
+  const forgejo =
+    forgejoConfig?.enabled && nodes.some((n) => n.host === "forgejo")
+      ? new ForgejoHost({ api: forgejoConfig.api, refresh })
+      : undefined;
+  const dep = await resolveDependencies(nodes, host, packages, dq, refresh, overrides, {
+    elsewhere: forgejo ? new Set(["forgejo"]) : undefined,
+  });
+  if (forgejo) {
+    const more = await resolveDependencies(nodes, forgejo, packages, dq, refresh, overrides, { ownOnly: true });
+    dep.edges.push(...more.edges);
+    dep.reachable += more.reachable;
+    dep.readable += more.readable;
+    dep.metadataCoverage = dep.reachable ? dep.readable / dep.reachable : 0;
+  }
 
   // Per-repo NUT support declarations (direct implementers only).
   const nutSupport = await resolveNutSupport(nodes, nutIds, dq, refresh, host);
