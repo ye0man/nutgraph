@@ -2,13 +2,13 @@ import type { Edge, Node, SourceRef } from "../../schema.js";
 import type { DataQualityLog } from "../../data-quality.js";
 import { exists, fetchJson, nowIso, path, pMap, readJson, readYaml, writeJson } from "../../util.js";
 import { discoverNostr, type MintAnnouncement } from "./nostr.js";
-import { discoverDirectories } from "./directories.js";
+import { discoverDirectories, discoverDirectoryJson, type DirectorySource } from "./directories.js";
 import { normalizeMintUrl, probeMint, type MintInfo } from "./probe.js";
 
 interface SourcesFile {
   nostr?: { kinds?: number[]; relays?: string[] };
   mint_directory?: { json_url?: string };
-  directories?: Array<{ id: string; name?: string; url: string; enabled?: boolean }>;
+  directories?: DirectorySource[];
   wallet_seeds?: Array<{ id: string; repo: string }>;
 }
 interface SeedFile {
@@ -82,6 +82,18 @@ export async function resolveMints(
   // 6h; carries implementation + version so `runs` edges are accurate).
   if (enabled.includes("directory_json")) {
     await loadMintDirectory(sourcesFile, dq, refresh, addCandidate);
+    // Other directories that publish their list as JSON. They add candidates and
+    // hints; unlike the directory above, a mint they list still has to answer.
+    for (const m of await discoverDirectoryJson(sourcesFile.directories ?? [], dq, refresh)) {
+      addCandidate({
+        url: m.url,
+        name: m.name,
+        pubkey: m.pubkey,
+        implementation: m.implementation,
+        version: m.version,
+        sources: [{ kind: "directory", ref: m.source.id, url: m.source.url }],
+      });
+    }
   }
 
   // Remember mints discovered on previous runs. Relay/directory discovery is

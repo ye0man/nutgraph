@@ -31,6 +31,9 @@ nostr:
 mint_directory:
   json_url: https://raw.githubusercontent.com/ye0man/cashu-mint-directory/main/docs/mints.json
 
+# A directory with a `json_url` is read as structured data on every run (source
+# `directory_json`). One without is scraped for hosts, which is noisy, so that
+# only happens when `directories` is added to NUTGRAPH_MINT_SOURCES.
 directories:
   - id: cashu-space
     name: cashu.space
@@ -63,6 +66,8 @@ directories:
     name: MintRadar
     kind: directory
     url: https://mintradar.org
+    # Public list of every mint MintRadar tracks. Read in place of the HTML page.
+    json_url: https://mintradar.org/api/mints/known
     repo: https://github.com/hroomnik007/MintRadar
     enabled: true
 
