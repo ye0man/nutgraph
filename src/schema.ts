@@ -27,15 +27,15 @@ export const NodeType = z.enum([
 export type NodeType = z.infer<typeof NodeType>;
 
 export const EdgeType = z.enum([
-  "implemented_by", // nut  -> core_lib   (a NUT is implemented by a lib)
-  "implements", // core_lib / mint -> nut  (inverse of the above, explicit)
-  "depends_on", // project -> core_lib    (versioned, machine-derived)
-  "imports", // project -> library       (heuristic, unversioned)
+  "implemented_by", // reserved, never emitted: read `implements` in reverse
+  "implements", // project / mint -> nut
+  "depends_on", // project -> project     (versioned, machine-derived)
+  "imports", // reserved, never emitted
   "binding_of", // binding -> core_lib
   "facet_of", // same-codebase role (mint/CLI wallet) -> canonical project
   "fork_of", // project -> project
   "runs", // mint_instance -> mint_software
-  "maintained_by", // project -> org
+  "maintained_by", // reserved, never emitted
 ]);
 export type EdgeType = z.infer<typeof EdgeType>;
 
@@ -109,17 +109,17 @@ export const Metrics = z
   .object({
     stars: z.number().optional(),
     forks: z.number().optional(),
-    watchers: z.number().optional(),
+    watchers: z.number().optional(), // reserved, not collected
     contributors: z.number().optional(),
     open_issues: z.number().optional(),
-    closed_issues: z.number().optional(),
+    closed_issues: z.number().optional(), // reserved, not collected
     releases: z.number().optional(),
     last_commit: z.string().optional(), // ISO datetime
     last_release: z.string().optional(), // ISO datetime
     created_at: z.string().optional(), // ISO datetime
     archived: z.boolean().optional(),
-    downloads: z.number().optional(), // published-package downloads (last period)
-    uptime: z.number().optional(), // 0..1, mint instances
+    downloads: z.number().optional(), // reserved, not collected
+    uptime: z.number().optional(), // reserved, not collected
     recommenders: z.number().optional(), // distinct NIP-87 recommenders, mint instances
   })
   .partial();
@@ -129,7 +129,8 @@ export const Scores = z
   .object({
     popularity: z.number().optional(), // 0..1
     freshness: z.number().optional(), // 0..1
-    rank: z.number().optional(), // 0..1 composite
+    rank: z.number().optional(), // 0..1 composite, already scaled by focus
+    focus: z.number().optional(), // 1 = a Cashu project, lower = Cashu is one feature of it
     ring: z.number().int().optional(), // discrete orbit ring index
   })
   .partial();
@@ -157,7 +158,7 @@ export const Node = z.object({
   primary_parent: z.string().optional(),
   /** why this project is (or is not) attached to something; projects only */
   linkage: LinkageStatus.optional(),
-  /** NUT ids this node implements/claims (mints from /v1/info, libs from curation/detection) */
+  /** NUT ids this node implements: the targets of its `implements` edges, sorted */
   nuts: z.array(z.string()).default([]),
   network: z.string().optional(), // mint instances: mainnet | testnet | signet | regtest
   /** provenance for the node's existence/discovery */
@@ -174,7 +175,7 @@ export const Edge = z.object({
   role: EdgeRole.optional(),
   scope: z.array(z.string()).default([]), // e.g. ["crypto","wallet"]
   declared_range: z.string().optional(), // manifest range, e.g. "^0.15.0"
-  resolved_version: z.string().optional(), // lockfile-pinned version
+  resolved_version: z.string().optional(), // reserved: lockfiles are not read
   latest_at_build: z.string().optional(), // newest upstream version seen
   lag: SemverLag.optional(),
   /** would a fresh install of the declared range pick up `latest_at_build`? */

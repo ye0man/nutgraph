@@ -101,11 +101,9 @@ function specNode(): Node {
 }
 
 /**
- * Compose the graph from the ontology, the awesome-cashu README, and the spec
- * repo. M0 intentionally produces no `depends_on` edges -- those require the
- * GitHub dependency graph + registries (M1). What M0 does produce is: a correct
- * node taxonomy, the spec/NUT axis, binding edges, and the compatibility
- * matrix (which wallets/mints implement which NUTs).
+ * Compose the graph: the node taxonomy from the ontology and the awesome-cashu
+ * README, the spec/NUT axis, live mints, the dependency and fork edges read
+ * from each repo, NUT support claims, and finally tiers and scores.
  */
 export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promise<Graph> {
   const { core, bindings, facets, projects, sections } = await loadOntology();
@@ -301,6 +299,15 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
     ...dep.edges,
     ...mints.edges,
   ]);
+  // Each node lists the NUTs it implements, so a consumer reading nodes.jsonl
+  // alone does not have to join against the edges.
+  for (const e of edges) {
+    if (e.type !== "implements") continue;
+    const from = byId.get(e.from);
+    if (from && !from.nuts.includes(e.to)) from.nuts.push(e.to);
+  }
+  for (const n of nodes) n.nuts.sort();
+
   const byType: Record<string, number> = {};
   for (const n of nodes) byType[n.type] = (byType[n.type] ?? 0) + 1;
 

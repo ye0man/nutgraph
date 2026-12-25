@@ -66,6 +66,15 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: nightly nutgraph rebuild"
           git push
 
+      # Pages lets browsers reuse each file for 10 minutes, so right after a deploy
+      # a visitor can get the new HTML with last build's script. Giving every local
+      # file a per-run address makes each page load a matching set. This changes only
+      # the uploaded copy; it runs after the commit above.
+      - name: Version asset URLs
+        run: |
+          sed -i -E 's#(src|href)="\./([a-z]+\.(js|css))"#\1="./\2?v=${{ github.run_id }}"#g' site/*.html
+          sed -i -E 's#(from |fetch\()"\./([a-z/]+\.(js|json))"#\1"./\2?v=${{ github.run_id }}"#g' site/*.js
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -52,6 +52,18 @@ function stripMarkdown(s: string): string {
     .trim();
 }
 
+/**
+ * awesome-cashu writes each entry as a sentence whose subject is the link:
+ * "[Minibits](url) is a mobile wallet." Without the link the rest is a
+ * fragment, so drop the verb and let it stand as a description.
+ */
+export function describeEntry(rest: string): string {
+  const text = stripMarkdown(rest)
+    .replace(/^[\s:,–—-]+/, "")
+    .replace(/^(?:is|are|was)\s+/i, "");
+  return text ? text[0]!.toUpperCase() + text.slice(1) : text;
+}
+
 function inferType(section: string, subsection: string | undefined, unmaintained: boolean): {
   type: NodeType;
   confident: boolean;
@@ -116,7 +128,7 @@ export function parseReadme(
     if (!m) continue;
     const rawName = stripMarkdown(m[1] ?? "");
     const url = (m[2] ?? "").trim();
-    const description = stripMarkdown(m[3] ?? "");
+    const description = describeEntry(m[3] ?? "");
     entries.push({ rawName, url, description, section, subsection });
   }
 

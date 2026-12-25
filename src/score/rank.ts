@@ -1,6 +1,7 @@
 import type { Node } from "../schema.js";
 import {
   COMMIT_WINDOW_DAYS,
+  FEATURE_FOCUS,
   FRESHNESS_KEYS,
   type MetricWeights,
   PENALTIES,
@@ -22,6 +23,23 @@ function daysSince(iso: string | undefined): number | undefined {
 function recency(days: number | undefined, windowDays: number): number | undefined {
   if (days === undefined) return undefined;
   return Math.max(0, Math.min(1, 1 - days / windowDays));
+}
+
+const STRUCTURAL = new Set<Node["type"]>(["spec", "nut", "core_lib", "binding", "mint_software", "mint_instance"]);
+const CASHU_NAME = /cashu|ecash|nuts?|mint/i;
+/** awesome-cashu sections that list Cashu-first projects; its other wallet sections are "X with Cashu support". */
+const CASHU_SECTION = /^(Wallets|Mints|Libraries|Tools)( \/|$)/;
+
+/**
+ * 1 if the project is about Cashu, FEATURE_FOCUS if Cashu is one feature of
+ * something larger. Decided by what it is, what it is called, and where the
+ * awesome-cashu maintainers filed it.
+ */
+export function cashuFocus(n: Node): number {
+  if (STRUCTURAL.has(n.type) || n.tags.includes("facet")) return 1;
+  if (CASHU_NAME.test(n.name) || n.repos.some((r) => CASHU_NAME.test(r.split("/")[1] ?? ""))) return 1;
+  if (CASHU_SECTION.test(n.category ?? "")) return 1;
+  return FEATURE_FOCUS;
 }
 
 interface RawMetrics extends Partial<Record<keyof MetricWeights, number>> {}
@@ -123,9 +141,10 @@ export function computeScores(nodes: Node[]): void {
       ["stars", "contributors", "forks", "downloads", "commitRecency", "releaseRecency"],
     );
 
+    const focus = cashuFocus(n);
     let rank: number | undefined;
     if (rankRaw !== undefined) {
-      let r = rankRaw;
+      let r = rankRaw * focus;
       if (n.metrics.archived) r *= PENALTIES.archived;
       if (n.status === "unmaintained") r *= PENALTIES.unmaintained;
       const days = daysSince(n.metrics.last_commit);
@@ -141,6 +160,7 @@ export function computeScores(nodes: Node[]): void {
       popularity: popularity !== undefined ? round(popularity) : undefined,
       freshness: freshness !== undefined ? round(freshness) : undefined,
       rank: rank !== undefined ? round(rank) : undefined,
+      focus,
     };
   }
 

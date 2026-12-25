@@ -48,6 +48,13 @@ export const RELEASE_WINDOW_DAYS = 1095;
 /** Discrete number of orbit rings within a star's satellite field. */
 export const RINGS = 5;
 
+/**
+ * Stars measure the whole project. For a Nostr client or Lightning wallet that
+ * added Cashu as one feature, they say little about its Cashu support, so its
+ * rank is scaled by this. Projects that are about Cashu keep their full rank.
+ */
+export const FEATURE_FOCUS = 0.75;
+
 /** Multiplicative penalties (documented in README + DATA_QUALITY.md). */
 export const PENALTIES = {
   archived: 0.15,
