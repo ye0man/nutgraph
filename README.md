@@ -102,6 +102,11 @@ only spreads nodes *inside* a tier.
 | 4 | SDKs and independent implementations | coco, CashuSwift, DotNut |
 | 5 | applications | wallets, apps, mint software, mints, tools, other libraries |
 
+Within a tier, `scores.rank` orders projects by popularity and activity, scaled
+by `scores.focus`: 1 for a project that is about Cashu, 0.75 for one where Cashu
+is a single feature (a Nostr client with a wallet tab, a Lightning wallet with
+ecash support). Without it the top of every list is the largest Nostr project.
+
 A **facet** (`facet_of`) is a role that shares its parent's codebase, not a
 separate implementation. It nests under the canonical project, inherits its repo
 for metrics/dependencies, and does not carry its own NUT claims.
@@ -234,6 +239,10 @@ explains the *classes* so they can be fixed deliberately.
 | Relay/directory availability | Public Nostr relays or directory pages can be blocked/down (`NOSTR_UNAVAILABLE`, `DIRECTORY_UNREACHABLE`). | Fewer discovered mints that run. | Best-effort fan-in; seeds and other sources still apply. Add directories as needed. |
 | `.onion` mints | Tor is not reachable without a SOCKS proxy. | Onion-only mints are skipped. | Set `NUTGRAPH_TOR_SOCKS`; CI installs and starts Tor. |
 | Directory candidate noise | Directory pages link many non-mint hosts. | Extra probes (most fail `/v1/info`). | Probe is the gate; candidates are capped and cached. |
+
+## License
+
+[MIT](./LICENSE), for the code and for the published dataset.
 
 ## Roadmap
 

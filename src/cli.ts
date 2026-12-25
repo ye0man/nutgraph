@@ -120,6 +120,20 @@ roles:
 Those claims are direct implementers only; nothing is inherited from a
 dependency.
 
+## Scores
+
+\`scores.popularity\` and \`scores.freshness\` are percentiles among projects of
+the same type. \`scores.focus\` is 1 for a project that is about Cashu and lower
+for one where Cashu is a single feature (a Nostr client with a wallet tab);
+\`scores.rank\` combines all three and orders the map.
+
+## Reserved fields
+
+These are in the schema but not collected yet, so they are always absent:
+metrics \`downloads\`, \`uptime\`, \`watchers\`, \`closed_issues\`; edge
+\`resolved_version\`; edge types \`implemented_by\`, \`imports\`, \`maintained_by\`.
+A node's \`nuts\` lists the targets of its \`implements\` edges.
+
 ## Provenance
 
 Every node/edge carries \`sources[]\` (\`kind\`, \`ref\`, \`url\`) and, for edges,
@@ -139,7 +153,7 @@ const LLMS_TXT = `# nutgraph
 - [Edges](${SITE_URL}data/edges.jsonl): one relationship per line
 - [Full graph](${SITE_URL}graph.json): nodes and edges in one file
 
-Read \`freshness\` in the manifest first. Edges carry \`sources\` and \`confidence\`; a
+The code and the data are MIT licensed. Read \`freshness\` in the manifest first. Edges carry \`sources\` and \`confidence\`; a
 project without a dependency edge has a \`linkage\` value saying why.
 `;
 

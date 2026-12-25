@@ -2,6 +2,7 @@
   "name": "nutgraph",
   "version": "0.0.1",
   "private": true,
+  "license": "MIT",
   "description": "A knowledge graph of the Cashu ecosystem: spec at the center, core modules and their dependents in orbit.",
   "type": "module",
   "engines": {

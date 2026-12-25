@@ -113,3 +113,10 @@ projects:
     type: app
     url: https://github.com/elnosh/gonuts
     status: unmaintained
+
+  # awesome-cashu links the published site, which has no code to read.
+  - id: ye0man/nutgraph
+    name: nutgraph
+    type: tool
+    url: https://github.com/ye0man/nutgraph
+    url_aliases: ["https://ye0man.github.io/nutgraph/"]

@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 /** What a planned version means for one dependent. */
 const OUTCOMES = {
   auto: { label: "Picks it up", help: "The declared range accepts this version, so the next fresh install gets it." },
+  pre: { label: "On its pre-release", help: "Pinned to a pre-release of this version, so the code is already written for it. Moving to the final release is a one-line bump." },
   held: { label: "Held back", help: "The declared range excludes this version. Someone has to bump it." },
   replaced: { label: "On a replaced package", help: "Depends on a package name that no longer gets releases. It has to switch first." },
   unknown: { label: "Can't tell", help: "Pinned to a git ref, path or unversioned image, so there is no range to test." },
@@ -80,10 +81,31 @@ function nextBreaking(latest) {
   return v.major > 0 ? `${v.major + 1}.0.0` : `0.${v.minor + 1}.0`;
 }
 
+/** The release line a version belongs to: its major, or its minor while 0.x. */
+const lineOf = (v) => (v.major > 0 ? [v.major, 0] : [0, v.minor]);
+
 function outcomeFor(d) {
   if (d.superseded_by) return "replaced";
   const accepts = acceptsVersion(d.range, state.version, d.registry);
-  return accepts === null ? "unknown" : accepts ? "auto" : "held";
+  if (accepts === null) return "unknown";
+  if (accepts) return "auto";
+  const floor = rangeFloor(d.range, d.registry);
+  const planned = parseVersion(state.version);
+  const sameLine = floor && planned && String(lineOf(floor)) === String(lineOf(planned));
+  return sameLine && floor.pre.length ? "pre" : "held";
+}
+
+/** How far a held-back project has to travel: "2 majors behind". Empty if unknown or not behind. */
+function distance(d) {
+  const floor = d.superseded_by ? null : rangeFloor(d.range, d.registry);
+  const planned = parseVersion(state.version);
+  if (!floor || !planned) return { gap: Infinity, text: "" };
+  const [major, minor] = lineOf(planned);
+  const [fMajor, fMinor] = lineOf(floor);
+  const gap = major !== fMajor ? major - fMajor : minor - fMinor;
+  const unit = major !== fMajor || major > 0 ? "major" : "minor";
+  if (gap <= 0) return { gap: 0, text: "" };
+  return { gap, text: `${gap} ${unit}${gap > 1 ? "s" : ""} behind` };
 }
 
 function render() {
@@ -97,7 +119,15 @@ function render() {
   $("version").setAttribute("aria-invalid", String(!planned));
   const shown = library.dependents
     .filter((d) => state.inactive || d.active)
-    .map((d) => ({ ...d, outcome: outcomeFor(d) }));
+    .map((d) => ({ ...d, outcome: outcomeFor(d), distance: distance(d) }));
+  // Nearest first: the projects one bump away are the ones worth a nudge.
+  const order = Object.keys(OUTCOMES);
+  shown.sort(
+    (a, b) =>
+      Number(b.active) - Number(a.active) ||
+      order.indexOf(a.outcome) - order.indexOf(b.outcome) ||
+      a.distance.gap - b.distance.gap,
+  );
   const tally = (k) => shown.filter((d) => d.outcome === k).length;
 
   const current = parseVersion(latest);
@@ -106,6 +136,7 @@ function render() {
     ? `Enter a version such as ${esc(nextBreaking(latest) || "1.0.0")}.`
     : `<strong>${tally("auto")}</strong> of ${shown.length} ${state.inactive ? "" : "active "}direct dependents would pick up ` +
       `<strong>${esc(state.version)}</strong>${breaking && tally("auto") ? " even though it is a breaking release" : ""}. ` +
+      (tally("pre") ? `<strong>${tally("pre")}</strong> already build against a pre-release of it. ` : "") +
       `<strong>${tally("held")}</strong> would stay behind until someone bumps them.` +
       (latest ? ` The current release is ${esc(latest)}.` : "");
   $("lines").innerHTML = versionLines(shown);
@@ -156,7 +187,7 @@ function row(d) {
   const range = !floor && d.range.startsWith("git:") ? d.range.replace("git:", "git ") : d.range;
   return `<tr${d.active ? "" : ' class="inactive"'}>
     <td><a href="./?node=${encodeURIComponent(d.id)}">${esc(d.name)}</a><small>${esc(detail)}</small></td>
-    <td><span class="outcome ${d.outcome}">${OUTCOMES[d.outcome].label}</span></td>
+    <td><span class="outcome ${d.outcome}">${OUTCOMES[d.outcome].label}</span>${d.outcome === "held" && d.distance.text ? `<small>${d.distance.text}</small>` : ""}</td>
     <td>${d.manifest_url ? `<a href="${esc(d.manifest_url)}" target="_blank" rel="noopener"><code>${esc(range)}</code></a>` : `<code>${esc(range)}</code>`}<small>${esc(d.package)}</small></td>
     <td><span class="lag ${d.lag}">${LAG_LABEL[d.lag]}</span>${d.superseded_by ? `<small>now ${esc(d.superseded_by)} ${esc(d.latest ?? "")}</small>` : ""}</td>
     <td>${d.last_commit ? ago(d.last_commit) : "unknown"}</td>

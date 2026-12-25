@@ -244,6 +244,7 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   font-variant-numeric: tabular-nums;
 }
 [data-outcome="auto"], .outcome.auto { color: var(--green); }
+[data-outcome="pre"], .outcome.pre { color: var(--green); }
 [data-outcome="held"], .outcome.held { color: var(--ink); }
 [data-outcome="replaced"], .outcome.replaced { color: var(--rose); }
 [data-outcome="unknown"], .outcome.unknown { color: var(--soft); }
