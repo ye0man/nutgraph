@@ -168,8 +168,10 @@ gives the first release of each mint implementation that has it, \`counts\` says
 how many live mints \`has\` it, \`lacks\` it, or are \`unknown\` (no version, a fork, or
 an implementation with no recorded release), and \`share\` is has / (has + lacks).
 Every mint counts once. Mints are judged from the version they report, not
-probed. \`history\` is the same count on earlier builds; \`safe\` is true once
-\`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` days.
+probed. \`history\` is the same count on earlier builds; \`threshold_met\` is true once
+\`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` consecutive
+days. Missing builds break the streak. \`safe\` requires both \`threshold_met\` and
+maintainer confirmation (\`confirmed: true\`).
 \`confirmed: false\` means the versions were read from the implementations' PRs
 and release tags but not yet checked by a maintainer.
 

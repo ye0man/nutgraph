@@ -128,8 +128,9 @@ export async function resolveNutSupport(
 }
 
 /** Accept "07", "NUT-07", 7 -> "NUT-07". */
-function normalizeNutId(value: string | number): string | undefined {
-  const match = String(value).trim().match(/(\d{1,2})/);
+function normalizeNutId(value: unknown): string | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const match = String(value).trim().match(/^(?:NUT-)?(\d{1,2})$/i);
   if (!match) return undefined;
   return `NUT-${match[1]!.padStart(2, "0")}`;
 }

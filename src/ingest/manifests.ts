@@ -161,9 +161,9 @@ function parseManifest(f: ManifestText, ctx: RepoContext): Parsed {
       ...(repo ? { repo } : {}),
     });
   };
-  const publish: Publish = (manager, name, version, internal) => {
+  const publish: Publish = (manager, name, version, internal, cli) => {
     if (typeof name === "string" && name) {
-      out.publishes.push({ manager, name, version: str(version), manifest: f.path, internal });
+      out.publishes.push({ manager, name, version: str(version), manifest: f.path, internal, ...(cli ? { cli } : {}) });
     }
   };
 
@@ -186,7 +186,7 @@ function parseManifest(f: ManifestText, ctx: RepoContext): Parsed {
   return out;
 }
 
-type Publish = (manager: string, name: unknown, version?: unknown, internal?: boolean) => void;
+type Publish = (manager: string, name: unknown, version?: unknown, internal?: boolean, cli?: boolean) => void;
 
 // --- JavaScript -----------------------------------------------------------
 
@@ -236,7 +236,7 @@ function parseDeno(text: string, add: Add): void {
 function parseCargo(text: string, ctx: RepoContext, add: Add, publish: Publish): void {
   const t = parseToml(text) as Table;
   const pkg = table(t.package);
-  publish("crates", pkg.name, pkg.version);
+  publish("crates", pkg.name, pkg.version, undefined, Array.isArray(t.bin) && t.bin.length > 0);
 
   const section = (deps: unknown, scope: DependencyScope): void => {
     for (const [key, raw] of Object.entries(table(deps))) {
@@ -289,7 +289,8 @@ function parsePyproject(text: string, add: Add, publish: Publish): void {
   const t = parseToml(text) as Table;
   const project = table(t.project);
   const poetry = table(table(t.tool).poetry);
-  publish("pypi", project.name ?? poetry.name, project.version ?? poetry.version);
+  const cli = [project.scripts, poetry.scripts].some((scripts) => Object.keys(table(scripts)).length > 0);
+  publish("pypi", project.name ?? poetry.name, project.version ?? poetry.version, undefined, cli);
 
   const list = (x: unknown, scope: DependencyScope): void => {
     if (Array.isArray(x)) for (const s of x) if (typeof s === "string") addPep508(s, scope, add);

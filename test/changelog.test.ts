@@ -69,8 +69,18 @@ test("only forward version changes announce a release", () => {
   assert.deepEqual(kinds(diffGraphs(build("2.9.0"), build("2.10.0"))), ["release"]);
 });
 
+test("a pubkey from a directory is announced only when its first probe succeeds", () => {
+  const id = "mint:" + "02" + "ab".repeat(32);
+  const listed = node(id, "mint_instance", { sources: [{ kind: "mint-directory" }] });
+  const live = node(id, "mint_instance", { sources: [{ kind: "mint-probe" }] });
+  const log = buildChangelog([
+    snap("d1", []), snap("d2", [listed]), snap("d3", [live]), snap("d4", [listed]), snap("d5", [live]),
+  ], "d5", "1");
+  assert.deepEqual(log.days.map((d) => [d.date, kinds(d.events)]), [["d3", ["mint_seen"]]]);
+});
+
 test("a mint is announced once, however often it drops out", () => {
-  const mint = node("mint:" + "ab".repeat(33), "mint_instance", { name: "M" });
+  const mint = node("mint:" + "ab".repeat(33), "mint_instance", { name: "M", sources: [{ kind: "mint-probe" }] });
   const unprobed = node("mint:example.com", "mint_instance");
   const log = buildChangelog(
     [snap("2026-01-01", []), snap("2026-01-02", [mint, unprobed]), snap("2026-01-03", []), snap("2026-01-04", [mint])],
@@ -96,11 +106,13 @@ test("a flood of one kind is folded into a single line; a schema change is noted
 test("a mint last seen before the comparison window is not new", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "nutgraph-history-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const old = node("mint:" + "ab".repeat(33), "mint_instance");
-  const fresh = node("mint:" + "cd".repeat(33), "mint_instance");
+  const probe = { sources: [{ kind: "mint-probe" }] };
+  const old = node("mint:" + "ab".repeat(33), "mint_instance", probe);
+  const fresh = node("mint:" + "cd".repeat(33), "mint_instance", probe);
+  const listed = { ...fresh, sources: [{ kind: "mint-directory" }] };
   for (let i = 0; i <= 120; i++) {
     const date = new Date(Date.UTC(2025, 0, i + 1)).toISOString().slice(0, 10);
-    const nodes = i === 0 ? [old] : i === 120 ? [old, fresh] : [];
+    const nodes = i === 0 ? [old, listed] : i === 120 ? [old, fresh] : [];
     await writeFile(join(dir, date + ".json"), JSON.stringify(snap(date, nodes)));
   }
   const { snapshots, earlierMints } = await loadSnapshots(dir);
