@@ -214,6 +214,7 @@ explains the *classes* so they can be fixed deliberately.
 | Class | Cause | Impact | Fix |
 | --- | --- | --- | --- |
 | `README_NO_REPO` | Project listed only by a website URL (closed-source apps, hosted services). | No dependency edges are possible; the node is context-only. | Accepted by design for closed source. For open projects, add a repo override. GitHub org pages are typed `org` and do not warn. |
+| `README_REPO_AMBIGUOUS` | An entry links its website first, then code under a label other than GitHub/Git/Source (a platform name, a library it uses). | The repo is not used, so the node stays repo-less. | Label the link `[GitHub]` in awesome-cashu, or set the repo in `ontology/projects.yaml`. |
 | `README_DUPLICATE_ID` | One project appears in several README sections/roles. | Entries were merged into one node. | Confirm the merge; split via `ontology/projects.yaml` if the roles are genuinely distinct. |
 | Documentation-site phantom nodes | The README's "Documentation Web Sites" section links doc domains that shadow a project. | A duplicate node with no repo. | Folded into the canonical project via aliases in `ontology/projects.yaml`; keep aliases current. |
 | Org-only GitHub links | `github.com/<owner>` with no repo path. | Typed as an `org` node (no `README_NO_REPO` warn). Member-repo linking is future work. | Detected in `src/ingest/readme.ts`; `org` is a first-class node type. |

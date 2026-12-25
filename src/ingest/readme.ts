@@ -40,6 +40,31 @@ interface RawEntry {
   description: string;
   section: string;
   subsection?: string;
+  /** the project's repo, when the entry links its website first and the code after */
+  repoUrl?: string;
+  /** code links that follow the first link but do not say they are the project's repo */
+  otherRepos?: string[];
+}
+
+const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)\)/g;
+/** Link text that says "this is the code for the project named at the start of the line". */
+const REPO_LABEL = /^(github|git|gitlab|codeberg|source|source code|code|repo|repository)$/i;
+const isRepoUrl = (url: string): boolean => Boolean(githubRepoFromUrl(url) ?? forgejoRepoFromUrl(url));
+
+/**
+ * Many entries read "[Name](https://site) is ... [GitHub](https://github.com/o/r)".
+ * The first link is where to try it; the labelled one is where the code is. A
+ * code link with any other label ("built on [cdk](...)", "[Android](...)") may
+ * be someone else's project or one of several, so it is reported, not used.
+ */
+export function trailingRepo(firstUrl: string, rest: string): { repoUrl?: string; otherRepos?: string[] } {
+  if (isRepoUrl(firstUrl)) return {};
+  const links = [...rest.matchAll(LINK_RE)]
+    .map((m) => ({ label: stripMarkdown(m[1] ?? ""), url: (m[2] ?? "").trim() }))
+    .filter((l) => isRepoUrl(l.url));
+  const labelled = links.find((l) => REPO_LABEL.test(l.label));
+  if (labelled) return { repoUrl: labelled.url };
+  return links.length ? { otherRepos: links.map((l) => l.url) } : {};
 }
 
 const ITEM_RE = /^\s*-\s*\[([^\]]+)\]\(([^)]+)\)\s*(.*)$/;
@@ -129,7 +154,7 @@ export function parseReadme(
     const rawName = stripMarkdown(m[1] ?? "");
     const url = (m[2] ?? "").trim();
     const description = describeEntry(m[3] ?? "");
-    entries.push({ rawName, url, description, section, subsection });
+    entries.push({ rawName, url, description, section, subsection, ...trailingRepo(url, m[3] ?? "") });
   }
 
   const byId = new Map<string, Node>();
@@ -160,7 +185,7 @@ export function parseReadme(
         });
       }
     }
-    const repoSource = override?.url ?? e.url;
+    const repoSource = override?.url ?? e.repoUrl ?? e.url;
     const ghRepo = githubRepoFromUrl(repoSource);
     const fjRepo = forgejoRepoFromUrl(repoSource);
     // github.com/<owner> with no repo path is an org/user page, not a project.
@@ -245,6 +270,15 @@ export function parseReadme(
         subject: id,
         detail: `Type "${type}" inferred from section "${e.section}".`,
         suggestion: "Add a type override in ontology/projects.yaml if wrong.",
+      });
+    }
+    if (!repos.length && !isOrg && e.otherRepos?.length) {
+      dq.add({
+        code: "README_REPO_AMBIGUOUS",
+        severity: "info",
+        subject: id,
+        detail: `"${e.rawName}" links code (${e.otherRepos.slice(0, 3).join(", ")}) without saying it is the project's own repo.`,
+        suggestion: "Label the link [GitHub] in awesome-cashu, or set the repo in ontology/projects.yaml.",
       });
     }
     if (!repos.length && !isOrg) {
