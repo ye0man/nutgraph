@@ -189,7 +189,7 @@ function row(d) {
   return `<tr${d.active ? "" : ' class="inactive"'}>
     <td><a href="./?node=${encodeURIComponent(d.id)}">${esc(d.name)}</a><small>${esc(detail)}</small></td>
     <td><span class="outcome ${d.outcome}">${OUTCOMES[d.outcome].label}</span>${d.outcome === "held" && d.distance.text ? `<small>${d.distance.text}</small>` : ""}</td>
-    <td>${d.manifest_url ? `<a href="${esc(d.manifest_url)}" target="_blank" rel="noopener"><code>${esc(range)}</code></a>` : `<code>${esc(range)}</code>`}<small>${esc(d.package)}</small></td>
+    <td>${d.manifest_url ? `<a href="${esc(d.manifest_url)}" target="_blank" rel="noopener"><code>${esc(range)}</code></a>` : `<code>${esc(range)}</code>`}<small>${esc(d.package)}${d.resolved ? `, ships ${esc(d.resolved)}` : ""}</small></td>
     <td><span class="lag ${d.lag}">${LAG_LABEL[d.lag]}</span>${d.superseded_by ? `<small>now ${esc(d.superseded_by)} ${esc(d.latest ?? "")}</small>` : ""}</td>
     <td>${d.last_commit ? ago(d.last_commit) : "unknown"}</td>
   </tr>`;

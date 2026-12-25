@@ -739,6 +739,7 @@ function describe(n) {
   const facts = [
     ["Stars", m.stars],
     ["Contributors", m.contributors],
+    ["Downloads last month", m.downloads && m.downloads.toLocaleString("en-GB")],
     ["Last commit", m.last_commit && ago(m.last_commit)],
     ["Last release", m.last_release && ago(m.last_release)],
     ["Recommended on Nostr by", m.recommenders],

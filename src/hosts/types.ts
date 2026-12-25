@@ -11,7 +11,6 @@ import type { DependencyScope } from "../schema.js";
 export interface RepoMeta {
   stars?: number;
   forks?: number;
-  watchers?: number;
   openIssues?: number;
   contributors?: number;
   createdAt?: string;
@@ -81,6 +80,10 @@ export interface CodeHost {
   fetchContributors?(repo: string): Promise<number | undefined>;
   /** platforms the repo's files show it is built for (ios, android, web, desktop, extension). After fetchContents. */
   platformHints?(repo: string): string[];
+  /** every file path in the repo. After fetchContents; empty if its tree was not read. */
+  listFiles?(repo: string): string[];
+  /** one file's text, by exact path. After fetchContents. */
+  readFile?(repo: string, path: string): Promise<string | undefined>;
   /** is this exact path in the repo? Undefined if its tree was not read. After fetchContents has run. */
   hasFile?(repo: string, path: string): boolean | undefined;
   /** first source file whose path and text both match, after fetchContents has run */

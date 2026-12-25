@@ -73,6 +73,49 @@ export async function latestVersion(
   }
 }
 
+/**
+ * Downloads of a package over the last month, from its registry. crates.io
+ * reports 90 days, so that is divided by three. Registries with no public
+ * count (go, nuget, pub, maven) return undefined.
+ */
+export async function monthlyDownloads(
+  registry: string,
+  name: string,
+  refresh = false,
+): Promise<number | undefined> {
+  const opts = { refresh, silent: true };
+  try {
+    switch (registry) {
+      case "npm": {
+        const j = await fetchJson<{ downloads?: number }>(
+          `https://api.npmjs.org/downloads/point/last-month/${name}`,
+          opts,
+        );
+        return typeof j?.downloads === "number" ? j.downloads : undefined;
+      }
+      case "crates": {
+        const j = await fetchJson<{ crate?: { recent_downloads?: number } }>(
+          `https://crates.io/api/v1/crates/${name}`,
+          opts,
+        );
+        const recent = j?.crate?.recent_downloads;
+        return typeof recent === "number" ? Math.round(recent / 3) : undefined;
+      }
+      case "pypi": {
+        const j = await fetchJson<{ data?: { last_month?: number } }>(
+          `https://pypistats.org/api/packages/${name.toLowerCase()}/recent`,
+          opts,
+        );
+        return typeof j?.data?.last_month === "number" ? j.data.last_month : undefined;
+      }
+      default:
+        return undefined;
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 function encodeNpm(name: string): string {
   return name.startsWith("@") ? name.replace("/", "%2f") : name;
 }

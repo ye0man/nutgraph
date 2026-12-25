@@ -22,6 +22,8 @@ export interface Dependent {
   latest?: string;
   lag: SemverLag;
   accepts_latest?: boolean;
+  /** the version its lockfile pins: what it ships, as opposed to what `range` allows */
+  resolved?: string;
   superseded_by?: string;
   manifest_url?: string;
 }
@@ -102,6 +104,7 @@ export function buildImpact(graph: Graph): ImpactReport {
         latest: lead.latest,
         lag: lead.lag,
         accepts_latest: lead.accepts_latest,
+        resolved: lead.resolved,
         superseded_by: lead.superseded_by,
         manifest_url: e.sources.find((s) => s.ref === lead.manifest)?.url,
       };

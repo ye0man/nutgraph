@@ -9,7 +9,7 @@ import { z } from "zod";
  * migration note in DATA_QUALITY.md.
  */
 
-export const SCHEMA_VERSION = "1.2.0";
+export const SCHEMA_VERSION = "1.3.0";
 
 export const NodeType = z.enum([
   "spec", // the protocol hub itself (the gravitational center)
@@ -27,15 +27,13 @@ export const NodeType = z.enum([
 export type NodeType = z.infer<typeof NodeType>;
 
 export const EdgeType = z.enum([
-  "implemented_by", // reserved, never emitted: read `implements` in reverse
   "implements", // project / mint -> nut
   "depends_on", // project -> project     (versioned, machine-derived)
-  "imports", // reserved, never emitted
   "binding_of", // binding -> core_lib
   "facet_of", // same-codebase role (mint/CLI wallet) -> canonical project
   "fork_of", // project -> project
   "runs", // mint_instance -> mint_software
-  "maintained_by", // reserved, never emitted
+  "maintained_by", // project -> org (the org owns its repo)
 ]);
 export type EdgeType = z.infer<typeof EdgeType>;
 
@@ -73,6 +71,8 @@ export const DeclaredPackage = z.object({
   latest: z.string().optional(),
   lag: SemverLag,
   accepts_latest: z.boolean().optional(),
+  /** the version the project's lockfile pins, where it has one we can read */
+  resolved: z.string().optional(),
   /** the package that replaced this one; `latest` and `lag` are measured against it */
   superseded_by: z.string().optional(),
 });
@@ -109,16 +109,14 @@ export const Metrics = z
   .object({
     stars: z.number().optional(),
     forks: z.number().optional(),
-    watchers: z.number().optional(), // reserved, not collected
     contributors: z.number().optional(),
     open_issues: z.number().optional(),
-    closed_issues: z.number().optional(), // reserved, not collected
     releases: z.number().optional(),
     last_commit: z.string().optional(), // ISO datetime
     last_release: z.string().optional(), // ISO datetime
     created_at: z.string().optional(), // ISO datetime
     archived: z.boolean().optional(),
-    downloads: z.number().optional(), // reserved, not collected
+    downloads: z.number().optional(), // registry downloads of the packages it publishes, last month
     uptime: z.number().optional(), // 0..1 over the last 30 days, mint instances, as a directory reports it
     recommenders: z.number().optional(), // distinct NIP-87 recommenders, mint instances
   })
@@ -187,7 +185,7 @@ export const Edge = z.object({
   role: EdgeRole.optional(),
   scope: z.array(z.string()).default([]), // e.g. ["crypto","wallet"]
   declared_range: z.string().optional(), // manifest range, e.g. "^0.15.0"
-  resolved_version: z.string().optional(), // reserved: lockfiles are not read
+  resolved_version: z.string().optional(), // what the lockfile pins, for the lead package
   latest_at_build: z.string().optional(), // newest upstream version seen
   lag: SemverLag.optional(),
   /** would a fresh install of the declared range pick up `latest_at_build`? */

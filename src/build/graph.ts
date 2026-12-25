@@ -135,6 +135,8 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
       ...(existing ?? emptyNode(id, "core_lib", c.name)),
       id,
       type: "core_lib",
+      // A library is not "for" a platform, whatever an entry that shares its repo said.
+      platforms: undefined,
       name: c.name,
       language: c.language,
       description: c.description ?? existing?.description,
@@ -299,7 +301,24 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
 
   computeScores(nodes);
 
+  // An org page listed in awesome-cashu owns the projects whose repos sit under it.
+  const orgEdges: Edge[] = [];
+  const orgs = new Map(nodes.filter((n) => n.type === "org").map((n) => [n.id.replace(/^org:/, ""), n.id]));
+  for (const n of nodes) {
+    const org = orgs.get((n.repos[0] ?? "").split("/")[0]?.toLowerCase() ?? "");
+    if (!org || n.type === "org" || n.tags.includes("facet")) continue;
+    orgEdges.push({
+      from: n.id,
+      to: org,
+      type: "maintained_by",
+      scope: [],
+      sources: [{ kind: "repo-owner", ref: n.repos[0] }],
+      confidence: 1,
+    });
+  }
+
   const edges = dedupeEdges([
+    ...orgEdges,
     ...bindingEdges,
     ...facetEdges,
     ...implementsByKey.values(),

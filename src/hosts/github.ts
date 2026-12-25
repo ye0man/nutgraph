@@ -167,6 +167,17 @@ export class GitHubHost implements CodeHost {
     return platformsFromPaths((this.blobs.get(repo) ?? []).map((b) => b.path));
   }
 
+  listFiles(repo: string): string[] {
+    return (this.blobs.get(repo) ?? []).map((b) => b.path);
+  }
+
+  /** Lockfiles run to megabytes; anything larger than this is not worth a nightly download. */
+  async readFile(repo: string, path: string): Promise<string | undefined> {
+    const blob = this.blobs.get(repo)?.find((b) => b.path === path);
+    if (!blob || (blob.size ?? 0) > 12_000_000) return undefined;
+    return (await this.readBlob(repo, blob)) || undefined;
+  }
+
   hasFile(repo: string, path: string): boolean | undefined {
     return this.blobs.get(repo)?.some((b) => b.path === path);
   }
