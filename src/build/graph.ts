@@ -308,36 +308,13 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
     if (n.linkage === "own_implementation") n.primary_parent ??= "spec";
   }
 
-  // A project listed by its website alone: that website is where to try it.
-  for (const n of nodes) {
-    if (n.homepage || !n.url || n.repos.length) continue;
-    if (["spec", "nut", "mint_instance", "org"].includes(n.type)) continue;
-    if (!/^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev)\//i.test(n.url)) n.homepage = n.url;
-  }
-
   assignTiers(nodes);
   warnOrphans(nodes, dq);
 
   computeScores(nodes);
 
-  // An org page listed in awesome-cashu owns the projects whose repos sit under it.
-  const orgEdges: Edge[] = [];
-  const orgs = new Map(nodes.filter((n) => n.type === "org").map((n) => [n.id.replace(/^org:/, ""), n.id]));
-  for (const n of nodes) {
-    const org = orgs.get((n.repos[0] ?? "").split("/")[0]?.toLowerCase() ?? "");
-    if (!org || n.type === "org" || n.tags.includes("facet")) continue;
-    orgEdges.push({
-      from: n.id,
-      to: org,
-      type: "maintained_by",
-      scope: [],
-      sources: [{ kind: "repo-owner", ref: n.repos[0] }],
-      confidence: 1,
-    });
-  }
-
   const edges = dedupeEdges([
-    ...orgEdges,
+    ...maintenanceEdges(nodes),
     ...bindingEdges,
     ...facetEdges,
     ...implementsByKey.values(),
@@ -577,4 +554,23 @@ function warnOrphans(nodes: Node[], dq: DataQualityLog): void {
         "Add primary_parent in ontology/projects.yaml, or accept it as a top-level project.",
     });
   }
+}
+
+export function maintenanceEdges(nodes: Node[]): Edge[] {
+  // An org page listed in awesome-cashu owns the projects whose repos sit under it.
+  const orgEdges: Edge[] = [];
+  const orgs = new Map(nodes.filter((n) => n.type === "org").map((n) => [n.host + "|" + n.id.replace(/^org:/, "").toLowerCase(), n.id]));
+  for (const n of nodes) {
+    const org = orgs.get(n.host + "|" + n.repos[0]?.split("/")[0]?.toLowerCase());
+    if (!org || n.type === "org" || n.tags.includes("facet")) continue;
+    orgEdges.push({
+      from: n.id,
+      to: org,
+      type: "maintained_by",
+      scope: [],
+      sources: [{ kind: "repo-owner", ref: n.repos[0] }],
+      confidence: 1,
+    });
+  }
+  return orgEdges;
 }

@@ -3,7 +3,7 @@ import type { DataQualityLog } from "../data-quality.js";
 import type { CodeHost, HostRead, RawDependency, RepoContents, RepoMeta } from "../hosts/types.js";
 import type { PackageEntry, PackageIndex } from "./packages.js";
 import { latestVersion, monthlyDownloads, type RegistryId } from "../ingest/registries.js";
-import { normalizeNodeId, pMap } from "../util.js";
+import { normalizeNodeId, pMap, projectHomepage } from "../util.js";
 import { canonicalByRepo, typeRank } from "./identity.js";
 import { lockedVersion, lockfileFor } from "./lockfiles.js";
 import { computeLag } from "./versions.js";
@@ -84,10 +84,10 @@ export async function resolveDependencies(
   await pMap(repos, 6, async (repo) => {
     const meta = await host.fetchRepoMeta(repo);
     metas.set(repo, meta);
-    if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
+    applyPresence(node, meta.status === "ok" ? meta.value : {}, contents.get(repo), host.platformHints?.(repo) ?? []);
+    if (meta.status !== "ok") return;
     applyMetrics(node, meta.value);
-    applyPresence(node, meta.value, contents.get(repo), host.platformHints?.(repo) ?? []);
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
   });
@@ -333,6 +333,7 @@ function forkEvidence(
   if (read.status === "ok") {
     const seen = new Set<string>();
     for (const p of read.value.publishes) {
+      if (p.internal) continue;
       const entry = packages.lookup(p.manager, p.name);
       const to = entry && byId.get(entry.node);
       if (!to || entry.genericName || seen.has(to.repos[0] ?? to.id)) continue;
@@ -402,7 +403,7 @@ async function resolveLocked(edges: Edge[], byId: Map<string, Node>, host: CodeH
       const key = `${repo}\n${lock}`;
       if (!texts.has(key)) texts.set(key, host.readFile!(repo, lock));
       const text = await texts.get(key);
-      const version = text ? lockedVersion(lock, text, p.name) : undefined;
+      const version = text ? lockedVersion(lock, text, p.name, p.manifest, p.range) : undefined;
       if (version) p.resolved = version;
     }
     const lead = edge.packages?.[0]?.resolved;
@@ -430,7 +431,18 @@ async function countDownloads(
     (wanted.get(node) ?? wanted.set(node, new Set()).get(node)!).add(`${registry}|${name}`);
   };
   const byId = new Map([...nodeOfRepo.values()].map((n) => [n.id, n]));
-  for (const p of packages.all()) if (!p.supersededBy) want(byId.get(p.node), p.registry, p.name);
+  for (const p of packages.all()) {
+    const node = byId.get(p.node);
+    if (!node || p.supersededBy) continue;
+    const repo = node.repos[0]?.toLowerCase();
+    const read = repo && contents.get(repo);
+    const meta = repo && metas.get(repo);
+    if (!read || (meta && meta.status === "ok" && meta.value.forkOf)) continue;
+    if (read.status === "ok" && read.value.publishes.some((pkg) =>
+      pkg.internal && pkg.manager === p.registry && pkg.name.toLowerCase() === p.name.toLowerCase(),
+    )) continue;
+    want(node, p.registry, p.name);
+  }
   for (const repo of repos) {
     const read = contents.get(repo)!;
     const meta = metas.get(repo)!;
@@ -467,7 +479,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
   for (const { dep, entry } of uses) {
     const newest = latest.get(packageKey(entry));
     const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
-    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}`;
+    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}`;
     if (packages.has(key)) continue;
     packages.set(key, {
       registry: dep.manager,
@@ -636,7 +648,6 @@ function sharesRepo(a: Node, b: Node): boolean {
   return b.repos.some((r) => repos.has(r.toLowerCase()));
 }
 
-const CODE_HOST = /^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev|bitbucket\.org)\//i;
 const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_software"]);
 
 /**
@@ -647,20 +658,25 @@ const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_softw
 export function applyPresence(
   node: Node,
   meta: RepoMeta,
-  _read: HostRead<RepoContents> | undefined,
+  read: HostRead<RepoContents> | undefined,
   hints: string[],
 ): void {
   if (meta.topics?.length) node.topics = meta.topics;
-  if (!node.homepage) {
-    if (node.url && !CODE_HOST.test(node.url)) node.homepage = node.url;
-    else if (meta.homepage && /^https?:\/\//i.test(meta.homepage) && !CODE_HOST.test(meta.homepage)) {
-      node.homepage = meta.homepage;
-      node.sources.push({ kind: "repo-homepage", url: meta.homepage, note: "website set on the repo" });
-    }
+  node.homepage ??= projectHomepage(node.url);
+  const site = projectHomepage(meta.homepage);
+  if (!node.homepage && site) {
+    node.homepage = site;
+    node.sources.push({ kind: "repo-homepage", url: site, note: "website set on the repo" });
   }
   if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
+  if (node.sources.some((s) => s.ref === "ontology/projects.yaml" && s.note === "platforms")) return;
   const stated = node.platforms ?? [];
-  const added = hints.filter((p) => !stated.includes(p));
+  const inferred = hints.filter((p) => p !== "cli");
+  // A package with a binary and no app shell is a command-line tool.
+  if (!inferred.length && (hints.includes("cli") || (read?.status === "ok" && read.value.publishes.some((p) => p.cli)))) {
+    if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
+  }
+  const added = inferred.filter((p) => !stated.includes(p));
   if (added.length) {
     node.platforms = [...stated, ...added];
     node.sources.push({ kind: "inferred", note: `platforms: ${added.join(", ")} (from the repo's build files)` });
