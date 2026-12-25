@@ -67,6 +67,21 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: nightly nutgraph rebuild"
           git push
 
+      # The picture link previews show: the map's card view (site/?card), photographed
+      # with the runner's own Chrome. Nothing here may fail the job: if the browser
+      # is missing or the page does not draw, the committed site/og.png is published.
+      - name: Render the social preview image
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8765 -d site >/dev/null 2>&1 &
+          sleep 2
+          google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+            --window-size=1200,630 --virtual-time-budget=15000 \
+            --screenshot=/tmp/og.png "http://localhost:8765/?card" || true
+          # Keep it only if it is plausibly a picture of the map, not a blank page.
+          if [ -s /tmp/og.png ] && [ "$(stat -c%s /tmp/og.png)" -gt 60000 ]; then cp /tmp/og.png site/og.png; fi
+          kill %1 || true
+
       # Pages lets browsers reuse each file for 10 minutes, so right after a deploy
       # a visitor can get the new HTML with last build's script. Giving every local
       # file a per-run address makes each page load a matching set. This changes only

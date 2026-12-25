@@ -36,6 +36,30 @@ let family;
 let shown, kids, rim;
 let world, hub, lines, relations, things, zoom;
 
+/**
+ * `?card` draws the map as a picture for link previews: no controls, always
+ * dark, with the name and the numbers beside it. The nightly job photographs
+ * this at 1200x630 as og.png.
+ */
+const CARD = new URLSearchParams(location.search).has("card");
+if (CARD) {
+  document.documentElement.dataset.theme = "dark";
+  document.body.classList.add("card");
+}
+
+function drawCard(g) {
+  const count = (type) => g.nodes.filter((n) => n.type === type).length;
+  const projects = g.nodes.filter((n) => !["spec", "nut", "mint_instance", "org"].includes(n.type)).length;
+  const el = document.createElement("div");
+  el.id = "cardmark";
+  el.innerHTML =
+    `<b>nutgraph</b><p>The Cashu ecosystem, drawn by who depends on whom.</p>` +
+    `<dl><div><dt>${projects}</dt><dd>projects</dd></div><div><dt>${count("mint_instance")}</dt><dd>live mints</dd></div><div><dt>${count("nut")}</dt><dd>NUTs</dd></div></dl>`;
+  document.body.append(el);
+  // Tells the photographer the picture is ready.
+  document.body.dataset.ready = "true";
+}
+
 fetch("./graph.json")
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
@@ -52,6 +76,7 @@ fetch("./graph.json")
     wireSearch();
     const total = [...family.values()].flat().length + unplaced.length;
     showFreshness($("stats"), g.generated_at, `${total} active projects and mints, `);
+    if (CARD) drawCard(g);
     $("boot").remove();
     openFromUrl(false);
     addEventListener("popstate", () => openFromUrl(true));

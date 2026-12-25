@@ -290,6 +290,19 @@ mints. Other test filters: `NUTGRAPH_REPOS=owner/a,owner/b`,
 `NUTGRAPH_LIMIT=N`, `NUTGRAPH_MINT_LIMIT=N`. Pass `--refresh` to ignore cached
 responses.
 
+### The link preview image
+
+`site/og.png` is what a link to the site shows in a chat or on a social network.
+It is a photograph of the map's card view, `site/?card`: the map with no
+controls, always dark, with the name and the counts beside it. The nightly job
+retakes it with the runner's Chrome; the committed copy is the fallback. To
+retake it by hand, serve `site/` and run any Chromium-based browser headless:
+
+```sh
+chrome --headless=new --hide-scrollbars --window-size=1200,630 \
+  --virtual-time-budget=12000 --screenshot=site/og.png "http://localhost:3000/?card"
+```
+
 ### View the site
 
 ```sh
