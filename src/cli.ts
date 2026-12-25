@@ -208,8 +208,10 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
 }
 
 /** What changed between builds, from the snapshots (including the one just written). */
-async function writeChangelog(generatedAt: string): Promise<number> {
-  const log = buildChangelog(await loadSnapshots(), generatedAt, SCHEMA_VERSION);
+async function writeChangelog(generatedAt?: string): Promise<number> {
+  const { snapshots, earlierMints } = await loadSnapshots();
+  const timestamp = generatedAt ?? `${snapshots.at(-1)?.date ?? nowIso().slice(0, 10)}T00:00:00.000Z`;
+  const log = buildChangelog(snapshots, timestamp, SCHEMA_VERSION, earlierMints);
   await writeJson(path("site", "data", "changes.json"), log);
   await writeText(path("site", "feed.xml"), renderFeed(log, SITE_URL));
   return log.days.length;
@@ -276,8 +278,7 @@ async function main(): Promise<void> {
 
   if (cmd === "changes") {
     // Rebuild the changelog from the snapshots on disk; reads no sources.
-    const snapshots = await loadSnapshots();
-    const days = await writeChangelog(`${snapshots.at(-1)?.date ?? nowIso().slice(0, 10)}T00:00:00.000Z`);
+    const days = await writeChangelog();
     console.log(`Wrote site/data/changes.json and site/feed.xml: ${days} day(s) with changes.`);
     return;
   }

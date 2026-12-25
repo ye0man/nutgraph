@@ -1,4 +1,6 @@
 import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { compareVersions, parseVersion } from "../../site/range.js";
 import { path, readJson } from "../util.js";
 
 /**
@@ -55,6 +57,7 @@ interface SnapNode {
   type: string;
   name: string;
   status?: string;
+  linkage?: string;
   url?: string;
 }
 interface SnapEdge {
@@ -146,6 +149,10 @@ export function diffGraphs(prev: Snapshot, cur: Snapshot, knownMints: ReadonlySe
     new Map(s.edges.filter((e) => e.type === "depends_on").map((e) => [`${e.from}\n${e.to}`, e]));
   const depsBefore = deps(prev);
   const depsAfter = deps(cur);
+  // Missing edges are inconclusive when the source repository could not be read.
+  // Older snapshots lack linkage, so keep comparing those as before.
+  const unreadable = (n: SnapNode | undefined) =>
+    n?.linkage === "repo_unavailable" || n?.linkage === "not_checked";
 
   // A library's newest release, as seen on the edges that point at it.
   const releases = (edges: Iterable<SnapEdge>): Map<string, string> => {
@@ -162,6 +169,9 @@ export function diffGraphs(prev: Snapshot, cur: Snapshot, knownMints: ReadonlySe
     const was = releasedBefore.get(key);
     const to = key.split("\n")[0]!;
     if (!was || was === version || reported.has(`${to}\n${version}`)) continue;
+    const previous = parseVersion(was);
+    const current = parseVersion(version);
+    if (!previous || !current || compareVersions(current, previous) <= 0) continue;
     reported.add(`${to}\n${version}`);
     events.push({ kind: "release", id: to, old: was, new: version, text: `${name(to)} released ${version} (was ${was}).` });
   }
@@ -171,7 +181,7 @@ export function diffGraphs(prev: Snapshot, cur: Snapshot, knownMints: ReadonlySe
     const range = e.declared_range ? ` at ${e.declared_range}` : "";
     if (!was) {
       // A new project's dependencies are part of it being new.
-      if (!before.has(e.from) || !before.has(e.to)) continue;
+      if (!before.has(e.from) || !before.has(e.to) || unreadable(before.get(e.from))) continue;
       events.push({
         kind: "dependency_added",
         id: e.from,
@@ -191,7 +201,7 @@ export function diffGraphs(prev: Snapshot, cur: Snapshot, knownMints: ReadonlySe
     }
   }
   for (const [key, e] of depsBefore) {
-    if (depsAfter.has(key) || !after.has(e.from) || !after.has(e.to)) continue;
+    if (depsAfter.has(key) || !after.has(e.from) || !after.has(e.to) || unreadable(after.get(e.from))) continue;
     events.push({
       kind: "dependency_removed",
       id: e.from,
@@ -236,9 +246,14 @@ function collapseBulk(events: ChangeEvent[], name: (id: string) => string): Chan
 }
 
 /** One day per build that differs from the build before it, newest first. */
-export function buildChangelog(snapshots: Snapshot[], generatedAt: string, schemaVersion: string): Changelog {
+export function buildChangelog(
+  snapshots: Snapshot[],
+  generatedAt: string,
+  schemaVersion: string,
+  earlierMints: ReadonlySet<string> = new Set(),
+): Changelog {
   const ordered = [...snapshots].sort((a, b) => a.date.localeCompare(b.date));
-  const knownMints = new Set<string>();
+  const knownMints = new Set(earlierMints);
   const days: ChangeDay[] = [];
   for (let i = 0; i < ordered.length; i++) {
     const cur = ordered[i]!;
@@ -262,25 +277,30 @@ export function buildChangelog(snapshots: Snapshot[], generatedAt: string, schem
   return { schema_version: schemaVersion, generated_at: generatedAt, days: days.reverse().slice(0, MAX_DAYS) };
 }
 
-/** Read the dated graphs in snapshots/, oldest first. */
-export async function loadSnapshots(dir = path("snapshots")): Promise<Snapshot[]> {
+/** Keep full graphs only for the comparison window, and just mint ids from older builds. */
+export async function loadSnapshots(dir = path("snapshots")) {
+  const snapshots: Snapshot[] = [];
+  const earlierMints = new Set<string>();
   let files: string[];
   try {
     files = (await readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
   } catch {
-    return [];
+    return { snapshots, earlierMints };
   }
-  const out: Snapshot[] = [];
-  for (const f of files.slice(-MAX_SNAPSHOTS)) {
+  for (const [i, f] of files.entries()) {
     try {
-      const g = await readJson<Partial<Snapshot>>(path("snapshots", f));
+      const g = await readJson<Partial<Snapshot>>(join(dir, f));
       if (!Array.isArray(g.nodes) || !Array.isArray(g.edges)) continue;
-      out.push({ date: f.slice(0, 10), schema_version: g.schema_version, nodes: g.nodes, edges: g.edges });
+      if (i < files.length - MAX_SNAPSHOTS) {
+        for (const n of g.nodes) if (n.type === "mint_instance") earlierMints.add(n.id);
+        continue;
+      }
+      snapshots.push({ date: f.slice(0, 10), schema_version: g.schema_version, nodes: g.nodes, edges: g.edges });
     } catch {
       // A snapshot that does not parse is skipped; the days either side are compared directly.
     }
   }
-  return out;
+  return { snapshots, earlierMints };
 }
 
 const xml = (s: string): string =>
@@ -289,14 +309,15 @@ const xml = (s: string): string =>
 /** An Atom feed with one entry per day of changes. */
 export function renderFeed(log: Changelog, siteUrl: string): string {
   const entries = log.days.map((day) => {
-    const n = day.events.length;
+    const n = day.events.reduce((total, event) => total + (event.count ?? 1), 0);
+    const note = day.note ? `<p>${xml(day.note)}</p>` : "";
     const items = day.events.map((e) => `<li>${xml(e.text)}</li>`).join("");
     return `  <entry>
     <id>${siteUrl}changes.html#${day.date}</id>
     <title>${day.date}: ${n} change${n === 1 ? "" : "s"} in the Cashu ecosystem</title>
     <link href="${siteUrl}changes.html#${day.date}" />
     <updated>${day.date}T00:00:00Z</updated>
-    <content type="html">${xml(`<ul>${items}</ul>`)}</content>
+    <content type="html">${xml(`${note}<ul>${items}</ul>`)}</content>
   </entry>`;
   });
   return `<?xml version="1.0" encoding="utf-8"?>

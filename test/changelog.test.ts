@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { BULK, buildChangelog, diffGraphs, renderFeed, type Snapshot } from "../src/build/changelog.js";
+import { BULK, buildChangelog, diffGraphs, loadSnapshots, renderFeed, type Snapshot } from "../src/build/changelog.js";
 
 const node = (id: string, type = "wallet", extra: object = {}) => ({ id, type, name: id, status: "active", ...extra });
 const dep = (from: string, to: string, range: string, latest: string, pkg = to) => ({
@@ -44,6 +47,28 @@ test("a project that comes back under a new id on the same night is not news", (
   assert.deepEqual(diffGraphs(before, after).map((e) => e.text), ["Gone is no longer listed."]);
 });
 
+test("an unreadable repo and its recovery do not imply dependency changes", () => {
+  const lib = node("lib", "core_lib");
+  const read = snap("d1", [lib, node("a")], [dep("a", "lib", "^1", "1.0.0")]);
+  for (const linkage of ["repo_unavailable", "not_checked"]) {
+    const missing = snap("d2", [lib, node("a", "wallet", { linkage })]);
+    assert.deepEqual(diffGraphs(read, missing), []);
+    assert.deepEqual(diffGraphs(missing, read), []);
+  }
+  const empty = snap("d2", [lib, node("a", "wallet", { linkage: "no_cashu_dependency" })]);
+  assert.deepEqual(kinds(diffGraphs(read, empty)), ["dependency_removed"]);
+  assert.deepEqual(kinds(diffGraphs(empty, read)), ["dependency_added"]);
+});
+
+test("only forward version changes announce a release", () => {
+  const build = (v: string) => snap("d", [node("lib", "core_lib"), node("a")], [dep("a", "lib", "^1", v)]);
+  for (const v of ["1.0.0", "2.0.0-rc.1", "v2.0.0", "latest"]) {
+    assert.deepEqual(diffGraphs(build("2.0.0"), build(v)), [], v);
+  }
+  assert.deepEqual(kinds(diffGraphs(build("2.0.0-rc.1"), build("2.0.0"))), ["release"]);
+  assert.deepEqual(kinds(diffGraphs(build("2.9.0"), build("2.10.0"))), ["release"]);
+});
+
 test("a mint is announced once, however often it drops out", () => {
   const mint = node("mint:" + "ab".repeat(33), "mint_instance", { name: "M" });
   const unprobed = node("mint:example.com", "mint_instance");
@@ -66,6 +91,33 @@ test("a flood of one kind is folded into a single line; a schema change is noted
   assert.equal(day!.events[0]!.id, undefined);
   assert.match(day!.events[0]!.text, /^26 projects were added, including p\/00, p\/01, p\/02\./);
   assert.match(day!.note!, /changed how it reads/);
+});
+
+test("a mint last seen before the comparison window is not new", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "nutgraph-history-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const old = node("mint:" + "ab".repeat(33), "mint_instance");
+  const fresh = node("mint:" + "cd".repeat(33), "mint_instance");
+  for (let i = 0; i <= 120; i++) {
+    const date = new Date(Date.UTC(2025, 0, i + 1)).toISOString().slice(0, 10);
+    const nodes = i === 0 ? [old] : i === 120 ? [old, fresh] : [];
+    await writeFile(join(dir, date + ".json"), JSON.stringify(snap(date, nodes)));
+  }
+  const { snapshots, earlierMints } = await loadSnapshots(dir);
+  assert.equal(snapshots.length, 120);
+  const log = buildChangelog(snapshots, "2025-05-01T00:00:00Z", "1", earlierMints);
+  assert.deepEqual(log.days.flatMap((d) => d.events.map((e) => e.id)), [fresh.id]);
+});
+
+test("Atom counts folded changes and includes the schema note", () => {
+  const many = Array.from({ length: BULK + 1 }, (_, i) => node("app/" + i));
+  const log = buildChangelog(
+    [snap("2026-01-01", []), snap("2026-01-02", [...many, node("NUT-01", "nut")], [], "2")],
+    "2026-01-02T00:00:00Z", "2",
+  );
+  const feed = renderFeed(log, "https://example.org/");
+  assert.match(feed, /<title>2026-01-02: 27 changes in the Cashu ecosystem<\/title>/);
+  assert.match(feed, /nutgraph changed how it reads its sources/);
 });
 
 test("the feed has one escaped entry per day", () => {
