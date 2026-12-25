@@ -1,4 +1,5 @@
 import { KINDS, ago, esc, showFreshness } from "./common.js";
+import { compareVersions, parseVersion } from "./range.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +83,7 @@ function index(graph) {
       const parent = n.primary_parent && n.primary_parent !== "spec" ? byId.get(n.primary_parent) : undefined;
       return {
         node: n,
+        version: n.type === "mint_instance" ? parseVersion(n.software_version) : null,
         parent,
         range: edge && edge.to === parent?.id ? edge.declared_range : undefined,
         lag: edge && edge.to === parent?.id ? edge.lag : undefined,
@@ -132,6 +134,16 @@ function render() {
   const column = COLUMNS.find((c) => c.key === state.sort) ?? COLUMNS.at(-1);
   const rank = COLUMNS.at(-1).value;
   shown.sort((a, b) => {
+    if (column.key === "lag") {
+      // Dependency lag and mint software versions use different scales.
+      const mintA = a.node.type === "mint_instance";
+      const mintB = b.node.type === "mint_instance";
+      if (mintA !== mintB) return mintA ? 1 : -1;
+      if (mintA) {
+        if (!a.version || !b.version) return Number(!!b.version) - Number(!!a.version) || rank(b) - rank(a);
+        return compareVersions(a.version, b.version) * state.dir || rank(b) - rank(a);
+      }
+    }
     const x = column.value(a);
     const y = column.value(b);
     return (x < y ? -1 : x > y ? 1 : 0) * state.dir || rank(b) - rank(a);
@@ -177,7 +189,7 @@ function row(r) {
   const m = n.metrics ?? {};
   const facts = [n.language, r.inactive ? (n.status === "archived" ? "archived" : "inactive") : ""].filter(Boolean).join(", ");
   const on = r.parent
-    ? `<a href="./?view=${encodeURIComponent(r.parent.id)}">${esc(r.parent.name)}</a>${r.range ? `<small><code>${esc(r.range)}</code></small>` : ""}`
+    ? `<a href="./?node=${encodeURIComponent(r.parent.id)}">${esc(r.parent.name)}</a>${r.range ? `<small><code>${esc(r.range)}</code></small>` : ""}`
     : `<span class="alone">${ALONE[n.linkage] ?? (n.type === "mint_instance" ? "unknown software" : "the spec")}</span>`;
   const version = n.type === "mint_instance" ? esc(n.software_version ?? "") : r.lag ? `<span class="lag ${r.lag}">${LAG[r.lag]}</span>` : "";
   return `<tr${r.inactive ? ' class="inactive"' : ""}>
