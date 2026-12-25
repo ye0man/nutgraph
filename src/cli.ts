@@ -3,6 +3,7 @@ import type { Graph, Manifest } from "./schema.js";
 import { DataQualityLog } from "./data-quality.js";
 import { composeGraph } from "./build/graph.js";
 import { buildChangelog, loadSnapshots, renderFeed } from "./build/changelog.js";
+import { buildCompat, loadCatalogue, type MintSource } from "./build/compat.js";
 import { buildImpact } from "./build/impact.js";
 import { checkGraph, type PreviousGraph } from "./check.js";
 import { exists, nowIso, path, readJson, writeJson, writeText } from "./util.js";
@@ -64,6 +65,7 @@ Everything is served from the site root, ${SITE_URL}:
 - \`data/impact.json\` -- per library: direct and indirect dependents, versions, lag.
 - \`data/changes.json\` -- what changed between nightly builds, newest day first.
 - \`feed.xml\` -- the same changes as an Atom feed.
+- \`data/compat.json\` -- per protocol change: how many live mints run a release that has it.
 - \`data/manifest.json\` -- schema version, build time, freshness, counts, file list.
 - \`llms.txt\` -- short orientation for agents.
 
@@ -149,6 +151,19 @@ before it (\`date\`, \`since\`, \`events\`). Each event has a \`kind\`, a plain-
 \`nut_added\`. When a day has more than 25 events of one kind they are folded into
 one event with a \`count\` and no \`id\`.
 
+## Protocol change coverage
+
+\`data/compat.json\` answers "can a wallet drop its compatibility code yet?". Each
+entry in \`changes\` is one protocol change from \`ontology/changes.yaml\`: \`since\`
+gives the first release of each mint implementation that has it, \`counts\` says
+how many live mints \`has\` it, \`lacks\` it, or are \`unknown\` (no version, a fork, or
+an implementation with no recorded release), and \`share\` is has / (has + lacks).
+Every mint counts once. Mints are judged from the version they report, not
+probed. \`history\` is the same count on earlier builds; \`safe\` is true once
+\`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` days.
+\`confirmed: false\` means the versions were read from the implementations' PRs
+and release tags but not yet checked by a maintainer.
+
 ## Reserved fields
 
 These are in the schema but not collected yet, so they are always absent:
@@ -171,6 +186,7 @@ const LLMS_TXT = `# nutgraph
 - [Schema](${SITE_URL}data/schema.md): node and edge types, and what each field means
 - [Manifest](${SITE_URL}data/manifest.json): build time, freshness and counts
 - [Release impact](${SITE_URL}data/impact.json): who depends on each library, on which version
+- [Protocol change coverage](${SITE_URL}data/compat.json): which share of live mints has each protocol change
 - [Changes](${SITE_URL}data/changes.json): new projects, releases and dependency changes, by day
 - [Nodes](${SITE_URL}data/nodes.jsonl): one project, mint or NUT per line
 - [Edges](${SITE_URL}data/edges.jsonl): one relationship per line
@@ -202,6 +218,7 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
       edges: "data/edges.jsonl",
       impact: "data/impact.json",
       changes: "data/changes.json",
+      compat: "data/compat.json",
       feed: "feed.xml",
       schema: "data/schema.md",
     },
@@ -215,11 +232,19 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
   await writeChangelog(graph.generated_at);
 }
 
-/** What changed between builds, from the snapshots (including the one just written). */
+/** What the snapshots show over time (including the one just written): changes and coverage. */
 async function writeChangelog(generatedAt?: string): Promise<number> {
   const { snapshots, earlierMints } = await loadSnapshots();
   const timestamp = generatedAt ?? `${snapshots.at(-1)?.date ?? nowIso().slice(0, 10)}T00:00:00.000Z`;
   const log = buildChangelog(snapshots, timestamp, SCHEMA_VERSION, earlierMints);
+  // Coverage of each catalogued protocol change, with its history from the same snapshots.
+  const current: MintSource | undefined = (await exists(path("site", "graph.json")))
+    ? await readJson<MintSource>(path("site", "graph.json"))
+    : snapshots.at(-1);
+  if (current) {
+    const compat = buildCompat(current, await loadCatalogue(), snapshots, timestamp, SCHEMA_VERSION);
+    await writeJson(path("site", "data", "compat.json"), compat);
+  }
   await writeJson(path("site", "data", "changes.json"), log);
   await writeText(path("site", "feed.xml"), renderFeed(log, SITE_URL));
   return log.days.length;
@@ -287,7 +312,7 @@ async function main(): Promise<void> {
   if (cmd === "changes") {
     // Rebuild the changelog from the snapshots on disk; reads no sources.
     const days = await writeChangelog();
-    console.log(`Wrote site/data/changes.json and site/feed.xml: ${days} day(s) with changes.`);
+    console.log(`Wrote site/data/changes.json, compat.json and site/feed.xml: ${days} day(s) with changes.`);
     return;
   }
 

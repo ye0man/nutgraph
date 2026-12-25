@@ -1,0 +1,83 @@
+# Protocol changes worth tracking across live mints: "can I drop the
+# compatibility code yet?"
+#
+# This is curation. Which release of an implementation first shipped a change
+# is a fact about that implementation's history; how many live mints run a
+# release at or past it is computed every night (data/compat.json, compat.html).
+#
+# Adding a change:
+#   id             stable slug, used in URLs
+#   title          a few words
+#   nuts           the NUT(s) it belongs to
+#   kind           addition | breaking | removal
+#   summary        what changed, one sentence
+#   lets_you_drop  what a wallet can stop carrying once every mint has it
+#   spec           the spec PR or commit
+#   since          per implementation below: the first release that has it, and
+#                  the PR that proves it. Leave an implementation out if unknown;
+#                  its mints are then counted as "can't tell", never as "has it".
+#   confirmed      true once a maintainer of the implementations has checked the
+#                  versions. Until then the page says so.
+#
+# Do not guess a version. Find the PR, then the first release tag that contains
+# its merge commit.
+
+# Mint implementations, matched on the name a mint reports in NUT-06
+# ("Nutshell/0.22.1"). The match is exact: a fork that renames itself
+# ("Nutshell-CF") is not assumed to track upstream's version numbers.
+implementations:
+  - id: nutshell
+    name: Nutshell
+    node: cashubtc/nutshell
+    reports: ["nutshell"]
+  - id: cdk-mintd
+    name: cdk-mintd
+    node: cashubtc/cdk-mintd
+    reports: ["cdk-mintd"]
+
+# A change is safe to rely on when at least `share` of the mints that can be
+# judged have had it for `days` in a row.
+guideline:
+  share: 0.95
+  days: 30
+
+changes:
+  - id: mint-quote-amounts
+    title: amount_paid and amount_issued on mint quotes
+    nuts: ["NUT-04"]
+    kind: addition
+    summary: >-
+      Mint quote responses report how much has been paid and how much has been
+      issued, replacing the single `state` field as the way to track a quote.
+    lets_you_drop: >-
+      Deriving a quote's progress from `state` when the amounts are missing,
+      for bolt11 quotes.
+    spec: https://github.com/cashubtc/nuts/pull/377
+    since:
+      nutshell:
+        version: "0.20.2"
+        evidence: https://github.com/cashubtc/nutshell/pull/1044
+      cdk-mintd:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/cdk/pull/2119
+    confirmed: false
+
+  - id: mint-quote-updated-at
+    title: updated_at on mint quotes
+    nuts: ["NUT-04"]
+    kind: addition
+    summary: >-
+      Mint quote responses carry a last-updated timestamp, so a client can tell
+      a stale response from a current one.
+    lets_you_drop: >-
+      Handling quote responses with no timestamp, and guessing which of two
+      responses is newer.
+    spec: https://github.com/cashubtc/nuts/pull/377
+    since:
+      nutshell:
+        version: "0.20.2"
+        evidence: https://github.com/cashubtc/nutshell/pull/1044
+      cdk-mintd:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/cdk/pull/2119
+    confirmed: false
