@@ -107,8 +107,9 @@ many live mints report a release at or past it.
 - A fork that renames itself, a mint that reports no version, and an
   implementation with no recorded release are "can't tell". They are left out of
   the percentage, not counted for or against.
-- A change is marked safe to drop once 95% of judged mints have had it for 30
-  days in a row (`guideline` in the catalogue).
+- A change is marked safe to drop once a maintainer confirms the release versions
+  and 95% of judged mints have had it for 30 consecutive days. A missing build
+  breaks the streak. The report exposes coverage alone as `threshold_met`.
 
 To add a change, find the pull request that implemented it in each mint
 implementation and the first release tag containing that merge, and add an

@@ -63,6 +63,16 @@ export async function discoverDirectoryJson(
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
+export function directoryUnits(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const units = new Set<string>();
+  for (const raw of value) {
+    const unit = str(raw)?.toLowerCase();
+    if (unit) units.add(unit);
+  }
+  return units.size ? [...units].sort() : undefined;
+}
+
 /** A directory's 30-day uptime, given as a fraction (`uptime`) or a percentage (`uptimePct30d`). */
 function uptimeOf(rec: Record<string, unknown>): { uptime?: number } {
   const pct = rec.uptimePct30dExact ?? rec.uptimePct30d;
@@ -86,6 +96,7 @@ export function parseDirectoryJson(json: unknown, source: DirectoryMint["source"
     if (!url || !/^https?:\/\//i.test(url) || rec.archived === true) continue;
     // NUT-06 reports "Implementation/1.2.3" in one field.
     const [implementation, version] = (str(rec.version) ?? "").split("/");
+    const units = directoryUnits(rec.units);
     out.push({
       url,
       name: str(rec.name),
@@ -93,9 +104,7 @@ export function parseDirectoryJson(json: unknown, source: DirectoryMint["source"
       implementation: str(rec.implementation) ?? (version ? str(implementation) : undefined),
       version: version ? str(version) : str(rec.version),
       ...uptimeOf(rec),
-      ...(Array.isArray(rec.units) && rec.units.length
-        ? { units: rec.units.filter((u): u is string => typeof u === "string").map((u) => u.toLowerCase()).sort() }
-        : {}),
+      ...(units ? { units } : {}),
       source,
     });
   }
