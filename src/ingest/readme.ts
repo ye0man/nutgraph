@@ -1,7 +1,6 @@
 import type { Node, NodeStatus, NodeType, SourceRef } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
 import {
-  fetchText,
   forgejoRepoFromUrl,
   githubOwnerFromUrl,
   githubRepoFromUrl,
@@ -248,7 +247,7 @@ export function parseReadme(
     }
 
     const override = overrideByUrl.get(e.url) ?? overrideByName.get(e.rawName.toLowerCase());
-    if (override && override.url && override.url !== e.url && (override.url_aliases ?? []).includes(e.url)) {
+    if (override?.url && override.url !== e.url && (override.url_aliases ?? []).includes(e.url)) {
       const key = `${e.url}|${override.id}`;
       if (!loggedRedirects.has(key)) {
         loggedRedirects.add(key);

@@ -101,10 +101,9 @@ export class DataQualityLog {
   }
 
   bySeverity(): Record<Severity, number> {
-    return this.issues.reduce(
-      (acc, i) => ((acc[i.severity] = (acc[i.severity] ?? 0) + 1), acc),
-      { error: 0, warn: 0, info: 0 } as Record<Severity, number>,
-    );
+    const counts: Record<Severity, number> = { error: 0, warn: 0, info: 0 };
+    for (const i of this.issues) counts[i.severity]++;
+    return counts;
   }
 
   renderMarkdown(generatedAt: string): string {
