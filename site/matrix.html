@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nutgraph: NUT support</title>
+    <meta name="description" content="Which Cashu wallets, libraries and mints support which NUTs: a compatibility matrix built from the spec, from projects' own declarations, and from what live mints report." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="nutgraph" />
+    <meta property="og:title" content="nutgraph: NUT support" />
+    <meta property="og:description" content="Which Cashu wallets, libraries and mints support which NUTs: a compatibility matrix built from the spec, from projects' own declarations, and from what live mints report." />
+    <meta property="og:url" content="https://ye0man.github.io/nutgraph/matrix.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://ye0man.github.io/nutgraph/matrix.html" />
+    <link rel="alternate" type="application/atom+xml" title="nutgraph changes" href="./feed.xml" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./theme.js"></script>
+  </head>
+  <body class="page">
+    <header class="masthead">
+      <a class="wordmark" href="./">nutgraph</a>
+      <nav><a href="./">Map</a><a href="./matrix.html" aria-current="page">NUTs</a><a href="./compat.html">Can I drop it?</a><a href="./impact.html">Impact</a><a href="./changes.html">Changes</a><button type="button" id="theme"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" /><path d="M0 -8A8 8 0 0 1 0 8Z" /></svg></button></nav>
+      <p id="stats"></p>
+    </header>
+
+    <main id="matrix" hidden>
+      <h1>Who supports which NUT?</h1>
+      <p id="summary"></p>
+      <form id="controls">
+        <div class="switch" role="group" aria-label="What to compare">
+          <button type="button" data-view="software">Software</button><button type="button" data-view="mints">Live mints</button>
+        </div>
+        <label>Show <select id="kind"></select></label>
+        <label>Sort by <select id="sort"></select></label>
+      </form>
+      <div class="scroll"><table id="grid"></table></div>
+      <p class="note">
+        A mark means the support is claimed: by the spec's own list of implementations, by a <code>nut-support.yaml</code> in the project's repo, or by a live mint's <code>/v1/info</code>.
+        An empty cell means not claimed, which is not the same as not supported. A hollow ring marks a mandatory NUT, which every implementation has to support and nobody lists. Projects can <a href="https://github.com/ye0man/nutgraph#declare-your-projects-nut-support">declare their own</a>.
+        Data: <a href="./graph.json">graph.json</a> (<code>implements</code> edges), <a href="./data/schema.md">schema</a>
+      </p>
+    </main>
+
+    <div id="boot">Loading the matrix…</div>
+    <script type="module" src="./matrix.js"></script>
+  </body>
+</html>

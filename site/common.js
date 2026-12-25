@@ -1,3 +1,18 @@
+/** What each node type is called on the site. */
+export const KINDS = {
+  wallet: "Wallet",
+  app: "App",
+  mint_instance: "Mint",
+  mint_software: "Mint software",
+  library: "Library",
+  binding: "Language binding",
+  tool: "Tool",
+  core_lib: "Core library",
+  nut: "NUT",
+  spec: "Spec",
+  org: "Organization",
+};
+
 export function esc(s) {
   return String(s ?? "").replace(
     /[&<>"']/g,

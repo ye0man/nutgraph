@@ -291,6 +291,53 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- NUT support matrix --- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#matrix { padding: 44px 32px 72px; min-width: 0; max-width: 100vw; box-sizing: border-box; }
+#matrix h1 {
+  font-size: clamp(28px, 4vw, 42px); line-height: 1.05; font-weight: 800; font-stretch: 112%;
+  letter-spacing: -0.02em; margin: 0 0 18px; text-wrap: balance;
+}
+#matrix #summary, #matrix .note { max-width: 76ch; }
+#matrix #controls { margin: 22px 0 18px; }
+.switch { display: flex; }
+.switch button {
+  min-height: 40px; padding: 0 16px; background: none; color: var(--soft); cursor: pointer;
+  border: 1.5px solid var(--ink); font: inherit;
+}
+.switch button + button { border-left: 0; }
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#matrix .scroll { max-height: 78vh; overflow: auto; border-top: 1.5px solid var(--ink); }
+#grid { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+#grid th, #grid td { padding: 0; border-bottom: 1px solid var(--hair); background: var(--paper); }
+#grid thead th { position: sticky; top: 0; z-index: 2; font-weight: 600; vertical-align: bottom; }
+#grid thead th.name, #grid tfoot th.name { z-index: 3; }
+#grid .name {
+  position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 400;
+  min-width: 190px; max-width: 260px; padding: 7px 16px 7px 0;
+}
+#grid .name a { font-weight: 600; text-decoration: none; }
+#grid .name a:hover { text-decoration: underline; }
+#grid .name small { display: block; color: var(--soft); font-size: 13px; }
+#grid .n { text-align: right; padding: 0 14px 0 6px; color: var(--soft); }
+#grid thead th.name, #grid thead th.n { color: var(--soft); font-weight: 400; padding-bottom: 8px; }
+#grid th[data-nut] button {
+  width: 30px; padding: 10px 0 8px; background: none; border: 0; color: var(--ink);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+#grid th[data-nut] button:hover, #grid th[aria-sort="descending"] button { color: var(--violet); }
+#grid th[aria-sort="descending"] button { text-decoration: underline; text-underline-offset: 0.25em; }
+#grid th.legacy button { color: var(--grey); text-decoration: line-through; }
+#grid td { position: relative; width: 30px; height: 34px; text-align: center; }
+#grid td.yes a { display: block; padding: 10px 0; }
+#grid td i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--green); }
+#grid td i.repo-declared { border-radius: 2px; }
+#grid td.implied i { background: none; border: 1.5px solid var(--hair); }
+#grid td i.mint-probe, #grid td i.mint-directory { background: var(--violet); }
+#grid tbody tr:hover th, #grid tbody tr:hover td { background: var(--hover, color-mix(in srgb, var(--ink) 7%, var(--paper))); }
+#grid tfoot th, #grid tfoot td { position: sticky; bottom: 0; color: var(--soft); font-size: 13px; border-top: 1.5px solid var(--ink); border-bottom: 0; }
+#grid .empty { color: var(--soft); padding: 24px 0; text-align: left; }
+
 /* --- protocol change coverage page --- */
 #compat { max-width: 980px; padding: 44px 32px 72px; }
 #compat h1 {
@@ -350,6 +397,8 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   #impact { padding: 28px 16px 56px; }
   #changes { padding: 28px 16px 56px; }
   #compat { padding: 28px 16px 56px; }
+  #matrix { padding: 28px 16px 56px; }
+  #grid .name { min-width: 132px; max-width: 150px; padding-right: 10px; }
   #rows summary { grid-template-columns: minmax(0, 1fr) 96px; }
   #rows .bar, #rows .verdict { grid-column: 1 / -1; }
   #days li { gap: 12px; }

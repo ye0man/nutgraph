@@ -1,20 +1,7 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-import { ago, esc, showFreshness } from "./common.js";
+import { KINDS, ago, esc, showFreshness } from "./common.js";
 import { rosette, seal } from "./guilloche.js";
 
-const KINDS = {
-  wallet: "Wallet",
-  app: "App",
-  mint_instance: "Mint",
-  mint_software: "Mint software",
-  library: "Library",
-  binding: "Language binding",
-  tool: "Tool",
-  core_lib: "Core library",
-  nut: "NUT",
-  spec: "Spec",
-  org: "Organization",
-};
 /** Kinds drawn on the rim, in key order. The key doubles as a filter. */
 const RIM_KINDS = ["wallet", "app", "mint_instance", "mint_software", "library", "binding", "tool"];
 
