@@ -37,6 +37,8 @@ const CODE_DOCS: Record<string, string> = {
     "nut-support.yaml declared a NUT id that is not in the parsed spec list.",
   README_NO_REPO:
     "A listed project has no GitHub/Forgejo repo, so its dependencies cannot be derived. It will never have edges until a repo or override is supplied.",
+  README_REPO_AMBIGUOUS:
+    "A website-first entry links code but identifies either no project repo or multiple distinct project repos.",
   README_NON_PROJECT_SKIP:
     "A repo-less entry in a section that is not a code project (hosted decoder, testnet mint, status board, ...) was skipped so it does not become a phantom node.",
   NODE_UNRESOLVED_PARENT:
