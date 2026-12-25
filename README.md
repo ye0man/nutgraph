@@ -225,6 +225,12 @@ Every project carries a `linkage` saying what its place is based on:
 
 The last five have no place in the hierarchy, so the map lists them separately.
 
+The slider under the map winds it back: at each month, only the projects whose
+repos existed by then are drawn, and Play runs from September 2022 to today. It
+shows today's active projects by when each began, not the projects that were
+active at the time, and it leaves mints out of the past because nutgraph does
+not know when each one started. A month can be linked: `?until=2024-01`.
+
 Clicking a hub on the map (or a tab above it) steps into that branch: the hub moves
 to the centre with everything that depends on it and the version each declares.
 Branches have their own links, e.g. `?view=cashubtc/cdk`.
@@ -386,8 +392,8 @@ explains the *classes* so they can be fixed deliberately.
 - **M2** NUT axis: `implements` edges from live-mint `/v1/info` plus the spec README. *(done)*
 - **M3** mint discovery: NIP-87 relays, directory fan-in, seed list, Tor-aware `/v1/info` probing, pubkey identity. *(done)*
 - **M4** static 2D radial site: spec at center, NUT ring, core/binding rings, dependency orbit, detail panel, filters, search. *(done)*
-- **M5** agent files, release-impact page, publish check, linkage. *(done)*
-  Still open: a growth animation over the snapshots.
+- **M5** agent files, release-impact page, publish check, linkage, and a time
+  slider on the map that plays the ecosystem's growth. *(done)*
 - **M5.6** changelog: what changed between nightly builds, as a page, JSON and an Atom feed. *(done)*
 - **M5.5** hierarchy model: identity/redirect resolution, `facet_of` roles, curated
   tiers (core → SDK → app), per-repo `nut-support.yaml`, role-scoped `implements`

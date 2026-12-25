@@ -28,7 +28,7 @@ const FRAME = 212;
 
 const $ = (id) => document.getElementById(id);
 const svg = d3.select("#stage");
-const state = { root: null, selected: null, hover: null, hidden: new Set() };
+const state = { root: null, selected: null, hover: null, hidden: new Set(), until: null };
 let graph, byId, visible, edgesOf, unplaced;
 /** hub id -> what is built on it, over the whole graph */
 let family;
@@ -77,6 +77,7 @@ fetch("./graph.json")
     const total = [...family.values()].flat().length + unplaced.length;
     showFreshness($("stats"), g.generated_at, `${total} active projects and mints, `);
     if (CARD) drawCard(g);
+    else wireTime();
     $("boot").remove();
     openFromUrl(false);
     addEventListener("popstate", () => openFromUrl(true));
@@ -459,6 +460,7 @@ function enter(root, { animate = true, record = true } = {}) {
   things.selectAll(".node text").attr("opacity", still ? 1 : 0).transition().delay(time * 0.55).duration(time * 0.4).attr("opacity", 1);
 
   applyFilter();
+  applyTime();
   thin();
   refreshKey();
   buildTabs();
@@ -703,6 +705,7 @@ function remember(push) {
   const set = (key, value) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
   set("view", isWhole() ? "" : state.root.id);
   set("node", state.selected?.id);
+  set("until", state.until);
   history[push ? "pushState" : "replaceState"](null, "", url);
 }
 
@@ -917,6 +920,86 @@ function buildKey() {
     );
     moveTo(fit());
   });
+}
+
+// ---- growth over time ----------------------------------------------------------
+
+/** Cashu's first code; repos older than this were something else before they did Cashu. */
+const EPOCH = "2022-09";
+const months = [];
+
+/** The month a project's repo was created, "2024-03". Undated things have always been there. */
+const bornIn = (n) => (n.created_at ?? n.metrics?.created_at ?? "").slice(0, 7);
+
+/**
+ * Is this on the map as of the chosen month? Mints carry no start date, so they
+ * are only shown for today rather than guessed at.
+ */
+function alive(n) {
+  if (!state.until) return true;
+  if (n.type === "mint_instance") return false;
+  return bornIn(n) <= state.until;
+}
+
+/** Fade out what did not exist yet. A link needs both of its ends. */
+function applyTime() {
+  world?.selectAll(".node").classed("unborn", (n) => !alive(n));
+  world?.selectAll(".branch").classed("unborn", (n) => !alive(n) || !alive(byId.get(n._home) ?? n));
+  const out = $("asof");
+  if (!out) return;
+  const count = shown.filter((n) => n._leaf && n.type !== "mint_instance" && alive(n)).length;
+  const when = state.until
+    ? new Date(`${state.until}-15T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+    : "Today";
+  out.textContent = `${when} · ${count} project${count === 1 ? "" : "s"}${state.until ? " of today's, by when each began" : ""}`;
+}
+
+function wireTime() {
+  const now = new Date().toISOString().slice(0, 7);
+  let [y, m] = EPOCH.split("-").map(Number);
+  for (let month = EPOCH; month <= now; month = `${y}-${String(m).padStart(2, "0")}`) {
+    months.push(month);
+    if (m === 12) y++;
+    m = (m % 12) + 1;
+  }
+  const slider = $("when");
+  const play = $("play");
+  slider.max = String(months.length - 1);
+  const wanted = months.indexOf(new URLSearchParams(location.search).get("until"));
+  slider.value = String(wanted >= 0 ? wanted : months.length - 1);
+  let timer;
+  const stop = () => {
+    clearInterval(timer);
+    timer = undefined;
+    play.textContent = "Play";
+  };
+  const show = (i, record = true) => {
+    slider.value = String(i);
+    // The last step is today, with nothing hidden.
+    state.until = i >= months.length - 1 ? null : months[i];
+    slider.setAttribute("aria-valuetext", state.until ?? "today");
+    applyTime();
+    if (record) remember(false);
+  };
+  slider.addEventListener("input", () => {
+    stop();
+    show(Number(slider.value));
+  });
+  play.addEventListener("click", () => {
+    if (timer) return stop();
+    let i = Number(slider.value) >= months.length - 1 ? 0 : Number(slider.value);
+    show(i, false);
+    play.textContent = "Pause";
+    timer = setInterval(() => {
+      if (++i >= months.length - 1) stop();
+      show(Math.min(i, months.length - 1), !timer);
+    }, 140);
+  });
+  // Someone who has asked for less motion gets the slider, which moves only when they move it.
+  play.hidden = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("time").addEventListener("submit", (ev) => ev.preventDefault());
+  $("time").hidden = false;
+  show(Number(slider.value), false);
 }
 
 function applyFilter() {

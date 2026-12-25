@@ -138,6 +138,8 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .relations path { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; opacity: 0.75; pointer-events: none; }
 .relations .implements { stroke: var(--violet); stroke-dasharray: none; }
 .gone { display: none; }
+/* Not there yet, at the month the time slider is on. */
+#stage .node.unborn, #stage .branch.unborn { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #tag {
   position: fixed; z-index: 5; pointer-events: none; max-width: 300px; padding: 7px 10px;
   background: var(--ink); color: var(--on-ink); font-size: 13px; line-height: 1.35;
@@ -300,10 +302,22 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- time slider on the map --- */
+#time {
+  position: absolute; z-index: 2; left: 28px; bottom: 18px; display: flex; align-items: center; gap: 12px;
+  max-width: calc(100% - 56px); font-size: 14px;
+}
+#time button {
+  min-width: 62px; min-height: 32px; padding: 0 12px; background: var(--paper); color: var(--ink);
+  border: 1.5px solid var(--ink); font: inherit; cursor: pointer;
+}
+#time input { width: 240px; max-width: 34vw; accent-color: var(--ink); }
+#time output { color: var(--soft); font-variant-numeric: tabular-nums; }
+
 /* --- the map as a picture for link previews (?card) --- */
 /* A flat ground: the page's gradient triples the size of the PNG and adds nothing at this scale. */
 body.card { display: block; overflow: hidden; background: var(--paper); }
-body.card #stub, body.card #tabs, body.card #panel, body.card #boot { display: none; }
+body.card #stub, body.card #tabs, body.card #panel, body.card #boot, body.card #time { display: none; }
 body.card main { position: absolute; inset: 0 0 0 430px; height: auto; }
 #cardmark { position: absolute; left: 64px; top: 50%; width: 380px; transform: translateY(-50%); }
 #cardmark b { display: block; font-size: 62px; line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; }
@@ -476,6 +490,8 @@ body.card main { position: absolute; inset: 0 0 0 430px; height: auto; }
   #key #zoomhint { margin: 6px 0 0; }
   #unplaced { margin: 0; padding: 4px 0 0; font-size: 13px; }
   #tabs { padding: 8px 16px 4px; }
+  #time { left: 16px; bottom: 10px; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+  #time input { width: 150px; }
   body.map main { flex: 1; height: auto; min-height: 0; }
   #panel { inset: auto 0 0; width: 100%; max-height: 62%; border-left: 0; border-top: 1.5px solid var(--ink); padding: 18px 16px 30px; }
   .seal { width: 64px; margin-bottom: 8px; }
