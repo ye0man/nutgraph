@@ -2,6 +2,7 @@ import { LinkageStatus, SCHEMA_VERSION } from "./schema.js";
 import type { Graph, Manifest } from "./schema.js";
 import { DataQualityLog } from "./data-quality.js";
 import { composeGraph } from "./build/graph.js";
+import { buildBadges, renderBadge } from "./build/badges.js";
 import { buildChangelog, loadSnapshots, renderFeed } from "./build/changelog.js";
 import { buildCompat, loadCatalogue, type MintSource } from "./build/compat.js";
 import { buildImpact } from "./build/impact.js";
@@ -67,6 +68,7 @@ Everything is served from the site root, ${SITE_URL}:
 - \`data/changes.json\` -- what changed between nightly builds, newest day first.
 - \`feed.xml\` -- the same changes as an Atom feed.
 - \`data/compat.json\` -- per protocol change: how many live mints run a release that has it.
+- \`badge/<owner>/<repo>.svg\` -- a README badge: where that project stands against the library it is built on.
 - \`data/manifest.json\` -- schema version, build time, freshness, counts, file list.
 - \`llms.txt\` -- short orientation for agents.
 
@@ -227,6 +229,7 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
   await writeText(path("site", "data", "edges.jsonl"), jsonl(graph.edges));
   await writeJson(path("site", "data", "impact.json"), buildImpact(graph));
   await writeText(path("site", "data", "schema.md"), SCHEMA_DOC);
+  for (const badge of buildBadges(graph)) await writeText(path("site", "badge", badge.file), renderBadge(badge));
   await writeText(path("site", "llms.txt"), LLMS_TXT);
   const manifest: Manifest = {
     schema_version: SCHEMA_VERSION,

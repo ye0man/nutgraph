@@ -6,6 +6,7 @@ data/cache/
 /site/data/
 /site/llms.txt
 /site/feed.xml
+/site/badge/
 *.log
 .DS_Store
 .env

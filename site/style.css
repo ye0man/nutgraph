@@ -300,6 +300,34 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- project status page --- */
+#project { max-width: 860px; padding: 44px 32px 72px; }
+#project h1 {
+  font-size: clamp(28px, 4vw, 42px); line-height: 1.05; font-weight: 800; font-stretch: 112%;
+  letter-spacing: -0.02em; margin: 0 0 8px; text-wrap: balance;
+}
+#project h2 { font-size: 20px; font-weight: 700; margin: 40px 0 6px; }
+#project p { max-width: 68ch; }
+#project .facts { color: var(--soft); margin: 0 0 14px; }
+#project .links { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+#project table { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); margin-top: 10px; }
+#project th { text-align: left; font-weight: 400; color: var(--soft); padding: 9px 16px 7px 0; }
+#project td { padding: 9px 16px 9px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+#project td a { text-decoration: none; }
+#project td:first-child a { font-weight: 600; }
+#project td a:hover { text-decoration: underline; }
+#project small { display: block; color: var(--soft); font-size: 13px; }
+#project code { font: inherit; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#project .behind { color: var(--rose); }
+#project .current { color: var(--green); }
+#project .unknown { color: var(--soft); }
+#project .plain { list-style: none; padding: 0; margin: 8px 0; }
+#project .plain li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-top: 1px solid var(--hair); }
+#project .plain li span:last-child { color: var(--soft); font-size: 14px; text-align: right; }
+#project pre { overflow-x: auto; padding: 12px 14px; background: var(--sheet); border: 1px solid var(--hair); font-size: 13px; }
+#project pre code { overflow-wrap: normal; }
+#project button { min-height: 36px; padding: 0 14px; background: none; border: 1.5px solid var(--ink); color: var(--ink); font: inherit; cursor: pointer; }
+
 /* --- list view --- */
 #list { max-width: 1180px; padding: 44px 32px 72px; }
 #list h1 {
@@ -445,6 +473,8 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   #compat { padding: 28px 16px 56px; }
   #matrix { padding: 28px 16px 56px; }
   #list { padding: 28px 16px 56px; }
+  #project { padding: 28px 16px 56px; }
+  #project th:nth-child(3), #project td:nth-child(3), #project th:nth-child(4), #project td:nth-child(4) { display: none; }
   #list #q { width: 100%; }
   #list table { min-width: 0; }
   #list th:nth-child(n + 4), #list td:nth-child(n + 4) { display: none; }
