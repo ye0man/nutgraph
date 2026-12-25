@@ -9,7 +9,7 @@ import { Graph } from "./schema.js";
 
 /** Just enough of the previous graph to compare against, whatever its schema version. */
 export interface PreviousGraph {
-  nodes: Array<{ type: string }>;
+  nodes: Array<{ type: string; id?: string; category?: string }>;
   edges: Array<{ type: string }>;
 }
 
@@ -68,7 +68,14 @@ export function checkGraph(
   }
 
   if (previous) {
-    problems.push(...shrinkage("node", previous.nodes, g.nodes), ...shrinkage("edge", previous.edges, g.edges));
+    // Compare the NIP-60/61 section under the same taxonomy on both sides.
+    // A missing wallet still counts as a loss, even during the migration.
+    const section = "Wallets - Nostr NIP-60/61 support";
+    const apps = new Set(g.nodes.filter((n) => n.type === "app" && n.category === section).map((n) => n.id));
+    const baseline = previous.nodes.map((n) =>
+      n.type === "wallet" && n.category === section && n.id && apps.has(n.id) ? { ...n, type: "app" } : n,
+    );
+    problems.push(...shrinkage("node", baseline, g.nodes), ...shrinkage("edge", previous.edges, g.edges));
   }
   return problems;
 }
