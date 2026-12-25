@@ -9,7 +9,7 @@ import { Graph } from "./schema.js";
 
 /** Just enough of the previous graph to compare against, whatever its schema version. */
 export interface PreviousGraph {
-  nodes: Array<{ type: string }>;
+  nodes: Array<{ type: string; id?: string }>;
   edges: Array<{ type: string }>;
 }
 
@@ -68,9 +68,30 @@ export function checkGraph(
   }
 
   if (previous) {
-    problems.push(...shrinkage("node", previous.nodes, g.nodes), ...shrinkage("edge", previous.edges, g.edges));
+    problems.push(...lostNodes(previous.nodes, g.nodes), ...shrinkage("edge", previous.edges, g.edges));
   }
   return problems;
+}
+
+/**
+ * Nodes that were there last night and are gone, by the type they had. A node
+ * that is still in the graph under another type has been reclassified, not
+ * lost: retyping thirty Nostr clients from wallet to app is a decision, and
+ * must not look like thirty wallets failing to load.
+ */
+function lostNodes(before: PreviousGraph["nodes"], after: Array<{ id: string; type: string }>): string[] {
+  // A previous graph that carries no ids can only be compared by count.
+  if (before.some((n) => n.id === undefined)) return shrinkage("node", before, after);
+  const now = new Set(after.map((n) => n.id));
+  const total = new Map<string, number>();
+  const lost = new Map<string, string[]>();
+  for (const n of before) {
+    total.set(n.type, (total.get(n.type) ?? 0) + 1);
+    if (!now.has(n.id!)) lost.set(n.type, [...(lost.get(n.type) ?? []), n.id!]);
+  }
+  return [...lost]
+    .filter(([type, gone]) => total.get(type)! >= LIMITS.minGroup && gone.length > total.get(type)! * LIMITS.maxShrink)
+    .map(([type, gone]) => `${gone.length} of ${total.get(type)} ${type} nodes are gone, e.g. ${gone[0]}`);
 }
 
 function shrinkage(what: string, before: Array<{ type: string }>, after: Array<{ type: string }>): string[] {
