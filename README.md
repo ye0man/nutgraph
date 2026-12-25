@@ -9,8 +9,9 @@ it; release tooling and agent context are the others.
 
 > **Live site: https://ye0man.github.io/nutgraph/**
 >
-> Two views: the [map](https://ye0man.github.io/nutgraph/) and
-> [release impact](https://ye0man.github.io/nutgraph/impact.html). The data is
+> Three views: the [map](https://ye0man.github.io/nutgraph/),
+> [release impact](https://ye0man.github.io/nutgraph/impact.html) and
+> [what changed](https://ye0man.github.io/nutgraph/changes.html). The data is
 > published next to them, see [Using the data](#using-the-data).
 
 ## What it does
@@ -31,6 +32,7 @@ Everything is served from `https://ye0man.github.io/nutgraph/`:
 | [`data/manifest.json`](https://ye0man.github.io/nutgraph/data/manifest.json) | build time, freshness, counts, file list |
 | [`data/schema.md`](https://ye0man.github.io/nutgraph/data/schema.md) | node and edge types, field meanings |
 | [`data/impact.json`](https://ye0man.github.io/nutgraph/data/impact.json) | per library: who depends on it, on which version |
+| [`data/changes.json`](https://ye0man.github.io/nutgraph/data/changes.json), [`feed.xml`](https://ye0man.github.io/nutgraph/feed.xml) | what changed between nightly builds, as data and as an Atom feed |
 | [`data/nodes.jsonl`](https://ye0man.github.io/nutgraph/data/nodes.jsonl), [`data/edges.jsonl`](https://ye0man.github.io/nutgraph/data/edges.jsonl) | the graph, one record per line |
 | [`graph.json`](https://ye0man.github.io/nutgraph/graph.json) | the graph in one file |
 
@@ -69,6 +71,23 @@ not be read, no tracked project has a commit in the last 5 days, under 90% of
 repos were readable, a source has been stale for over 3 days, or any node or edge
 type shrank by more than 20%. Rejected output goes to `dist/`. If a large drop is
 real, rebuild with `npm run build -- --force`.
+
+### What changed
+
+Every build writes a dated graph to `snapshots/`. [`src/build/changelog.ts`](./src/build/changelog.ts)
+compares each one with the build before it and writes `data/changes.json` and
+`feed.xml`: new and delisted projects, library releases, projects that moved to
+a different version, dependencies gained or dropped, status changes, new NUTs,
+and mints seen for the first time. Three rules keep it readable:
+
+- A mint is reported the first time it answers, not each time it comes back online.
+- A project that reappears under a new id the same night (its repo moved) is not reported.
+- More than 25 events of one kind in a day are folded into one line, and a day on
+  which the schema version changed carries a note. Both usually mean nutgraph
+  changed, not the ecosystem.
+
+`npm run changes` rebuilds both files from the snapshots on disk without reading
+any source.
 
 ## The curation line
 
@@ -161,6 +180,7 @@ npm install
 npm run build                 # full pipeline; writes site/, DATA_QUALITY.md and a snapshot
 npm run graph                 # pipeline summary only, writes nothing
 npm run impact -- cashubtc/cashu-ts   # who depends on a lib, most-at-risk first
+npm run changes               # rebuild the changelog and feed from snapshots/
 npm run typecheck
 npm test
 ```
@@ -196,13 +216,13 @@ src/hosts/    CodeHost adapter: github (forgejo -> M6)
 src/ingest/   readme, nuts, nut-support, manifests, registries, mints/ (nostr, directories, probe)
 src/resolve/  identity, packages, dependencies (edges, forks, linkage), versions
 src/score/    profiles, rank (popularity/freshness/rings)
-src/build/    graph compose, release impact
+src/build/    graph compose, release impact, changelog
 src/check.ts  publish check
-site/         published as is: map, release impact, dataset (data/ is generated)
+site/         published as is: map, release impact, changes, dataset (data/ and feed.xml are generated)
 test/         unit tests (npm test)
 .github/      nightly build + GitHub Pages deploy
 dist/         builds the publish check rejected (gitignored)
-snapshots/    dated graphs (growth animation + release diffs)
+snapshots/    dated graphs (the changelog is built from these)
 ```
 
 ## Data-quality issue classes
@@ -255,6 +275,7 @@ explains the *classes* so they can be fixed deliberately.
 - **M4** static 2D radial site: spec at center, NUT ring, core/binding rings, dependency orbit, detail panel, filters, search. *(done)*
 - **M5** agent files, release-impact page, publish check, linkage. *(done)*
   Still open: a growth animation over the snapshots.
+- **M5.6** changelog: what changed between nightly builds, as a page, JSON and an Atom feed. *(done)*
 - **M5.5** hierarchy model: identity/redirect resolution, `facet_of` roles, curated
   tiers (core → SDK → app), per-repo `nut-support.yaml`, role-scoped `implements`
   edges. *(done)*

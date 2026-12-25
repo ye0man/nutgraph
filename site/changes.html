@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nutgraph: what changed</title>
+    <meta name="description" content="What changed in the Cashu ecosystem, day by day: new projects, library releases, and who moved to which version." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="nutgraph" />
+    <meta property="og:title" content="nutgraph: what changed" />
+    <meta property="og:description" content="What changed in the Cashu ecosystem, day by day: new projects, library releases, and who moved to which version." />
+    <meta property="og:url" content="https://ye0man.github.io/nutgraph/changes.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://ye0man.github.io/nutgraph/changes.html" />
+    <link rel="alternate" type="application/atom+xml" title="nutgraph changes" href="./feed.xml" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./theme.js"></script>
+  </head>
+  <body class="page">
+    <header class="masthead">
+      <a class="wordmark" href="./">nutgraph</a>
+      <nav><a href="./">Map</a><a href="./impact.html">Release impact</a><a href="./changes.html" aria-current="page">Changes</a><button type="button" id="theme"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" /><path d="M0 -8A8 8 0 0 1 0 8Z" /></svg></button></nav>
+      <p id="stats"></p>
+    </header>
+
+    <main id="changes" hidden>
+      <h1>What changed?</h1>
+      <p id="summary"></p>
+      <div id="kinds" role="group" aria-label="Filter by kind of change"></div>
+      <div id="days"></div>
+      <p class="note">
+        Each night's build is compared with the one before it. A mint is listed the first time it answers, not each time it comes back.
+        Follow along: <a href="./feed.xml">Atom feed</a>, <a href="./data/changes.json">changes.json</a>, <a href="./data/schema.md">schema</a>
+      </p>
+    </main>
+
+    <div id="boot">Loading changes…</div>
+    <script type="module" src="./changes.js"></script>
+  </body>
+</html>
