@@ -86,3 +86,22 @@ test("a subsection that describes the project becomes a tag; a catch-all does no
   assert.deepEqual(sectionTags("Projects", "Various nutcases"), []);
   assert.deepEqual(sectionTags("Libraries", "Rust"), []);
 });
+
+test("a mirror link counts as the repo, and curated repos place what the line cannot", () => {
+  assert.deepEqual(
+    trailingRepo("https://gitlab.com/g/openclaw", "skills. [GitHub mirror](https://github.com/g/openclaw)"),
+    { repoUrl: "https://github.com/g/openclaw" },
+  );
+  const dq = new DataQualityLog();
+  const { nodes } = parseReadme(
+    "## Projects\n- [BitChat](https://bitchat.free) is a messenger ([iOS](https://github.com/p/bitchat); [Android](https://github.com/p/bitchat-android)).\n",
+    [{ id: "p/bitchat", name: "BitChat", type: "app", url: "https://bitchat.free", repos: ["p/bitchat", "P/BitChat-Android"], platforms: ["ios", "android"] }],
+    { nonProjectSections: [] },
+    dq,
+  );
+  assert.equal(nodes[0]!.id, "p/bitchat");
+  assert.deepEqual(nodes[0]!.repos, ["p/bitchat", "p/bitchat-android"]);
+  assert.equal(nodes[0]!.url, "https://bitchat.free");
+  assert.deepEqual(nodes[0]!.platforms, ["ios", "android"]);
+  assert.ok(!dq.all.some((i) => i.code === "README_REPO_AMBIGUOUS" || i.code === "README_NO_REPO"));
+});

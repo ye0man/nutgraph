@@ -86,7 +86,7 @@ export async function resolveDependencies(
     metas.set(repo, meta);
     if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
-    applyMetrics(node, meta.value);
+    applyMetrics(node, meta.value, repo !== (node.repos[0] ?? repo).toLowerCase());
     applyPresence(node, meta.value, contents.get(repo), host.platformHints?.(repo) ?? []);
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
@@ -667,7 +667,41 @@ export function applyPresence(
   }
 }
 
-function applyMetrics(node: Node, meta: RepoMeta): void {
+/** The later of two ISO dates. */
+const later = (a: string | undefined, b: string | undefined): string | undefined =>
+  !a ? b : !b ? a : a > b ? a : b;
+
+/**
+ * A project that lives in several repos (an iOS app and an Android app) is one
+ * project: its counts add up and its dates are the most recent of any of them.
+ * Which repo is read first depends on the network, so this must not.
+ */
+function addMetrics(node: Node, meta: RepoMeta): void {
+  const m = node.metrics;
+  const sum = (a: number | undefined, b: number | undefined): number | undefined =>
+    a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
+  m.stars = sum(m.stars, meta.stars);
+  m.forks = sum(m.forks, meta.forks);
+  m.open_issues = sum(m.open_issues, meta.openIssues);
+  m.releases = sum(m.releases, meta.releases);
+  m.last_commit = later(m.last_commit, meta.lastCommit ?? meta.pushedAt);
+  m.last_release = later(m.last_release, meta.lastRelease);
+  for (const k of ["stars", "forks", "open_issues", "releases", "last_commit", "last_release"] as const) {
+    if (m[k] === undefined) delete m[k];
+  }
+}
+
+function applyMetrics(node: Node, meta: RepoMeta, secondary = false): void {
+  if (node.repos.length > 1) {
+    addMetrics(node, meta);
+    if (secondary) return;
+    // The main repo alone decides identity: age, language, archived.
+    if (meta.createdAt) node.created_at = node.metrics.created_at = meta.createdAt;
+    if (meta.archived !== undefined) node.metrics.archived = meta.archived;
+    node.language ??= meta.language;
+    if (meta.archived) node.status = "archived";
+    return;
+  }
   const m: Metrics = { ...node.metrics };
   if (meta.stars !== undefined) m.stars = meta.stars;
   if (meta.forks !== undefined) m.forks = meta.forks;

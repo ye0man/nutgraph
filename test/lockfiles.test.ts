@@ -85,3 +85,30 @@ test("an edge carries what the dependent ships alongside what it declares", asyn
   assert.equal(npm[0]!.resolved_version, "4.11.2");
   assert.equal(npm[0]!.packages![0]!.resolved, "4.11.2");
 });
+
+test("a project in several repos adds up its counts and keeps its newest dates, in any order", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+  const metas: Record<string, object> = {
+    "p/ios": { stars: 100, forks: 5, lastCommit: "2026-03-01T00:00:00Z", createdAt: "2024-01-01T00:00:00Z", language: "swift" },
+    "p/android": { stars: 40, forks: 2, lastCommit: "2026-06-01T00:00:00Z", createdAt: "2025-01-01T00:00:00Z", language: "kotlin" },
+  };
+  for (const order of [["p/ios", "p/android"], ["p/android", "p/ios"]]) {
+    const node = Node.parse({ id: "p/ios", type: "app", name: "x", repos: ["p/ios", "p/android"], status: "active" });
+    const host: CodeHost = {
+      id: "github",
+      async fetchContents() { return { status: "ok", value: { dependencies: [], publishes: [], manifests: 1, failed: [] } }; },
+      async fetchRepoMeta(r) {
+        // Whichever repo is asked for second answers first.
+        if (r === order[0]) await new Promise((done) => setTimeout(done, 15));
+        return { status: "ok", value: metas[r]! };
+      },
+      async findSource() { return undefined; },
+    };
+    await resolveDependencies([node], host, { lookup: () => undefined, all: () => [] }, new DataQualityLog(), false);
+    assert.equal(node.metrics.stars, 140);
+    assert.equal(node.metrics.forks, 7);
+    assert.equal(node.metrics.last_commit, "2026-06-01T00:00:00Z");
+    assert.equal(node.metrics.created_at, "2024-01-01T00:00:00Z");
+    assert.equal(node.language, "swift");
+  }
+});

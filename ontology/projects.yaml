@@ -13,6 +13,10 @@
 #   aliases        other names/URLs this project is known by (used to dedupe)
 #   status         active | unmaintained | archived
 #   primary_parent orbit attachment (usually machine-derived; seed only if obvious)
+#   repos          GitHub repos (owner/name) when `url` is a website or the project
+#                  spans several; the first is the main one, counts are summed
+#   homepage       somewhere to try it, when neither the list nor the repo says
+#   platforms      ios | android | web | desktop | cli | extension, replacing what is inferred
 #
 # Curation rule: only put something here if machine inference would get it
 # *wrong*, not to duplicate what the pipeline already knows.
@@ -120,3 +124,19 @@ projects:
     type: tool
     url: https://github.com/ye0man/nutgraph
     url_aliases: ["https://ye0man.github.io/nutgraph/"]
+
+  # Website-first entries whose code link awesome-cashu does not label as the
+  # project's own repo (README_REPO_AMBIGUOUS). `repos` says where the code is.
+  - id: clawstr/clawstr-cli
+    name: Clawstr
+    type: app
+    url: https://clawstr.com
+    repos: [clawstr/clawstr-cli]
+
+  # One project, two apps: iOS/macOS and Android live in separate repos.
+  - id: permissionlesstech/bitchat
+    name: BitChat
+    type: app
+    url: https://bitchat.free
+    repos: [permissionlesstech/bitchat, permissionlesstech/bitchat-android]
+    platforms: [ios, desktop, android]
