@@ -2,13 +2,13 @@ import type { Edge, Node, SourceRef } from "../../schema.js";
 import type { DataQualityLog } from "../../data-quality.js";
 import { exists, fetchJson, nowIso, path, pMap, readJson, readYaml, writeJson } from "../../util.js";
 import { discoverNostr, type MintAnnouncement } from "./nostr.js";
-import { discoverDirectories } from "./directories.js";
+import { discoverDirectories, discoverDirectoryJson, type DirectorySource } from "./directories.js";
 import { normalizeMintUrl, probeMint, type MintInfo } from "./probe.js";
 
 interface SourcesFile {
   nostr?: { kinds?: number[]; relays?: string[] };
   mint_directory?: { json_url?: string };
-  directories?: Array<{ id: string; name?: string; url: string; enabled?: boolean }>;
+  directories?: DirectorySource[];
   wallet_seeds?: Array<{ id: string; repo: string }>;
 }
 interface SeedFile {
@@ -31,6 +31,7 @@ interface Candidate {
   nuts?: number[];
   implementation?: string;
   version?: string;
+  softwareSource?: SourceRef;
   sources: SourceRef[];
 }
 
@@ -65,8 +66,11 @@ export async function resolveMints(
       prev.network ??= c.network;
       prev.name ??= c.name;
       prev.nuts ??= c.nuts;
-      prev.implementation ??= c.implementation;
-      prev.version ??= c.version;
+      if (!prev.implementation && c.implementation) {
+        prev.implementation = c.implementation;
+        prev.version = c.version;
+        prev.softwareSource = c.softwareSource;
+      }
     } else {
       candidates.set(key, { ...c, url: key });
     }
@@ -82,6 +86,20 @@ export async function resolveMints(
   // 6h; carries implementation + version so `runs` edges are accurate).
   if (enabled.includes("directory_json")) {
     await loadMintDirectory(sourcesFile, dq, refresh, addCandidate);
+    // Other directories that publish their list as JSON. They add candidates and
+    // hints; unlike the directory above, a mint they list still has to answer.
+    for (const m of await discoverDirectoryJson(sourcesFile.directories ?? [], dq, refresh)) {
+      const source: SourceRef = { kind: "directory", ref: m.source.id, url: m.source.url };
+      addCandidate({
+        url: m.url,
+        name: m.name,
+        pubkey: m.pubkey,
+        implementation: m.implementation,
+        version: m.version,
+        softwareSource: source,
+        sources: [source],
+      });
+    }
   }
 
   // Remember mints discovered on previous runs. Relay/directory discovery is
@@ -149,6 +167,7 @@ export async function resolveMints(
     sources: SourceRef[],
     metrics: Node["metrics"],
     evidence: SourceRef,
+    softwareSource: SourceRef = evidence,
   ): void => {
     nodes.push({
       id,
@@ -172,8 +191,8 @@ export async function resolveMints(
         from: id,
         to: software,
         type: "runs",
-        sources: [version ? { ...evidence, ref: `version ${version}` } : evidence],
-        confidence: evidence.kind === "mint-probe" ? 0.6 : 0.5,
+        sources: [version ? { ...softwareSource, ref: `version ${version}` } : softwareSource],
+        confidence: softwareSource.kind === "mint-probe" ? 0.6 : 0.5,
         scope: [],
       });
     }
@@ -192,8 +211,13 @@ export async function resolveMints(
   };
 
   for (const { info, candidate } of byPubkey.values()) {
-    const software =
-      implementationToNode(candidate.implementation, softwareAliases) ?? detectSoftware(info, softwareAliases);
+    // An explicit NUT-06 implementation wins even when a directory still lists
+    // the previous software. Don't pair an unknown implementation with a stale one.
+    const version = typeof info.version === "string" ? info.version.trim() : "";
+    const live = detectSoftware(version.split("/")[0], softwareAliases);
+    const allowFallback = !live && !version.includes("/");
+    const hint = allowFallback ? implementationToNode(candidate.implementation, softwareAliases) : undefined;
+    const software = live ?? hint ?? (allowFallback ? detectSoftware(info.name, softwareAliases) : undefined);
     const recommenders = recommenderCounts.get(info.pubkey);
     addMint(
       `mint:${info.pubkey}`,
@@ -201,11 +225,12 @@ export async function resolveMints(
       info.url,
       candidate.network ?? info.network,
       software,
-      info.version ?? candidate.version,
+      version || (hint ? candidate.version : undefined),
       info.nuts,
       dedupeSources([...candidate.sources, { kind: "mint-probe", ref: `${info.url}/v1/info` }]),
       recommenders !== undefined ? { recommenders } : {},
       { kind: "mint-probe", ref: `${info.url}/v1/info` },
+      hint ? candidate.softwareSource : undefined,
     );
   }
 
@@ -226,6 +251,7 @@ export async function resolveMints(
       dedupeSources([...c.sources]),
       {},
       { kind: "mint-directory", ref: c.url },
+      c.softwareSource,
     );
   }
 
@@ -306,6 +332,7 @@ async function loadMintDirectory(
       name: r.name,
       implementation: r.implementation,
       version: r.version,
+      softwareSource: { kind: "mint-directory", url },
       nuts: r.nuts,
       network: /testnut|test\./i.test(r.url) ? "testnet" : undefined,
       sources: [{ kind: "mint-directory", ref: url }],
@@ -340,10 +367,10 @@ function implementationToNode(
  * their implementation, so `runs` edges are sparse -- a documented gap.
  */
 function detectSoftware(
-  info: MintInfo,
+  text: string | undefined,
   softwareAliases: Array<{ id: string; aliases: string[] }>,
 ): string | undefined {
-  const s = `${info.name ?? ""} ${info.version ?? ""}`.toLowerCase();
+  const s = (text ?? "").toLowerCase();
   const declared = matchSoftwareAlias(s, softwareAliases);
   if (declared) return declared;
   if (s.includes("cdk") || s.includes("mintd")) return "cashubtc/cdk-mintd";

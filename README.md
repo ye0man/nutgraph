@@ -166,8 +166,10 @@ npm test
 ```
 
 Set `GITHUB_TOKEN` (or have `gh` authenticated) for metadata. Mint discovery is
-controlled by `NUTGRAPH_MINT_SOURCES` (default `seed,directory_json,nostr`; add
-`directories` to also scrape directory pages)
+controlled by `NUTGRAPH_MINT_SOURCES` (default `seed,directory_json,nostr`;
+`directory_json` reads the mint directory and any directory in
+`discovery/sources.yaml` with a `json_url`, such as MintRadar; add
+`directories` to also scrape the pages of those without one)
 and `NUTGRAPH_TOR_SOCKS` (e.g. `socks5h://127.0.0.1:9050`) to reach `.onion`
 mints. Other test filters: `NUTGRAPH_REPOS=owner/a,owner/b`,
 `NUTGRAPH_LIMIT=N`, `NUTGRAPH_MINT_LIMIT=N`. Pass `--refresh` to ignore cached
