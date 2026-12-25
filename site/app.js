@@ -337,7 +337,10 @@ function setup() {
   zoom = d3
     .zoom()
     .scaleExtent([0.2, 6])
-    .on("zoom", (ev) => world.attr("transform", ev.transform));
+    .on("zoom", (ev) => {
+      world.attr("transform", ev.transform);
+      thin(ev.transform.k);
+    });
   svg.call(zoom).on("click", () => select(null));
   addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
@@ -431,6 +434,7 @@ function enter(root, { animate = true, record = true } = {}) {
   things.selectAll(".node text").attr("opacity", still ? 1 : 0).transition().delay(time * 0.55).duration(time * 0.4).attr("opacity", 1);
 
   applyFilter();
+  thin();
   refreshKey();
   buildTabs();
   if (record) remember(true);
@@ -449,6 +453,7 @@ function drawNode(n) {
     const name = g
       .append("text")
       .attr("class", "name")
+      .attr("data-size", labelSize(n))
       .attr("font-size", labelSize(n))
       .attr("dy", "0.34em")
       .attr("transform", `rotate(${(n._angle * 180) / Math.PI + (flip ? 180 : 0)})`)
@@ -495,6 +500,39 @@ function drawNode(n) {
   else text.attr("font-size", isWhole() ? 15 : 17);
 }
 
+// ---- level of detail -----------------------------------------------------------
+
+/** A name smaller than this on screen is a smudge, not a label. */
+const LEGIBLE_PX = 8.5;
+/** The size the best-known names are allowed to shrink to, and how many of them there are. */
+const FAINT_PX = 6;
+const KEEP_NAMES = 24;
+let scaleNow = 1;
+
+/**
+ * Show only the names that can be read at this zoom. Size already follows rank,
+ * so the well-known projects are the ones that stay, and the rest appear as the
+ * reader moves in. A hidden name still shows for the node being pointed at or
+ * selected, and its mark never goes away. Only the whole map is thinned.
+ */
+function thin(k = scaleNow) {
+  scaleNow = k;
+  let hidden = 0;
+  // On a small window almost nothing clears the bar, and a map with no names says
+  // nothing: the best-known projects stay down to a smaller size.
+  const sizes = world.selectAll("text.name").nodes().map((t) => Number(t.dataset.size)).sort((a, b) => b - a);
+  const leading = sizes[Math.min(KEEP_NAMES, sizes.length) - 1] ?? Infinity;
+  world.selectAll("text.name").each(function () {
+    const size = Number(this.dataset.size);
+    // A branch is where names and versions are read, so it shows all of them.
+    const small = isWhole() && size * k < (size >= leading ? FAINT_PX : LEGIBLE_PX);
+    if (small) hidden++;
+    this.classList.toggle("small", small);
+  });
+  const hint = $("zoomhint");
+  if (hint) hint.hidden = !hidden;
+}
+
 // ---- framing -------------------------------------------------------------------
 
 /** Centre a box of the map in the part of the stage the panel leaves uncovered. */
@@ -527,7 +565,11 @@ function around(nodes) {
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-const fit = () => frame(around(isWhole() ? shown : [...shown, state.root]), 1.4);
+/** On a phone the whole rim is a thumbnail: open on the spec and the hubs around it instead. */
+const HUBS = { x: -470, y: -470, width: 940, height: 940 };
+const narrow = () => matchMedia("(max-width: 800px)").matches;
+const fit = () =>
+  isWhole() && narrow() ? frame(HUBS, 1.4) : frame(around(isWhole() ? shown : [...shown, state.root]), 1.4);
 
 function moveTo(transform, time = 650) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -813,10 +855,15 @@ function buildKey() {
     `<li><svg viewBox="0 0 34 12" aria-hidden="true"><path class="branch ${ink}" d="M1 10C12 10 18 2 33 2" /></svg>${text}<span data-ink="${ink}"></span></li>`;
   const kind = (t) =>
     `<li><button type="button" aria-pressed="true" data-kind="${t}" title="Show or hide"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${mark(t, 5.5)}" /></svg>${KINDS[t]}<span></span></button></li>`;
+  // On a phone the key is folded away until asked for; beside the map it is always open.
+  const phone = matchMedia("(max-width: 800px)");
   $("key").innerHTML =
+    `<details${phone.matches ? "" : " open"}><summary>Key: what the lines and marks mean</summary>` +
     `<h2>Lines</h2><ul>${line("current", "On the current major")}${line("behind", "Breaking release behind")}${line("unknown", "Version unknown")}${line("mint", "Live mint")}${line("plain", "Other links")}</ul>` +
     `<h2>Marks</h2><ul>${RIM_KINDS.map(kind).join("")}</ul>` +
-    `<p>Larger names are more popular and more active. Click a rosette to step inside it.</p>`;
+    `<p>Larger names are more popular and more active. Click a rosette to step inside it.</p>` +
+    `<p id="zoomhint" hidden>Smaller names appear as you zoom in.</p></details>`;
+  phone.addEventListener("change", () => ($("key").querySelector("details").open = !phone.matches));
   for (const b of $("key").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       const hide = !state.hidden.has(b.dataset.kind);

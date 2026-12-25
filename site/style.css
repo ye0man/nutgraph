@@ -53,6 +53,7 @@ button, input, select { font: inherit; font-stretch: inherit; color: inherit; }
 }
 nav { display: flex; gap: 18px; }
 header nav { flex-wrap: wrap; row-gap: 2px; }
+#stub nav { column-gap: 14px; }
 nav a { color: var(--soft); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
 nav a:hover { color: var(--ink); }
 #theme { align-self: center; margin-left: auto; padding: 4px; background: none; border: 0; cursor: pointer; line-height: 0; }
@@ -130,6 +131,10 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .quiet .branch:not(.lit) { opacity: 0.07; }
 .quiet .branch.lit { stroke-opacity: 1; }
 .node.active > text { font-weight: 800; }
+/* Names too small to read at this zoom (app.js thin). The mark stays; pointing at it brings the name back. */
+#stage text.name.small { visibility: hidden; }
+#stage .node:hover text.name.small, #stage .node.active text.name.small, #stage.quiet .node.lit text.name.small,
+.quiet .node.lit text.name.small { visibility: visible; }
 .relations path { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; opacity: 0.75; pointer-events: none; }
 .relations .implements { stroke: var(--violet); stroke-dasharray: none; }
 .gone { display: none; }
@@ -158,6 +163,7 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #results span { color: var(--soft); font-size: 13px; white-space: nowrap; }
 #results button:hover span, #results button:focus-visible span { color: inherit; }
 #results .none { padding: 10px 11px; color: var(--soft); }
+#key summary { display: none; }
 #key h2 { font-size: 15px; font-weight: 700; margin: 20px 0 5px; }
 #key ul { list-style: none; margin: 0; padding: 0; }
 #key li, #key button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 27px; }
@@ -420,11 +426,14 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   #stub { flex: none; height: auto; overflow: visible; padding: 14px 16px 10px; border-right: 0; border-bottom: 1.5px dashed var(--hair); }
   #stub header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
   .wordmark { font-size: 21px; }
-  .lede, #key h2, #key p, #key ul ~ ul, #stub #stats { display: none; }
+  .lede, #key h2, #key p:not(#zoomhint), #stub #stats { display: none; }
+  #key summary { display: block; margin-top: 8px; font-size: 13px; color: var(--soft); cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
   #key ul { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; font-size: 13px; }
-  #key li { width: auto; gap: 6px; min-height: 22px; }
+  #key li, #key button { width: auto; gap: 6px; min-height: 26px; }
   #key li > svg { width: 20px; }
-  #key li > span { margin-left: 0; }
+  #key li > span, #key button > span { margin-left: 0; }
+  #key button svg { margin: 0 2px; }
+  #key #zoomhint { margin: 6px 0 0; }
   #unplaced { margin: 0; padding: 4px 0 0; font-size: 13px; }
   #tabs { padding: 8px 16px 4px; }
   body.map main { flex: 1; height: auto; min-height: 0; }
