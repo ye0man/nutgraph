@@ -2,9 +2,10 @@ import { LinkageStatus, SCHEMA_VERSION } from "./schema.js";
 import type { Graph, Manifest } from "./schema.js";
 import { DataQualityLog } from "./data-quality.js";
 import { composeGraph } from "./build/graph.js";
+import { buildChangelog, loadSnapshots, renderFeed } from "./build/changelog.js";
 import { buildImpact } from "./build/impact.js";
 import { checkGraph, type PreviousGraph } from "./check.js";
-import { exists, path, readJson, writeJson, writeText } from "./util.js";
+import { exists, nowIso, path, readJson, writeJson, writeText } from "./util.js";
 
 const PIPELINE_VERSION = "0.1.0";
 const SITE_URL = "https://ye0man.github.io/nutgraph/";
@@ -61,6 +62,8 @@ Everything is served from the site root, ${SITE_URL}:
 - \`data/nodes.jsonl\` -- one node per line (streaming / large-graph consumers).
 - \`data/edges.jsonl\` -- one edge per line.
 - \`data/impact.json\` -- per library: direct and indirect dependents, versions, lag.
+- \`data/changes.json\` -- what changed between nightly builds, newest day first.
+- \`feed.xml\` -- the same changes as an Atom feed.
 - \`data/manifest.json\` -- schema version, build time, freshness, counts, file list.
 - \`llms.txt\` -- short orientation for agents.
 
@@ -127,6 +130,17 @@ the same type. \`scores.focus\` is 1 for a project that is about Cashu and lower
 for one where Cashu is a single feature (a Nostr client with a wallet tab);
 \`scores.rank\` combines all three and orders the map.
 
+## Changes
+
+\`data/changes.json\` has one entry in \`days\` per build that differs from the one
+before it (\`date\`, \`since\`, \`events\`). Each event has a \`kind\`, a plain-language
+\`text\`, and usually the \`id\` of the node it is about:
+\`project_added\`, \`project_removed\`, \`status_changed\`, \`release\` (\`old\`, \`new\`),
+\`range_changed\` (\`id\` moved its requirement on \`to\` from \`old\` to \`new\`),
+\`dependency_added\`, \`dependency_removed\`, \`mint_seen\` (first sighting only),
+\`nut_added\`. When a day has more than 25 events of one kind they are folded into
+one event with a \`count\` and no \`id\`.
+
 ## Reserved fields
 
 These are in the schema but not collected yet, so they are always absent:
@@ -149,6 +163,7 @@ const LLMS_TXT = `# nutgraph
 - [Schema](${SITE_URL}data/schema.md): node and edge types, and what each field means
 - [Manifest](${SITE_URL}data/manifest.json): build time, freshness and counts
 - [Release impact](${SITE_URL}data/impact.json): who depends on each library, on which version
+- [Changes](${SITE_URL}data/changes.json): new projects, releases and dependency changes, by day
 - [Nodes](${SITE_URL}data/nodes.jsonl): one project, mint or NUT per line
 - [Edges](${SITE_URL}data/edges.jsonl): one relationship per line
 - [Full graph](${SITE_URL}graph.json): nodes and edges in one file
@@ -178,6 +193,8 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
       nodes: "data/nodes.jsonl",
       edges: "data/edges.jsonl",
       impact: "data/impact.json",
+      changes: "data/changes.json",
+      feed: "feed.xml",
       schema: "data/schema.md",
     },
     data_quality_issues: dq.count,
@@ -187,6 +204,17 @@ async function writeOutputs(graph: Graph, dq: DataQualityLog): Promise<void> {
   await writeText(path("DATA_QUALITY.md"), dq.renderMarkdown(graph.generated_at));
   // Dated snapshot for growth animation + release diffs.
   await writeJson(path("snapshots", `${graph.generated_at.slice(0, 10)}.json`), graph);
+  await writeChangelog(graph.generated_at);
+}
+
+/** What changed between builds, from the snapshots (including the one just written). */
+async function writeChangelog(generatedAt?: string): Promise<number> {
+  const { snapshots, earlierMints } = await loadSnapshots();
+  const timestamp = generatedAt ?? `${snapshots.at(-1)?.date ?? nowIso().slice(0, 10)}T00:00:00.000Z`;
+  const log = buildChangelog(snapshots, timestamp, SCHEMA_VERSION, earlierMints);
+  await writeJson(path("site", "data", "changes.json"), log);
+  await writeText(path("site", "feed.xml"), renderFeed(log, SITE_URL));
+  return log.days.length;
 }
 
 /** Refuse to replace a good build with a broken one. */
@@ -248,6 +276,13 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (cmd === "changes") {
+    // Rebuild the changelog from the snapshots on disk; reads no sources.
+    const days = await writeChangelog();
+    console.log(`Wrote site/data/changes.json and site/feed.xml: ${days} day(s) with changes.`);
+    return;
+  }
+
   if (cmd === "impact") {
     const id = args.find((a) => !a.startsWith("--") && a !== "impact");
     if (!id) {
@@ -259,7 +294,7 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `unknown command: ${cmd}\nusage: nutgraph [build|graph|readme|impact <nodeId>] [--refresh] [--force]`,
+    `unknown command: ${cmd}\nusage: nutgraph [build|graph|readme|changes|impact <nodeId>] [--refresh] [--force]`,
   );
   process.exit(1);
 }

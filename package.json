@@ -13,6 +13,7 @@
     "readme:parse": "tsx src/cli.ts readme",
     "graph": "tsx src/cli.ts graph",
     "impact": "tsx src/cli.ts impact",
+    "changes": "tsx src/cli.ts changes",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts"

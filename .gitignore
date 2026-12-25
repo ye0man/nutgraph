@@ -5,6 +5,7 @@ data/cache/
 # published with the site, regenerated every build
 /site/data/
 /site/llms.txt
+/site/feed.xml
 *.log
 .DS_Store
 .env
