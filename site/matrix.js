@@ -40,11 +40,14 @@ fetch("./graph.json")
 
 function index(graph) {
   nuts = graph.nodes.filter((n) => n.type === "nut").sort((a, b) => a.id.localeCompare(b.id));
+  const mints = new Set(graph.nodes.filter((n) => n.type === "mint_instance").map((n) => n.id));
   const claims = new Map();
   for (const e of graph.edges) {
     if (e.type !== "implements") continue;
+    const source = mints.has(e.from) ? e.sources?.find((s) => s.kind === "mint-probe") : e.sources?.[0];
+    if (mints.has(e.from) && !source) continue;
     if (!claims.has(e.from)) claims.set(e.from, new Map());
-    claims.get(e.from).set(e.to, e);
+    claims.get(e.from).set(e.to, { source, scope: e.scope });
   }
   rows = graph.nodes
     .filter((n) => claims.has(n.id) && !n.retired)
@@ -140,11 +143,13 @@ function line(r, mints) {
         return `<td class="implied" title="${nut.id} is mandatory: every implementation has to support it"><i></i><span class="sr">mandatory, not listed separately</span></td>`;
       }
       if (!e) return `<td><span class="sr">not claimed</span></td>`;
-      const src = e.sources?.[0] ?? {};
+      const src = e.source ?? {};
+      // Older snapshots stored the probe endpoint in ref alone.
+      const url = src.url ?? (src.kind === "mint-probe" ? src.ref : undefined);
       const roles = (e.scope ?? []).join(" and ");
       const label = `${nut.id}${roles ? ` as ${roles}` : ""}, ${SOURCES[src.kind] ?? src.kind ?? "claimed"}`;
       const mark = `<i class="${esc(src.kind ?? "")}"></i><span class="sr">${esc(label)}</span>`;
-      return `<td class="yes" title="${esc(label)}">${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${mark}</a>` : mark}</td>`;
+      return `<td class="yes" title="${esc(label)}">${/^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${mark}</a>` : mark}</td>`;
     })
     .join("");
   return `<tr><th scope="row" class="name"><a href="./?node=${encodeURIComponent(n.id)}">${esc(n.name)}</a><small>${esc(detail ?? "")}</small></th><td class="n">${r.claims.size}</td>${cells}</tr>`;
