@@ -287,7 +287,7 @@ async function resolvePass(
   }
   await countDownloads(repos, contents, metas, nodeOfRepo, packages, refresh);
   const all = [...edges, ...forkEdges];
-  await placeProjects(nodes.filter(mine), all, contents, byId, host);
+  await placeProjects(nodes.filter(mine), all, contents, byId, host, dq);
 
   const reachable = repos.filter((r) => metas.get(r)!.status !== "missing");
   const readable = reachable.filter((r) => metas.get(r)!.status === "ok");
@@ -601,6 +601,8 @@ function attachTo(node: Node, parentId: string, byId: Map<string, Node>): void {
   node.primary_parent = parentId;
 }
 
+/** Kinds that use a mint from the outside; mint software is never what they are built on. */
+const RUNS_BESIDE = new Set<Node["type"]>(["wallet", "library"]);
 const PLACED_TYPES = new Set<Node["type"]>(["library", "mint_software", "wallet", "app", "tool"]);
 
 /**
@@ -614,6 +616,7 @@ async function placeProjects(
   contents: Map<string, HostRead<RepoContents>>,
   byId: Map<string, Node>,
   host: CodeHost,
+  dq?: DataQualityLog,
 ): Promise<void> {
   const out = new Map<string, Edge[]>();
   for (const e of edges) (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
@@ -623,7 +626,12 @@ async function placeProjects(
     // Edges are ordered by parentPreference, so the first match is the best one.
     const shipped = mine.find((e) => e.packages?.[0]?.scope === "runtime");
     const copied = mine.find((e) => e.type === "fork_of");
-    const incidental = mine.find((e) => e.type === "depends_on");
+    // A wallet or library that only runs a mint beside itself (a test rig, a demo
+    // stack) is not built on that mint. Its real library was not found: say so.
+    const besideOnly = (e: Edge): boolean =>
+      e.packages?.[0]?.scope === "service" && RUNS_BESIDE.has(n.type) && byId.get(e.to)?.type === "mint_software";
+    const incidental = mine.find((e) => e.type === "depends_on" && !besideOnly(e));
+    const beside = incidental ? undefined : mine.find((e) => e.type === "depends_on" && besideOnly(e));
     if (!PLACED_TYPES.has(n.type) || n.tags.includes("facet")) {
       if (shipped) attachTo(n, shipped.to, byId);
       return;
@@ -664,6 +672,15 @@ async function placeProjects(
     if (incidental) return place("dependency", incidental.to);
     if (incomplete) return place("not_checked");
     if (!checked) return place("repo_unavailable");
+    if (beside) {
+      dq?.add({
+        code: "SERVICE_ONLY_PARENT",
+        severity: "warn",
+        subject: n.id,
+        detail: `The only Cashu dependency found is ${byId.get(beside.to)?.name ?? beside.to}, run as a service (${beside.packages?.[0]?.manifest}). A ${n.type} is not built on a mint, so it was left unplaced.`,
+        suggestion: "Its library is probably vendored or loaded some other way: add the real dependency to overrides/edges.yaml.",
+      });
+    }
     place(manifests === 0 ? "no_manifest" : "no_cashu_dependency");
   });
 }

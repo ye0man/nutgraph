@@ -67,3 +67,29 @@ test("an unreadable manifest is reported, not fatal", () => {
   assert.deepEqual(r.failed, ["Cargo.toml"]);
   assert.equal(r.dependencies.length, 1);
 });
+
+test("a podspec wrapping another repo's prebuilt binary is a dependency on that repo", () => {
+  const spec = `Pod::Spec.new do |s|\n  s.name = 'CashuDevKit'\n  s.version = '0.18.8'\n  s.source = { :git => 'https://github.com/cashubtc/cdk.git', :tag => s.version.to_s }\n  s.vendored_frameworks = 'Cdk/CashuDevKitFFI.xcframework'\nend\n`;
+  const d = deps(["ios/CashuDevKit.podspec", spec]);
+  assert.deepEqual([d[0]?.manager, d[0]?.name, d[0]?.requirements, d[0]?.scope, d[0]?.repo], ["git", "cashubtc/cdk", "=0.18.8", "runtime", "cashubtc/cdk"]);
+  // A podspec that ships its own sources vendors nothing.
+  assert.equal(deps(["Mine.podspec", spec.replace(/\s+s\.vendored_frameworks[^\n]*/, "")]).length, 0);
+});
+
+test("a mint image in a test rig is not something the project ships with", () => {
+  const compose = `services:\n  mint:\n    image: cashubtc/mintd:0.18.1\n`;
+  assert.equal(deps(["tools/regtest-rig/docker-compose.yml", compose]).length, 0);
+  assert.equal(deps(["docker-compose.yml", compose]).length, 1);
+});
+
+test("a vendored binary follows the source tag, not the wrapper release", () => {
+  const requirement = (ref: string) => deps(["Wrapper.podspec", [
+    "s.version = '1.0.0'",
+    "s.source = { :git => 'https://github.com/cashubtc/cdk.git', " + ref + " }",
+    "s.vendored_frameworks = 'CDK.xcframework'",
+  ].join("\n")])[0]?.requirements;
+  assert.equal(requirement(":tag => 'v0.17.0'"), "=0.17.0");
+  assert.equal(requirement(':tag => "v#{s.version}"'), "=1.0.0");
+  assert.equal(requirement(":branch => 'main'"), "git:vendored");
+  assert.equal(requirement(":tag => upstream.version"), "git:vendored");
+});

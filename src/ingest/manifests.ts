@@ -47,10 +47,11 @@ const NAME_PATTERNS = [
   /\.csproj$/,
   /^(docker-)?compose[\w.-]*\.ya?ml$/,
   /^Dockerfile[\w.-]*$/,
+  /\.podspec$/,
 ];
 const IGNORED_DIRS = /(^|\/)(node_modules|target|\.git|Pods|vendor|third_party|dist|\.yarn)\//;
 const NON_PRODUCT_DIRS =
-  /(^|\/)(examples?|samples?|demos?|tests?|__tests__|e2e|fixtures|bench(es|marks?)?|integration[-_]?tests?|ci|\.github|\.devcontainer)\//i;
+  /(^|\/)(examples?|samples?|demos?|tests?|__tests__|e2e|fixtures|bench(es|marks?)?|integration[-_]?tests?|ci|\.github|\.devcontainer|[\w.-]*(regtest|signet|devnet|localnet|test[-_]?rig)[\w.-]*)\//i;
 const SERVICE_FILE = /(^|\/)((docker-)?compose[\w.-]*\.ya?ml|Dockerfile[\w.-]*)$/;
 
 const baseName = (p: string): string => p.split("/").pop() ?? p;
@@ -183,6 +184,7 @@ function parseManifest(f: ManifestText, ctx: RepoContext): Parsed {
   else if (base === "pom.xml") parsePom(f.text, add, publish);
   else if (base === "Package.swift") parsePackageSwift(f.text, add);
   else if (base === "project.pbxproj") parseXcodeProject(f.text, add);
+  else if (base.endsWith(".podspec")) parsePodspec(f.text, add);
   else if (base.endsWith(".csproj") || base.endsWith(".props")) parseMsbuild(f.text, base, add, publish);
   else if (base === ".gitmodules") parseGitmodules(f.text, add);
   else if (SERVICE_FILE.test(f.path)) parseContainerImages(f.text, add);
@@ -453,6 +455,28 @@ function swiftRange(kind: string | undefined, value: string | undefined, spec = 
   if (kind?.startsWith("upToNextMinor")) return `~${value}`;
   const until = spec.match(/"[^"]+"\s*\.\.<\s*"([^"]+)"/)?.[1];
   return until ? `>=${value} <${until}` : `^${value}`;
+}
+
+/**
+ * A podspec that wraps a prebuilt binary of another repo: an app carrying a
+ * library as an xcframework, with no package coordinate anywhere. The spec's
+ * `source` names the repo the binary was built from, and its version the release.
+ * A project's own podspec names its own repo, which the resolver drops as a self-reference.
+ */
+function parsePodspec(text: string, add: Add): void {
+  const code = text.replace(/^\s*#.*$/gm, "");
+  if (!/\.vendored_(frameworks?|librar(y|ies))\s*=/.test(code)) return;
+  const source = code.match(/(\w+)\.source\s*=\s*\{((?:#\{[^}]*\}|[^}])*)\}/);
+  const hash = source?.[2] ?? "";
+  const repo = githubRepoFromGitUrl(hash.match(/:git\s*=>\s*["']([^"']+)["']/)?.[1] ?? "");
+  if (!repo) return;
+  // The pod is a wrapper. Its own release only identifies the binary when the tag references it.
+  const tag = hash.match(/:tag\s*=>\s*([^,]+)/)?.[1]?.trim();
+  const literal = tag?.match(/^["']v?(\d[\w.+-]*)["']$/)?.[1];
+  const ref = tag?.replace(/^"v?#\{(.+)\}"$/, "$1").replace(/\.to_s$/, "");
+  const wrapper = code.match(/(\w+)\.version\s*=\s*["']v?(\d[\w.+-]*)["']/);
+  const version = literal ?? (ref === source?.[1] + ".version" && wrapper?.[1] === source?.[1] ? wrapper?.[2] : undefined);
+  add("git", repo, version ? `=${version}` : "git:vendored", "runtime", repo);
 }
 
 function parseXcodeProject(text: string, add: Add): void {

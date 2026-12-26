@@ -125,3 +125,16 @@ test("NUTs in the Legacy table are kept, with their own path", () => {
     ["NUT-00", "mandatory", "00.md"], ["NUT-07", "optional", "07.md"], ["NUT-11", "legacy", "legacy/11.md"],
   ]);
 });
+
+test("a wallet that only runs a mint beside itself is not placed under that mint", async () => {
+  const nodes = [node("o/mintd", "mint_software"), node("o/wallet", "wallet"), node("o/operator", "app")];
+  const service = dep("o/mintd", { scope: "service", manifest: "docker-compose.yml" });
+  const r = await resolve(nodes, { "o/mintd": {}, "o/wallet": { dependencies: [service] }, "o/operator": { dependencies: [service] } });
+  assert.equal(r.at("o/wallet").primary_parent, undefined);
+  assert.equal(r.at("o/wallet").linkage, "no_cashu_dependency");
+  assert.ok(r.dq.all.some((e) => e.code === "SERVICE_ONLY_PARENT" && e.subject === "o/wallet"));
+  // Something that deploys the mint does belong under it.
+  assert.equal(r.at("o/operator").primary_parent, "o/mintd");
+  // The edge itself is true and stays.
+  assert.ok(r.edges.some((e) => e.from === "o/wallet" && e.to === "o/mintd"));
+});
