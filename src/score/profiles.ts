@@ -56,6 +56,8 @@ export const RINGS = 5;
 export const FEATURE_FOCUS = 0.7;
 /** Not a Cashu project by name or filing, but its own description says it does Cashu. */
 export const DESCRIBED_FOCUS = 0.85;
+/** For general-purpose apps, the repo's activity mostly measures unrelated features. */
+export const APP_INTEGRATION_WEIGHT = 0.5;
 
 /** Multiplicative penalties (documented in README + DATA_QUALITY.md). */
 export const PENALTIES = {

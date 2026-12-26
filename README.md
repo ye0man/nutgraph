@@ -86,15 +86,17 @@ Before anything is written, [`src/check.ts`](./src/check.ts) compares the new
 graph with the live one. The build fails, and the last good version stays
 published, if the schema is invalid, edges dangle, the awesome-cashu list could
 not be read, no tracked project has a commit in the last 5 days, under 90% of
-repos were readable, a source has been stale for over 3 days, or any node or edge
-type shrank by more than 20%. Rejected output goes to `dist/`. If a large drop is
+repos were readable, a source has been stale for over 3 days, more than 20% of the
+nodes of one type disappeared, or any edge type shrank by more than 20%. A
+project that is still in the graph under a different type has been reclassified,
+not lost, and does not count. Rejected output goes to `dist/`. If a large drop is
 real, rebuild with `npm run build -- --force`.
 
 ### What changed
 
 Every build writes a dated snapshot to `snapshots/`. A snapshot is not the whole
 graph: it keeps only what later comparisons read (each node's id, type, name,
-status, linkage and, for mints, software and version; each dependency's range
+status, linkage and, for mints, probe success, software and version; each dependency's range
 and newest release; what each mint runs), as one row per line. That is about 65
 KB a night, around 24 MB a year. The full graph for any past date is in the git
 history of `site/graph.json`:
@@ -133,8 +135,9 @@ many live mints report a release at or past it.
 - A fork that renames itself, a mint that reports no version, and an
   implementation with no recorded release are "can't tell". They are left out of
   the percentage, not counted for or against.
-- A change is marked safe to drop once 95% of judged mints have had it for 30
-  days in a row (`guideline` in the catalogue).
+- A change is marked safe to drop once a maintainer confirms the release versions
+  and 95% of judged mints have had it for 30 consecutive days. A missing build
+  breaks the streak. The report exposes coverage alone as `threshold_met`.
 
 To add a change, find the pull request that implemented it in each mint
 implementation and the first release tag containing that merge, and add an
@@ -188,11 +191,15 @@ only spreads nodes *inside* a tier.
 | 5 | applications | wallets, apps, mint software, mints, tools, other libraries |
 
 Within a tier, `scores.rank` orders projects by popularity and activity, scaled
-by `scores.focus`: 1 for a project that is about Cashu (by its name, the topics
-on its repo, the awesome-cashu section it is filed under, or its own NUT-00
-code), 0.85 for one whose description says it does Cashu, and 0.7 for one where
-Cashu is a single feature and nothing says more (a Nostr client with a wallet
-tab). Without it the top of every list is the largest Nostr project.
+by `scores.focus`. A Cashu-first project scores 1, a mention in the description
+or an app's topics scores 0.85, and projects without these signals score 0.7.
+Focus is available even when the project lacks metrics for a rank.
+
+An app gets full focus when its name or repo names Cashu or ecash, when a
+NUT or mint name is backed by a Cashu topic or description, or when a Cashu
+topic accompanies a payment-specific category such as HTTP 402 or redeem tools.
+For other apps, the ranking halves the contribution of project-wide metrics
+after applying focus, since those metrics also reflect unrelated features.
 
 A project's `type` comes from its awesome-cashu section, with two corrections:
 the "Wallets - Nostr NIP-60/61 support" section lists Nostr clients and
@@ -273,7 +280,7 @@ roles:
 ```sh
 npm install
 npm run build                 # full pipeline; writes site/, DATA_QUALITY.md and a snapshot
-npm run graph                 # pipeline summary only, writes nothing
+npm run graph                 # summary only, may update fetch caches
 npm run impact -- cashubtc/cashu-ts   # who depends on a lib, most-at-risk first
 npm run changes               # rebuild the changelog, coverage and feed from snapshots/
 npm run typecheck

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { path, readJson, writeText } from "../util.js";
@@ -12,12 +13,13 @@ import { path, readJson, writeText } from "../util.js";
  * for any date is in the git history of site/graph.json.
  */
 
-export const NODE_FIELDS = ["id", "type", "name", "status", "linkage", "software", "software_version"] as const;
+export const NODE_FIELDS = ["id", "type", "name", "status", "linkage", "software", "software_version", "probed"] as const;
 export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_build", "package", "version"] as const;
 /** Edges a comparison reads: who depends on what at which version, and what each mint runs. */
 const KEPT_EDGES = new Set(["depends_on", "runs"]);
 
 export interface SnapNode {
+  sources?: Array<{ kind: string }>;
   id: string;
   type: string;
   name: string;
@@ -81,7 +83,12 @@ export function slim(graph: FullFile): SlimFile {
     schema_version: graph.schema_version,
     generated_at: graph.generated_at,
     node_fields: [...NODE_FIELDS],
-    nodes: graph.nodes.map((n) => trim(NODE_FIELDS.map((f) => text(n[f])))),
+    nodes: graph.nodes.map((n) => {
+      // Directory listings alone are not evidence that a mint ever answered.
+      const probed = n.type === "mint_instance" && Array.isArray(n.sources) &&
+        n.sources.some((source) => source?.kind === "mint-probe");
+      return trim(NODE_FIELDS.map((f) => f === "probed" ? (probed ? "1" : null) : text(n[f])));
+    }),
     edge_fields: [...EDGE_FIELDS],
     edges: graph.edges
       .filter((e) => KEPT_EDGES.has(String(e.type)))
@@ -109,15 +116,50 @@ export function encode(file: SlimFile): string {
   );
 }
 
+// Only unversioned object graphs are eligible for migration. Validate the
+// fields comparisons consume without depending on today's full graph schema.
+const required = z.string().min(1);
+const optional = z.string().nullish();
+const legacy = z.object({
+  snapshot: z.undefined(),
+  schema_version: z.string().optional(),
+  generated_at: z.string().optional(),
+  nodes: z.array(z.object({
+    id: required, type: required, name: required, status: optional, linkage: optional,
+    software: optional, software_version: optional,
+    sources: z.array(z.object({ kind: required })).optional(),
+  })),
+  edges: z.array(z.object({
+    from: required, to: required, type: required, declared_range: optional, latest_at_build: optional,
+    packages: z.array(z.object({ name: required })).optional(),
+    sources: z.array(z.object({ ref: optional })).optional(),
+  })),
+});
+
+function validRows(fields: string[], rows: Row[], expected: readonly string[]): boolean {
+  if (!Array.isArray(fields) || !Array.isArray(rows) || new Set(fields).size !== fields.length ||
+      fields.some((f) => !expected.includes(f)) || !expected.slice(0, 3).every((f) => fields.includes(f))) return false;
+  const keys = expected.slice(0, 3).map((f) => fields.indexOf(f));
+  const probe = fields.indexOf("probed");
+  return rows.every((row) => Array.isArray(row) && row.length <= fields.length &&
+    row.every((v) => v === null || typeof v === "string") && keys.every((i) => !!row[i]) &&
+    (row[probe] == null || (row[probe] === "1" && row[fields.indexOf("type")] === "mint_instance")));
+}
+
 /** Read either format back into the objects the comparisons work on. */
 export function decode(date: string, raw: unknown): Snapshot | undefined {
-  const any = raw as { snapshot?: number; schema_version?: string; nodes?: unknown; edges?: unknown } | null;
-  if (!Array.isArray(any?.nodes) || !Array.isArray(any?.edges)) return undefined;
-  if (any.snapshot !== 2) {
-    // A full graph from before snapshots were slimmed.
-    return { date, schema_version: any.schema_version, nodes: any.nodes as SnapNode[], edges: any.edges as SnapEdge[] };
+  if (!raw || typeof raw !== "object") return undefined;
+  if (!("snapshot" in raw)) {
+    if (!legacy.safeParse(raw).success) return undefined;
+    const graph = raw as Snapshot;
+    return { date, schema_version: graph.schema_version, nodes: graph.nodes, edges: graph.edges };
   }
+  if (raw.snapshot !== 2) return undefined;
   const file = raw as SlimFile;
+  if ((file.schema_version != null && typeof file.schema_version !== "string") ||
+      !validRows(file.node_fields, file.nodes, NODE_FIELDS) ||
+      !validRows(file.edge_fields, file.edges, EDGE_FIELDS)) return undefined;
+
   const unpack = (fields: string[], row: Row): Record<string, string> => {
     const out: Record<string, string> = {};
     fields.forEach((f, i) => {
@@ -126,9 +168,15 @@ export function decode(date: string, raw: unknown): Snapshot | undefined {
     });
     return out;
   };
-  const nodes = (file.nodes as Row[]).map((r) => unpack(file.node_fields ?? [], r) as unknown as SnapNode);
-  const edges = (file.edges as Row[]).map((r): SnapEdge => {
-    const e = unpack(file.edge_fields ?? [], r);
+  const nodes = file.nodes.map((row): SnapNode => {
+    const { probed, ...node } = unpack(file.node_fields, row);
+    return {
+      ...node, id: node.id!, type: node.type!, name: node.name!,
+      ...(probed === "1" ? { sources: [{ kind: "mint-probe" }] } : {}),
+    };
+  });
+  const edges = file.edges.map((row): SnapEdge => {
+    const e = unpack(file.edge_fields, row);
     return {
       from: e.from!,
       to: e.to!,
@@ -158,17 +206,19 @@ export async function writeSnapshot(graph: FullFile & { generated_at: string }, 
 
 /** Rewrite every full-graph snapshot on disk in the slim format. Returns how many were converted. */
 export async function slimAll(dir = path("snapshots")): Promise<{ converted: number; before: number; after: number }> {
-  let converted = 0;
+  const pending = new Map<string, string>();
   let before = 0;
   let after = 0;
   for (const f of await snapshotFiles(dir)) {
     const raw = await readJson<FullFile & { snapshot?: number }>(join(dir, f));
-    if (raw.snapshot === 2 || !Array.isArray(raw.nodes)) continue;
+    if (!decode(f.slice(0, 10), raw)) throw new Error("Invalid or unsupported snapshot: " + f);
+    if (raw.snapshot === 2) continue;
     const out = encode(slim(raw));
     before += JSON.stringify(raw, null, 2).length;
     after += out.length;
-    await writeText(join(dir, f), out);
-    converted++;
+    pending.set(f, out);
   }
-  return { converted, before, after };
+  // Check the whole directory before replacing any historical data.
+  for (const [f, out] of pending) await writeText(join(dir, f), out);
+  return { converted: pending.size, before, after };
 }

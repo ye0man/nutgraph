@@ -36,6 +36,31 @@ test("a smaller Cashu wallet outranks a larger wallet that only supports Cashu",
   assert.ok(native.scores.rank! > feature.scores.rank!);
 });
 
+test("focus is available to filters even without popularity or activity metrics", () => {
+  const app = wallet("x/social", { type: "app", repos: [], description: "Chat with Cashu support." });
+  const other = wallet("x/other", { repos: [] });
+  computeScores([app, other]);
+  assert.equal(app.scores.focus, 0.85);
+  assert.equal(other.scores.focus, 0.7);
+  assert.equal(app.scores.rank, undefined);
+});
+
+test("an integration's general popularity cannot crowd Cashu apps out of the top ten", () => {
+  const apps = Array.from({ length: 20 }, (_, i) => wallet(`x/cashu-app-${i}`, {
+    type: "app", metrics: { stars: 10 + i },
+  }));
+  const integrations = [
+    wallet("x/chat", { type: "app", description: "Chat with Cashu support", metrics: { stars: 9000 } }),
+    wallet("x/social", { type: "app", topics: ["nostr", "cashu"], metrics: { stars: 10000 } }),
+  ];
+  const all = [...apps, ...integrations];
+  computeScores(all);
+  assert.ok(integrations.every((n) => n.scores.focus === 0.85));
+  const top = all.sort((a, b) => b.scores.rank! - a.scores.rank!).slice(0, 10);
+  assert.ok(top.every((n) => apps.includes(n)));
+  assert.equal(cashuFocus(wallet("x/proxy", { type: "app", tags: ["ai-payments"], topics: ["cashu"] })), 1);
+});
+
 test("a README entry reads as a description once its subject link is gone", () => {
   assert.equal(describeEntry("is a mobile Cashu wallet."), "A mobile Cashu wallet.");
   assert.equal(describeEntry(" - are **Rust** bindings for [cdk](x)."), "Rust bindings for cdk.");
