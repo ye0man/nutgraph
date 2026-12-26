@@ -95,9 +95,14 @@ function page(n, graph, byId) {
   // --- what it is built on
   if (uses.length) {
     const behind = uses.filter((e) => e.lag === "behind_major").length;
+    const unknown = uses.filter((e) => !e.lag || e.lag === "unknown").length;
+    const summary = behind
+      ? `${behind} of ${uses.length} dependencies ${behind === 1 ? "is" : "are"} a breaking release behind.`
+      : unknown ? "" : "Nothing it depends on is a breaking release behind.";
+    const uncertainty = unknown ? `Version standing is unknown for ${unknown} of ${uses.length} dependencies.` : "";
     parts.push(
       `<h2>Built on</h2>`,
-      `<p>${behind ? `${behind} of its ${uses.length} dependencies ${behind > 1 ? "are" : "is"} a breaking release behind.` : "Nothing it depends on is a breaking release behind."}</p>`,
+      `<p>${[summary, uncertainty].filter(Boolean).join(" ")}</p>`,
       `<table><thead><tr><th>Library</th><th>Declares</th><th>Ships</th><th>Newest</th><th>Standing</th></tr></thead><tbody>${uses
         .map((e) => {
           const lib = byId.get(e.to);

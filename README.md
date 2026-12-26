@@ -55,7 +55,7 @@ a badge that says where it stands against the library it is built on:
 
 Use your repo's owner and name in lowercase. The status page
 (`project.html?id=OWNER/REPO`) shows the same thing in full, with a copy button
-for this snippet, and a badge per dependency at `badge/OWNER/REPO/<library>.svg`.
+for this snippet, and a badge per dependency at `badge/OWNER/REPO/LIBRARY_OWNER/LIBRARY_REPO.svg`.
 
 ## Architecture
 

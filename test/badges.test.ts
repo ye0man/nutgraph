@@ -32,10 +32,15 @@ test("every project gets a badge for what it is built on, at a path made from it
     edges: [dep("me/my wallet", "o/sdk", "primary", "^4.15.0", "up_to_date"), dep("me/my wallet", "o/cashu-ts", "secondary", "^3.0.0", "behind_major")],
   });
   assert.deepEqual(buildBadges(graph), [
-    { file: "me/my-wallet/sdk.svg", label: "SDK", message: "current", tone: "good" },
+    { file: "me/my-wallet/o/sdk.svg", label: "SDK", message: "current", tone: "good" },
     { file: "me/my-wallet.svg", label: "SDK", message: "current", tone: "good" },
-    { file: "me/my-wallet/cashu-ts.svg", label: "cashu-ts", message: "1 major behind", tone: "bad" },
+    { file: "me/my-wallet/o/cashu-ts.svg", label: "cashu-ts", message: "1 major behind", tone: "bad" },
   ]);
+  graph.nodes.push({ ...graph.nodes[0]!, id: "other/sdk" });
+  graph.edges.push({ ...graph.edges[0]!, role: "secondary", to: "other/sdk" });
+  const files = buildBadges(graph).map((b) => b.file);
+  assert.equal(new Set(files).size, 4);
+  assert.ok(files.includes("me/my-wallet/other/sdk.svg"));
   assert.equal(badgePath("../Etc/passwd"), "-/etc/passwd");
 });
 
