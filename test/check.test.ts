@@ -32,6 +32,17 @@ test("a healthy graph passes", () => {
   assert.deepEqual(check(graph([spec, node("a/b", "app")])), []);
 });
 
+test("only retained Nostr wallet IDs count as reclassified during the app migration", () => {
+  const wallets = Array.from({ length: 20 }, (_, i) => ({
+    ...node("w/" + i, "wallet"), category: i < 6 ? "Wallets - Nostr NIP-60/61 support" : "Wallets",
+  }));
+  const before = graph([spec, ...wallets]);
+  const migrated = wallets.map((n, i) => i < 6 ? { ...n, type: "app" as const } : n);
+  assert.deepEqual(check(graph([spec, ...migrated]), before), []);
+  assert.match(check(graph([spec, ...wallets.slice(6)]), before)[0]!, /wallet nodes are gone/);
+  assert.match(check(graph([spec, ...migrated.slice(0, 10)]), before)[0]!, /wallet nodes are gone/);
+});
+
 test("reclassifying projects is not losing them", () => {
   const wallets = (n: number, type: Node["type"] = "wallet") => Array.from({ length: n }, (_, i) => node(`w/${i}`, type));
   const before = graph([spec, ...wallets(100)]);
