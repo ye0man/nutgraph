@@ -6,6 +6,7 @@ import {
   githubOwnerFromUrl,
   githubRepoFromUrl,
   normalizeNodeId,
+  projectHomepage,
   slugify,
 } from "../util.js";
 
@@ -25,6 +26,37 @@ export interface ProjectOverride {
   primary_parent?: string;
   tier?: number;
   retired?: boolean;
+  /** somewhere to try it, when the README and the repo do not say */
+  homepage?: string;
+  /** where it runs; replaces what would be inferred */
+  platforms?: string[];
+}
+
+const RUNS_SOMEWHERE = new Set<NodeType>(["wallet", "app", "tool", "mint_software"]);
+
+/** Store and install links name a platform outright. */
+const STORE_LINKS: Array<[string, RegExp]> = [
+  ["ios", /apps\.apple\.com|testflight\.apple\.com/i],
+  ["android", /play\.google\.com|f-droid\.org|zapstore\.dev|apt\.izzysoft\.de|obtainium/i],
+  ["extension", /chromewebstore\.google\.com|chrome\.google\.com\/webstore|addons\.mozilla\.org/i],
+];
+/** What a description says outright. Deliberately narrow: "for Android" counts, "mobile" does not. */
+const PLATFORM_WORDS: Array<[string, RegExp]> = [
+  ["ios", /\b(iOS|iPhone|iPad)\b/],
+  ["android", /\bAndroid\b/],
+  ["desktop", /\b(macOS|desktop (app|wallet|client)|Windows|Linux desktop)\b/i],
+  ["extension", /\bbrowser extension\b|\bChrome extension\b|\bFirefox (extension|add-on)\b/i],
+  ["web", /\b(web wallet|web app|PWA|progressive web app|in the browser)\b/i],
+  ["cli", /\bCLI\b|\bcommand[- ]line\b/i],
+];
+
+/** Platforms an awesome-cashu line states, from its store links and its wording. */
+export function platformsFromText(line: string): string[] {
+  const found = [
+    ...STORE_LINKS.filter(([, re]) => re.test(line)),
+    ...PLATFORM_WORDS.filter(([, re]) => re.test(line.replace(/\]\([^)]*\)/g, "]"))),
+  ].map(([name]) => name);
+  return [...new Set(found)];
 }
 
 /** Curated README section handling, from ontology/sections.yaml. */
@@ -44,6 +76,8 @@ interface RawEntry {
   repoUrl?: string;
   /** code links that do not identify a single project repo */
   otherRepos?: string[];
+  /** platforms the line states */
+  platforms: string[];
 }
 
 const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)\)/g;
@@ -159,7 +193,11 @@ export function parseReadme(
     const rawName = stripMarkdown(m[1] ?? "");
     const url = (m[2] ?? "").trim();
     const description = describeEntry(m[3] ?? "");
-    entries.push({ rawName, url, description, section, subsection, ...trailingRepo(url, m[3] ?? "") });
+    entries.push({
+      rawName, url, description, section, subsection,
+      ...trailingRepo(url, m[3] ?? ""),
+      platforms: platformsFromText(line),
+    });
   }
 
   const byId = new Map<string, Node>();
@@ -258,8 +296,10 @@ export function parseReadme(
       note: category,
     };
 
+    const homepage = projectHomepage(override?.homepage) ?? projectHomepage(e.url);
     const existing = byId.get(id);
     if (existing) {
+      existing.homepage ??= homepage;
       if (!existing.repos.length && repos.length) {
         existing.repos = repos;
         existing.host = host;
@@ -304,6 +344,11 @@ export function parseReadme(
       host,
       repos,
       url: override?.url ?? e.url,
+      ...(homepage ? { homepage } : {}),
+      // Libraries are not "for" a platform in the sense a wallet is.
+      ...(override?.platforms !== undefined || (RUNS_SOMEWHERE.has(type) && e.platforms.length)
+        ? { platforms: override?.platforms ?? e.platforms }
+        : {}),
       description: e.description,
       category,
       status,
@@ -315,7 +360,9 @@ export function parseReadme(
         ? normalizeNodeId(override.primary_parent)
         : undefined,
       nuts: [],
-      sources: [source],
+      sources: override?.platforms !== undefined
+        ? [source, { kind: "curated", ref: "ontology/projects.yaml", note: "platforms" }]
+        : [source],
       metrics: {},
       scores: {},
     });

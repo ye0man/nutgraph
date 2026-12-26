@@ -13,6 +13,8 @@ export const KINDS = {
   org: "Organization",
 };
 
+export const PLATFORMS = { ios: "iOS", android: "Android", web: "Web", desktop: "Desktop", cli: "Command line", extension: "Browser extension" };
+
 export function esc(s) {
   return String(s ?? "").replace(
     /[&<>"']/g,

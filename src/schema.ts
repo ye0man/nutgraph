@@ -143,6 +143,12 @@ export const Node = z.object({
   host: z.string().default("github"), // code host id; "none" for instances/nuts
   repos: z.array(z.string()).default([]),
   url: z.string().optional(),
+  /** somewhere to try the project: its site or store page, never a code host */
+  homepage: z.string().optional(),
+  /** where it runs: ios | android | web | desktop | cli | extension. Inferred unless curated. */
+  platforms: z.array(z.string()).optional(),
+  /** topics the repo's owner tagged it with on its code host */
+  topics: z.array(z.string()).optional(),
   description: z.string().optional(),
   language: z.string().optional(),
   category: z.string().optional(), // README section, for provenance of curated entries

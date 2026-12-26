@@ -125,6 +125,15 @@ roles:
 Those claims are direct implementers only; nothing is inherited from a
 dependency.
 
+## Trying a project
+
+\`homepage\` is somewhere a person can try the project: the website awesome-cashu
+links, else the one set on its repo. It is never a code host. \`platforms\` says
+where it runs (\`ios\`, \`android\`, \`web\`, \`desktop\`, \`cli\`, \`extension\`), from the
+awesome-cashu line's store links and wording, then from build files in the repo.
+A value read from build files has a \`sources\` entry of kind \`inferred\`.
+\`topics\` are the tags the owner put on the repo.
+
 ## Mints
 
 A \`mint_instance\` carries \`software\` and \`software_version\` (from its NUT-06

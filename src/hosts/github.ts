@@ -31,6 +31,8 @@ interface GraphqlRepo {
   isArchived: boolean;
   createdAt: string;
   pushedAt: string;
+  homepageUrl: string | null;
+  repositoryTopics: { nodes: Array<{ topic: { name: string } }> } | null;
   parent: { nameWithOwner: string } | null;
   primaryLanguage: { name: string } | null;
   issues: { totalCount: number };
@@ -48,6 +50,8 @@ query($owner: String!, $name: String!) {
     isArchived
     createdAt
     pushedAt
+    homepageUrl
+    repositoryTopics(first: 20) { nodes { topic { name } } }
     parent { nameWithOwner }
     primaryLanguage { name }
     issues(states: OPEN) { totalCount }
@@ -143,6 +147,8 @@ export class GitHubHost implements CodeHost {
       created_at?: string;
       pushed_at?: string;
       archived?: boolean;
+      homepage?: string | null;
+      topics?: string[];
     };
     if (j.stargazers_count === undefined) return { status: "failed" };
     return {
@@ -155,8 +161,14 @@ export class GitHubHost implements CodeHost {
         pushedAt: j.pushed_at,
         lastCommit: j.pushed_at,
         archived: j.archived,
+        homepage: j.homepage?.trim() || undefined,
+        topics: (j.topics ?? []).map((topic) => topic.toLowerCase()),
       },
     };
+  }
+
+  platformHints(repo: string): string[] {
+    return platformsFromPaths((this.blobs.get(repo) ?? []).map((b) => b.path));
   }
 
   hasFile(repo: string, path: string): boolean | undefined {
@@ -250,6 +262,24 @@ export class GitHubHost implements CodeHost {
   }
 }
 
+/** Build files that only exist when a project targets that platform. Examples and vendored trees do not count. */
+const PLATFORM_FILES: Array<[string, RegExp]> = [
+  ["ios", /(^|\/)(ios\/[^/]+\.xcodeproj\/|[^/]+\.xcodeproj\/project\.pbxproj$|ios\/Podfile$)/i],
+  ["android", /(^|\/)(android\/app\/|app\/src\/main\/AndroidManifest\.xml$)/i],
+  ["desktop", /(^|\/)(src-tauri\/tauri\.conf\.json|electron-builder\.(json|ya?ml|js)|forge\.config\.[cm]?[jt]s)$/i],
+  ["extension", /(^|\/)(manifest\.v[23]\.json|wxt\.config\.[jt]s|plasmo\.config\.[jt]s)$/i],
+  ["web", /^(index\.html|public\/index\.html|(vite|next|nuxt|quasar|svelte|astro)\.config\.[cm]?[jt]s)$/i],
+];
+
+export function platformsFromPaths(paths: string[]): string[] {
+  const own = paths.filter((p) => !/(^|\/)(node_modules|vendor|third_party|examples?|samples?|demo|docs?|tests?)\//i.test(p));
+  const platforms = PLATFORM_FILES.filter(([, re]) => own.some((p) => re.test(p))).map(([name]) => name);
+  if (!platforms.length && own.includes("Cargo.toml") && own.some((p) => /^src\/(main|bin\/[^/]+)\.rs$/.test(p))) {
+    platforms.push("cli");
+  }
+  return platforms;
+}
+
 /** Source the project wrote, as opposed to docs, bundles and vendored copies. */
 function isFirstPartySource(path: string): boolean {
   return (
@@ -271,6 +301,8 @@ function toMeta(repo: string, r: GraphqlRepo): RepoMeta {
     archived: r.isArchived,
     language: r.primaryLanguage?.name.toLowerCase(),
     forkOf: r.parent?.nameWithOwner.toLowerCase(),
+    homepage: r.homepageUrl?.trim() || undefined,
+    topics: (r.repositoryTopics?.nodes ?? []).map((n) => n.topic.name.toLowerCase()),
     latestVersion: newestStable((r.refs?.nodes ?? []).map((t) => t.name)),
     movedTo:
       r.nameWithOwner.toLowerCase() === repo.toLowerCase() ? undefined : r.nameWithOwner.toLowerCase(),

@@ -1,4 +1,4 @@
-import { KINDS, ago, esc, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, showFreshness } from "./common.js";
 import { compareVersions, parseVersion } from "./range.js";
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +39,7 @@ const state = {
   q: params.get("q") ?? "",
   kind: params.get("kind") ?? "",
   language: params.get("language") ?? "",
+  platform: params.get("platform") ?? "",
   focus: params.has("focus"),
   inactive: params.has("inactive"),
   sort: params.get("sort") ?? "rank",
@@ -103,6 +104,7 @@ function wire() {
   bind("q", "q", (t) => t.value);
   bind("kind", "kind", (t) => t.value);
   bind("language", "language", (t) => t.value);
+  bind("platform", "platform", (t) => t.value);
   bind("focus", "focus", (t) => t.checked);
   bind("inactive", "inactive", (t) => t.checked);
   $("head").addEventListener("click", (ev) => {
@@ -123,11 +125,14 @@ function render() {
   const languages = [...new Set(pool.map((r) => r.node.language).filter(Boolean))].sort();
   if (!kinds.includes(state.kind)) state.kind = "";
   if (!languages.includes(state.language)) state.language = "";
+  const platforms = Object.keys(PLATFORMS).filter((p) => pool.some((r) => r.node.platforms?.includes(p)));
+  if (!platforms.includes(state.platform)) state.platform = "";
 
   const shown = pool.filter(
     (r) =>
       (!state.kind || r.node.type === state.kind) &&
       (!state.language || r.node.language === state.language) &&
+      (!state.platform || r.node.platforms?.includes(state.platform)) &&
       (!state.focus || (r.node.scores?.focus ?? 1) === 1) &&
       (!q || r.text.includes(q)),
   );
@@ -155,6 +160,7 @@ function render() {
       q: state.q.trim(),
       kind: state.kind,
       language: state.language,
+      platform: state.platform,
       focus: state.focus ? "1" : "",
       inactive: state.inactive ? "1" : "",
       sort: state.sort === "rank" ? "" : state.sort,
@@ -171,6 +177,8 @@ function render() {
     list.map((v) => `<option value="${esc(v)}"${v === current ? " selected" : ""}>${esc(label(v))}</option>`).join("");
   $("kind").innerHTML = options(kinds, state.kind, "everything", (k) => KINDS[k]);
   $("language").innerHTML = options(languages, state.language, "any", (l) => l);
+  $("platform").innerHTML = options(platforms, state.platform, "any", (p) => PLATFORMS[p]);
+  $("platform").closest("label").hidden = !platforms.length;
 
   $("summary").textContent = `${shown.length} of ${pool.length}${state.inactive ? "" : " active"} projects and mints${state.sort === "rank" ? ", most popular and active first" : ""}.`;
   $("head").innerHTML = COLUMNS.filter((c) => !c.hidden)
@@ -187,13 +195,14 @@ function render() {
 function row(r) {
   const n = r.node;
   const m = n.metrics ?? {};
-  const facts = [n.language, r.inactive ? (n.status === "archived" ? "archived" : "inactive") : ""].filter(Boolean).join(", ");
+  const runsOn = (n.platforms ?? []).map((p) => PLATFORMS[p] ?? p).join(", ");
+  const facts = [n.language, runsOn, r.inactive ? (n.status === "archived" ? "archived" : "inactive") : ""].filter(Boolean).join(", ");
   const on = r.parent
     ? `<a href="./?node=${encodeURIComponent(r.parent.id)}">${esc(r.parent.name)}</a>${r.range ? `<small><code>${esc(r.range)}</code></small>` : ""}`
     : `<span class="alone">${ALONE[n.linkage] ?? (n.type === "mint_instance" ? "unknown software" : "the spec")}</span>`;
   const version = n.type === "mint_instance" ? esc(n.software_version ?? "") : r.lag ? `<span class="lag ${r.lag}">${LAG[r.lag]}</span>` : "";
   return `<tr${r.inactive ? ' class="inactive"' : ""}>
-    <td><a href="./?node=${encodeURIComponent(n.id)}">${esc(n.name)}</a>${n.description ? `<small>${esc(n.description)}</small>` : ""}</td>
+    <td><a href="./?node=${encodeURIComponent(n.id)}">${esc(n.name)}</a>${n.homepage ? ` <a class="out" href="${esc(n.homepage)}" target="_blank" rel="noopener" title="Open ${esc(n.name)}">try it</a>` : ""}${n.description ? `<small>${esc(n.description)}</small>` : ""}</td>
     <td>${KINDS[n.type]}${facts ? `<small>${esc(facts)}</small>` : ""}</td>
     <td>${on}</td>
     <td>${version}</td>

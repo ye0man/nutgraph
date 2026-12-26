@@ -9,6 +9,7 @@ class ElementStub {
     this.listeners.set(type, handler);
   }
   remove() {}
+  closest(selector: string) { return selector === "label" ? this : null; }
   querySelector() { return null; }
 }
 

@@ -3,7 +3,7 @@ import type { DataQualityLog } from "../data-quality.js";
 import type { CodeHost, HostRead, RawDependency, RepoContents, RepoMeta } from "../hosts/types.js";
 import type { PackageEntry, PackageIndex } from "./packages.js";
 import { latestVersion, type RegistryId } from "../ingest/registries.js";
-import { normalizeNodeId, pMap } from "../util.js";
+import { normalizeNodeId, pMap, projectHomepage } from "../util.js";
 import { canonicalByRepo, typeRank } from "./identity.js";
 import { computeLag } from "./versions.js";
 
@@ -67,8 +67,9 @@ export async function resolveDependencies(
   await pMap(repos, 6, async (repo) => {
     const meta = await host.fetchRepoMeta(repo);
     metas.set(repo, meta);
-    if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
+    applyPresence(node, meta.status === "ok" ? meta.value : {}, contents.get(repo), host.platformHints?.(repo) ?? []);
+    if (meta.status !== "ok") return;
     applyMetrics(node, meta.value);
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
@@ -537,6 +538,41 @@ async function followMovedRepos(
 function sharesRepo(a: Node, b: Node): boolean {
   const repos = new Set(a.repos.map((r) => r.toLowerCase()));
   return b.repos.some((r) => repos.has(r.toLowerCase()));
+}
+
+const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_software"]);
+
+/**
+ * Where to try a project and what it runs on. The awesome-cashu line comes
+ * first (a human wrote it), then what the repo's owner set, then what its files
+ * show. Anything not stated by a human is recorded as inferred.
+ */
+export function applyPresence(
+  node: Node,
+  meta: RepoMeta,
+  read: HostRead<RepoContents> | undefined,
+  hints: string[],
+): void {
+  if (meta.topics?.length) node.topics = meta.topics;
+  node.homepage ??= projectHomepage(node.url);
+  const site = projectHomepage(meta.homepage);
+  if (!node.homepage && site) {
+    node.homepage = site;
+    node.sources.push({ kind: "repo-homepage", url: site, note: "website set on the repo" });
+  }
+  if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
+  if (node.sources.some((s) => s.ref === "ontology/projects.yaml" && s.note === "platforms")) return;
+  const stated = node.platforms ?? [];
+  const inferred = hints.filter((p) => p !== "cli");
+  // A package with a binary and no app shell is a command-line tool.
+  if (!inferred.length && (hints.includes("cli") || (read?.status === "ok" && read.value.publishes.some((p) => p.cli)))) {
+    if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
+  }
+  const added = inferred.filter((p) => !stated.includes(p));
+  if (added.length) {
+    node.platforms = [...stated, ...added];
+    node.sources.push({ kind: "inferred", note: `platforms: ${added.join(", ")} (from the repo's build files)` });
+  }
 }
 
 function applyMetrics(node: Node, meta: RepoMeta): void {

@@ -1,5 +1,5 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-import { KINDS, ago, esc, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, showFreshness } from "./common.js";
 import { rosette, seal } from "./guilloche.js";
 
 /** Kinds drawn on the rim, in key order. The key doubles as a filter. */
@@ -711,8 +711,14 @@ function describe(n) {
     `<h1>${esc(n.name)}</h1>`,
     `<p class="kind">${KINDS[n.type]}${n.language ? `, ${esc(n.language)}` : ""}${["archived", "unmaintained"].includes(n.status) ? `, ${n.status}` : ""}</p>`,
   ];
+  if (n.homepage && n.homepage !== n.url) {
+    out.push(`<p class="try"><a href="${esc(n.homepage)}" target="_blank" rel="noopener">Try it: ${esc(n.homepage.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></p>`);
+  }
   if (n.url) {
     out.push(`<p><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url.replace(/^https?:\/\//, ""))}</a></p>`);
+  }
+  if (n.platforms?.length) {
+    out.push(`<p class="tags">${n.platforms.map((p) => `<span>${PLATFORMS[p] ?? esc(p)}</span>`).join("")}</p>`);
   }
   if (n.description && n.type !== "nut") out.push(`<p>${esc(n.description)}</p>`);
 
