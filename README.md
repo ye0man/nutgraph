@@ -199,7 +199,7 @@ Every project carries a `linkage` saying what its place is based on:
 | `no_manifest` | public repo with nothing to read dependencies from |
 | `no_repo` | listed by website only |
 | `repo_unavailable` | the repo is deleted, private or empty |
-| `not_checked` | unsupported code host, or the read failed |
+| `not_checked` | a code host with no adapter or one switched off in `ontology/hosts.yaml`, or the read failed |
 
 The last five have no place in the hierarchy, so the map lists them separately.
 
@@ -287,7 +287,7 @@ ontology/     curated: changes.yaml (protocol changes and the releases that have
 discovery/    curated: sources.yaml (mint discovery), mints-seed.yaml
 overrides/    curated: edges.yaml (dependencies no manifest can show)
 schema/       JSON schema for repo-side nut-support.yaml
-src/hosts/    CodeHost adapter: github (forgejo -> M6)
+src/hosts/    CodeHost adapters: github, forgejo (git.cashu.dev)
 src/ingest/   readme, nuts, nut-support, manifests, registries, mints/ (nostr, directories, probe)
 src/resolve/  identity, packages, dependencies (edges, forks, linkage), versions
 src/score/    profiles, rank (popularity/freshness/rings)
@@ -357,4 +357,4 @@ explains the *classes* so they can be fixed deliberately.
 - **M5.5** hierarchy model: identity/redirect resolution, `facet_of` roles, curated
   tiers (core → SDK → app), per-repo `nut-support.yaml`, role-scoped `implements`
   edges. *(done)*
-- **M6** Forgejo `CodeHost` adapter (git.cashu.dev).
+- **M6** Forgejo `CodeHost` adapter (git.cashu.dev), read through its API. *(done)*

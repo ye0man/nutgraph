@@ -67,8 +67,8 @@ query($owner: String!, $name: String!) {
 }`;
 
 /** Large monorepos (cdk) have ~50 manifests; beyond this we are reading noise. */
-const MAX_MANIFESTS = 60;
-const MAX_SOURCE_FILES = 40;
+export const MAX_MANIFESTS = 60;
+export const MAX_SOURCE_FILES = 40;
 /** Contributor counts move slowly and cost one REST call each. */
 const CONTRIBUTORS_MAX_AGE_MS = 7 * 24 * 3_600_000;
 
@@ -292,7 +292,7 @@ export function platformsFromPaths(paths: string[]): string[] {
 }
 
 /** Source the project wrote, as opposed to docs, bundles and vendored copies. */
-function isFirstPartySource(path: string): boolean {
+export function isFirstPartySource(path: string): boolean {
   return (
     /\.(ts|tsx|js|jsx|mjs|py|rs|go|java|kt|kts|swift|dart|cs|c|cc|cpp|h|hpp|ex|exs|zig|php|rb)$/i.test(path) &&
     !/(^|\/)(node_modules|dist|build|vendor|third_party|bundles?|tests?|examples?)\/|\.min\.|[._-]bundle\./i.test(path)
@@ -320,7 +320,7 @@ function toMeta(repo: string, r: GraphqlRepo): RepoMeta {
   };
 }
 
-function newestStable(tags: string[]): string | undefined {
+export function newestStable(tags: string[]): string | undefined {
   const stable = tags
     .map((tag) => ({ tag, v: parseVersion(tag) }))
     .filter((t) => t.v && t.v.parts === 3 && !t.v.pre.length);

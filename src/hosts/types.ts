@@ -75,6 +75,8 @@ export interface RepoContents {
 
 export interface CodeHost {
   id: string;
+  /** A human-readable link to a file on the default branch. */
+  fileUrl?(repo: string, path: string): string;
   /** owner/repo */
   fetchRepoMeta(repo: string): Promise<HostRead<RepoMeta>>;
   fetchContents(repo: string): Promise<HostRead<RepoContents>>;
@@ -90,4 +92,10 @@ export interface CodeHost {
   hasFile?(repo: string, path: string): boolean | undefined;
   /** first source file whose path and text both match, after fetchContents has run */
   findSource(repo: string, path: RegExp, text: RegExp): Promise<string | undefined>;
+}
+
+export function fileUrl(host: Partial<CodeHost>, repo: string, path: string): string | undefined {
+  if (host.fileUrl) return host.fileUrl(repo, path);
+  if (host.id && host.id !== "github") return undefined;
+  return "https://github.com/" + repo + "/blob/HEAD/" + path.split("/").map(encodeURIComponent).join("/");
 }
