@@ -53,3 +53,11 @@ test("computeLag separates breaking lag from lag a reinstall fixes", () => {
 test("rangeFloor describes the newest line a range targets", () => {
   assert.equal(rangeFloor("^3.0.0 || ^4.2.0", "npm")?.major, 4);
 });
+
+test("older pins never claim the newest patch, even when a reinstall would upgrade", () => {
+  assert.deepEqual(computeLag("=0.18.2", "0.18.8", "crates"), { lag: "behind_patch", acceptsLatest: false });
+  assert.deepEqual(computeLag("^1.2.0", "1.2.8", "npm", "1.2.3"), { lag: "behind_patch", acceptsLatest: true });
+  assert.equal(computeLag("^1.0.0", "1.2.8", "npm", "1.2.8").lag, "up_to_date");
+  assert.equal(computeLag("^1.2.0", "1.2.8", "npm").lag, "up_to_date");
+  assert.equal(computeLag(">1.2.8", "1.2.8", "npm").lag, "ahead");
+});

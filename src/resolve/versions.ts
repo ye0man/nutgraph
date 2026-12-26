@@ -8,7 +8,7 @@ export interface LagResult {
 }
 
 /**
- * How far a declared range trails the latest published stable version.
+ * How far a known pin (otherwise the declared range) trails the latest published stable version.
  *
  * `behind_major` means a breaking release exists that the range does not admit,
  * so someone has to act. An open-ended range (">=0.17") that already admits the
@@ -20,18 +20,21 @@ export function computeLag(
   declared: string | undefined,
   latest: string | undefined,
   registry?: string,
+  resolved?: string,
 ): LagResult {
-  const floor = rangeFloor(declared, registry);
+  const pin = parseVersion(resolved);
+  const floor = pin ?? rangeFloor(declared, registry);
   const target = parseVersion(latest);
   const accepts = acceptsVersion(declared, latest, registry) ?? undefined;
   if (!floor || !target) return { lag: "unknown", acceptsLatest: accepts };
 
   const cmp = compareVersions(floor, target);
   let lag: SemverLag = "up_to_date";
-  if (cmp > 0) lag = "ahead";
+  if (cmp > 0 || (cmp === 0 && accepts === false)) lag = "ahead";
   else if (cmp < 0) {
-    if (isBreaking(floor, target)) lag = accepts ? "behind_minor" : "behind_major";
+    if (isBreaking(floor, target)) lag = !pin && accepts ? "behind_minor" : "behind_major";
     else if (floor.minor < target.minor) lag = "behind_minor";
+    else if (pin || accepts === false) lag = "behind_patch";
   }
   return { lag, acceptsLatest: accepts };
 }
