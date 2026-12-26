@@ -1,6 +1,8 @@
 import { esc, showFreshness } from "./common.js";
 
 const $ = (id) => document.getElementById(id);
+/** Catalogue text marks code with backticks. */
+const prose = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 const pct = (share) => `${Math.round(share * 100)}%`;
 const mintLink = (m) => `<a href="./?node=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
 
@@ -53,7 +55,7 @@ function row(c, report) {
   const [one, many] = NOUN[waits] ?? NOUN.mints;
   const impl = (id) => [...report.implementations, ...(report.libraries ?? [])].find((i) => i.id === id)?.name ?? id;
   const since = Object.entries(c.since ?? {}).map(([id, s]) => {
-    const text = `${esc(impl(id))} ${esc(s.version)}`;
+    const text = `${esc(impl(id))} ${s.not_affected ? "not affected" : s.unreleased ? "not released yet" : esc(s.version ?? "")}`;
     return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${text}</a>` : text;
   });
   if (waits === "data") {
@@ -65,9 +67,9 @@ function row(c, report) {
       <span class="verdict">Can't be counted</span>
     </summary>
     <div class="body">
-      ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
-      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${esc(c.lets_you_drop)}</p>` : ""}
-      ${c.not_measurable ? `<p><b>Why there is no number:</b> ${esc(c.not_measurable)}</p>` : ""}
+      ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
+      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
+      ${c.not_measurable ? `<p><b>Why there is no number:</b> ${prose(c.not_measurable)}</p>` : ""}
       ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
     </div>
   </details>`;
@@ -82,8 +84,8 @@ function row(c, report) {
       <span class="verdict">${verdict(c, report.guideline)}</span>
     </summary>
     <div class="body">
-      ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
-      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${esc(c.lets_you_drop)}</p>` : ""}
+      ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
+      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
       ${c.confirmed ? "" : `<p class="aside">The versions were read from the pull requests and release tags linked above. No maintainer has confirmed them yet.</p>`}
       ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
       ${trend(c, report.guideline)}

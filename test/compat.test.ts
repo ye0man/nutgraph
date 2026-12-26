@@ -169,3 +169,24 @@ test("a change that waits on data in the wild is listed without a score", () => 
   assert.deepEqual(c.history, []);
   assert.equal(c.safe, false);
 });
+
+test("an unreleased change is lacked by every mint of that implementation; an unaffected one has it", () => {
+  const flags: Catalogue = { ...catalogue, changes: [{ id: "f", title: "F", since: { nutshell: { not_affected: true }, "cdk-mintd": { unreleased: true } } }] };
+  const c = buildCompat(graph(mint("a", "Nutshell", "0.1.0"), mint("b", "cdk-mintd", "9.9.9"), mint("c", "Nutshell")), flags, [], "2026-01-02T00:00:00Z", "1").changes[0]!;
+  assert.deepEqual(c.counts, { has: 2, lacks: 1, unknown: 0, total: 3 });
+  assert.equal(c.lacks[0]!.id, "b");
+});
+
+test("a project on two libraries is listed under the one that holds it back", () => {
+  const two: Catalogue = {
+    ...walletSide,
+    libraries: [...libraries, { id: "coco", name: "coco", node: "o/coco", registry: "npm" }],
+    changes: [{ id: "w", title: "W", waits_on: "wallets", since: { "cashu-ts": { version: "3.2.0" }, coco: { version: "2.0.0" } } }],
+  };
+  const g: MintSource = {
+    nodes: [project("both")],
+    edges: [uses("both", "^4.0.0", "4.13.1"), { ...uses("both", "^1.0.0", "1.1.2"), to: "o/coco" }],
+  };
+  const c = buildCompat(g, two, [], "2026-01-02T00:00:00Z", "1").changes[0]!;
+  assert.deepEqual([c.lacks[0]?.software, c.lacks[0]?.version], ["coco", "1.1.2"]);
+});

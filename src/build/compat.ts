@@ -39,6 +39,25 @@ export interface Implementation {
   reports: string[];
 }
 
+/** When one implementation got a change. */
+export interface Since {
+  /** the first release that has it */
+  version?: string;
+  /** merged, but in no release yet: everything running this implementation lacks it */
+  unreleased?: boolean;
+  /** this implementation never had the old behaviour, so there is nothing to wait for */
+  not_affected?: boolean;
+  evidence?: string;
+  note?: string;
+}
+
+/** A verdict that follows from the catalogue alone, whatever version is running. */
+function settled(since: Since | undefined): { verdict: Verdict } | undefined {
+  if (since?.not_affected) return { verdict: "has" };
+  if (since?.unreleased) return { verdict: "lacks" };
+  return undefined;
+}
+
 export interface CatalogueChange {
   id: string;
   title: string;
@@ -47,7 +66,7 @@ export interface CatalogueChange {
   summary?: string;
   lets_you_drop?: string;
   spec?: string;
-  since?: Record<string, { version: string; evidence?: string }>;
+  since?: Record<string, Since>;
   confirmed?: boolean;
   /** who has to catch up before the old path can go; mints when absent */
   waits_on?: WaitsOn;
@@ -80,7 +99,7 @@ export interface MintSource {
     type: string;
     declared_range?: string;
     resolved_version?: string;
-    packages?: Array<{ name?: string; scope?: string }>;
+    packages?: Array<{ name?: string; scope?: string; registry?: string }>;
     sources?: Array<{ ref?: string; kind?: string }>;
   }>;
 }
@@ -182,6 +201,8 @@ export function judge(
   if (!mint.software) return { verdict: "unknown", reason: "does not say what it runs" };
   const impl = implementations.find((i) => i.reports.includes(mint.software!.toLowerCase()));
   if (!impl) return { verdict: "unknown", reason: `${mint.software} is not a tracked implementation` };
+  const fixed = settled(change.since?.[impl.id]);
+  if (fixed) return fixed;
   const since = change.since?.[impl.id]?.version;
   if (!since) return { verdict: "unknown", reason: `no release of ${impl.name} is recorded for this change` };
   const running = parseVersion(mint.version);
@@ -195,6 +216,8 @@ export interface LibraryUse {
   library: Library;
   resolved?: string;
   range?: string;
+  /** whose version syntax the range uses, when the edge says */
+  registry?: string;
 }
 export interface ReportedWallet {
   id: string;
@@ -216,7 +239,8 @@ export function reportedWallets(graph: MintSource, libraries: Library[]): Report
     const scope = e.packages?.[0]?.scope;
     if (scope && scope !== "runtime") continue;
     const list = uses.get(e.from) ?? uses.set(e.from, []).get(e.from)!;
-    list.push({ library, ...(e.resolved_version ? { resolved: e.resolved_version } : {}), ...(e.declared_range ? { range: e.declared_range } : {}) });
+    const registry = e.packages?.[0]?.registry ?? library.registry;
+    list.push({ library, ...(registry ? { registry } : {}), ...(e.resolved_version ? { resolved: e.resolved_version } : {}), ...(e.declared_range ? { range: e.declared_range } : {}) });
   }
   return graph.nodes
     .filter((n) => WALLET_SIDE.has(n.type) && (n.status ?? "active") === "active" && uses.has(n.id))
@@ -225,24 +249,30 @@ export function reportedWallets(graph: MintSource, libraries: Library[]): Report
 
 /** Does the release of this library that a project ships include the change? */
 function judgeUse(use: LibraryUse, change: CatalogueChange): { verdict: Verdict; reason?: string } {
+  const fixed = settled(change.since?.[use.library.id]);
+  if (fixed) return fixed;
   const since = change.since?.[use.library.id]?.version;
   const first = parseVersion(since);
   if (!since || !first) return { verdict: "unknown", reason: `no release of ${use.library.name} is recorded for this change` };
   const pin = parseVersion(use.resolved);
   if (pin) return { verdict: compareVersions(pin, first) >= 0 ? "has" : "lacks" };
   if (!use.range) return { verdict: "unknown", reason: "declares no version" };
-  const floor = rangeFloor(use.range, use.library.registry);
+  const floor = rangeFloor(use.range, use.registry);
   if (!floor) return { verdict: "unknown", reason: `its version (${use.range}) is not a release` };
   if (compareVersions(floor, first) >= 0) return { verdict: "has" };
   // Below the release and unable to reach it: every install lacks it.
-  if (acceptsVersion(use.range, since, use.library.registry) === false) return { verdict: "lacks" };
+  if (acceptsVersion(use.range, since, use.registry) === false) return { verdict: "lacks" };
   return { verdict: "unknown", reason: `${use.range} allows releases with and without it, and no lockfile says which` };
 }
 
 /** A project that ships with several tracked libraries has the change only if all of them do. */
-export function judgeWallet(wallet: ReportedWallet, change: CatalogueChange): { verdict: Verdict; reason?: string } {
-  const verdicts = wallet.uses.map((u) => judgeUse(u, change));
-  return verdicts.find((v) => v.verdict === "lacks") ?? verdicts.find((v) => v.verdict === "unknown") ?? { verdict: "has" };
+export function judgeWallet(
+  wallet: ReportedWallet,
+  change: CatalogueChange,
+): { verdict: Verdict; reason?: string; use: LibraryUse } {
+  const verdicts = wallet.uses.map((use) => ({ ...judgeUse(use, change), use }));
+  // The library that decides the verdict is the one worth naming.
+  return verdicts.find((v) => v.verdict === "lacks") ?? verdicts.find((v) => v.verdict === "unknown") ?? verdicts[0]!;
 }
 
 /** The people a change waits on, each in the shape the report lists them. */
@@ -263,8 +293,8 @@ function tally(population: Population, change: CatalogueChange, catalogue: Catal
   };
   if (change.waits_on === "wallets") {
     for (const w of population.wallets) {
-      const lead = w.uses[0]!;
-      count({ id: w.id, name: w.name, software: lead.library.name, version: lead.resolved ?? lead.range }, judgeWallet(w, change));
+      const { use, ...verdict } = judgeWallet(w, change);
+      count({ id: w.id, name: w.name, software: use.library.name, version: use.resolved ?? use.range }, verdict);
     }
   } else if (change.waits_on !== "data") {
     for (const m of population.mints) count(m, judge(m, change, catalogue.implementations));
