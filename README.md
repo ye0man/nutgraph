@@ -266,7 +266,7 @@ roles:
 ```sh
 npm install
 npm run build                 # full pipeline; writes site/, DATA_QUALITY.md and a snapshot
-npm run graph                 # pipeline summary only, writes nothing
+npm run graph                 # summary only, may update fetch caches
 npm run impact -- cashubtc/cashu-ts   # who depends on a lib, most-at-risk first
 npm run changes               # rebuild the changelog, coverage and feed from snapshots/
 npm run typecheck
