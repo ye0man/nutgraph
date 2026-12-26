@@ -80,7 +80,19 @@ real, rebuild with `npm run build -- --force`.
 
 ### What changed
 
-Every build writes a dated graph to `snapshots/`. [`src/build/changelog.ts`](./src/build/changelog.ts)
+Every build writes a dated snapshot to `snapshots/`. A snapshot is not the whole
+graph: it keeps only what later comparisons read (each node's id, type, name,
+status, linkage and, for mints, probe success, software and version; each dependency's range
+and newest release; what each mint runs), as one row per line. That is about 65
+KB a night, around 24 MB a year. The full graph for any past date is in the git
+history of `site/graph.json`:
+
+```sh
+git log --format='%h %ad' --date=short -- site/graph.json   # find the commit for a date
+git show <commit>:site/graph.json > graph-then.json
+```
+
+[`src/build/changelog.ts`](./src/build/changelog.ts)
 compares each one with the build before it and writes `data/changes.json` and
 `feed.xml`: new and delisted projects, library releases, projects that moved to
 a different version, dependencies gained or dropped, status changes, new NUTs,
@@ -253,7 +265,7 @@ npm install
 npm run build                 # full pipeline; writes site/, DATA_QUALITY.md and a snapshot
 npm run graph                 # pipeline summary only, writes nothing
 npm run impact -- cashubtc/cashu-ts   # who depends on a lib, most-at-risk first
-npm run changes               # rebuild the changelog and feed from snapshots/
+npm run changes               # rebuild the changelog, coverage and feed from snapshots/
 npm run typecheck
 npm test
 ```
@@ -297,7 +309,7 @@ site/         published as is: map, release impact, changes, dataset (data/ and 
 test/         unit tests (npm test)
 .github/      nightly build + GitHub Pages deploy
 dist/         builds the publish check rejected (gitignored)
-snapshots/    dated graphs (the changelog is built from these)
+snapshots/    one slim, dated snapshot per build (the changelog and coverage history are built from these)
 ```
 
 ## Data-quality issue classes
