@@ -56,7 +56,8 @@ function row(c, report) {
   const impl = (id) => [...report.implementations, ...(report.libraries ?? [])].find((i) => i.id === id)?.name ?? id;
   const since = Object.entries(c.since ?? {}).map(([id, s]) => {
     const text = `${esc(impl(id))} ${s.not_affected ? "not affected" : s.unreleased ? "not released yet" : esc(s.version ?? "")}`;
-    return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${text}</a>` : text;
+    const label = s.prerelease ? `${text} (prerelease line from ${esc(s.prerelease)})` : text;
+    return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${label}</a>` : label;
   });
   if (waits === "data") {
     return `<details id="${esc(c.id)}" class="unscored">

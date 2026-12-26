@@ -1,3 +1,4 @@
+import { branchTween, mix, sweep, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -308,22 +309,18 @@ const branch = (n) => curve(lineOf(n));
 
 // ---- moving between views --------------------------------------------------------
 
-/** The short way round from one angle to another. */
-const sweep = (a, b) => a + ((((b - a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-const mix = (a, b, t) => a + (b - a) * t;
-
 /** Where everything on screen is and how large, read before a view changes. */
 function pose() {
+  lines.selectAll(".branch").interrupt();
+  things.selectAll(".node").interrupt();
   const was = new Map();
   for (const n of state.root ? [state.root, ...shown] : []) {
     if (n._radius === undefined) continue;
     const inner = !n._leaf || n === state.root;
     was.set(n.id, {
-      angle: n._now?.angle ?? n._angle,
-      radius: n._now?.radius ?? n._radius,
+      ...takeFrame(n, lineOf),
       size: inner ? 0 : labelSize(n),
       rosette: inner ? rosetteRadius(n) : 0,
-      line: n._parent ? { ...lineOf(n), parent: n._parent } : null,
     });
   }
   return was;
@@ -570,15 +567,8 @@ function draw(was, time) {
       // A line to a different parent is a different line: morphing one into the other drags it across the map.
       if (old && old.parent !== n._parent) return arrive(line.attr("d", branch));
       if (!old) return lineEnter.includes(this) ? arrive(line) : line.interrupt().attr("opacity", 1).attr("d", branch);
-      const now = lineOf(n);
-      const from = sweep(old.from, now.from);
-      const angle = sweep(old.angle, now.angle);
-      line
-        .transition(move)
-        .attr("opacity", 1)
-        .attrTween("d", () => (t) =>
-          curve({ from: mix(old.from, from, t), start: mix(old.start, now.start, t), angle: mix(old.angle, angle, t), end: mix(old.end, now.end, t) }),
-        );
+      const path = branchTween(n, old, lineOf(n));
+      line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
     });
 
   const nodeEnter = [];
