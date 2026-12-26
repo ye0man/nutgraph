@@ -2,8 +2,8 @@ import type { Edge, Node, SourceRef } from "../../schema.js";
 import type { DataQualityLog } from "../../data-quality.js";
 import { exists, fetchJson, nowIso, path, pMap, readJson, readYaml, writeJson } from "../../util.js";
 import { discoverNostr, type MintAnnouncement } from "./nostr.js";
-import { discoverDirectories, discoverDirectoryJson, type DirectorySource } from "./directories.js";
-import { normalizeMintUrl, probeMint, type MintInfo } from "./probe.js";
+import { directoryUnits, discoverDirectories, discoverDirectoryJson, type DirectorySource } from "./directories.js";
+import { normalizeMintUrl, normalizeNetwork, parseMintVersion, probeMint, type MintInfo } from "./probe.js";
 
 interface SourcesFile {
   nostr?: { kinds?: number[]; relays?: string[] };
@@ -32,8 +32,24 @@ interface Candidate {
   implementation?: string;
   version?: string;
   softwareSource?: SourceRef;
+  uptime?: number;
+  units?: string[];
   sources: SourceRef[];
 }
+
+/** What a mint node carries beyond its identity. */
+interface MintFacts {
+  software?: string;
+  softwareVersion?: string;
+  units?: string[];
+  uptime?: number;
+}
+
+/** How long a known mint may stay silent before it is no longer probed. */
+export const FORGET_AFTER_DAYS = 30;
+const TEST_MARKER = /test|regtest|signet|fake/i;
+const REAL_UNITS = new Set(["sat", "msat", "usd", "eur", "gbp", "chf", "cad", "jpy", "btc"]);
+const PUBKEY = /^0[23][0-9a-f]{64}$/;
 
 /**
  * M3/M2: discover mints from NIP-87 relays, directory pages, and a small seed
@@ -59,6 +75,8 @@ export async function resolveMints(
   const addCandidate = (c: Candidate): void => {
     const key = normalizeMintUrl(c.url);
     if (!key) return;
+    const pubkey = typeof c.pubkey === "string" ? c.pubkey.trim().toLowerCase() : "";
+    c.pubkey = PUBKEY.test(pubkey) ? pubkey : undefined;
     const prev = candidates.get(key);
     if (prev) {
       prev.sources.push(...c.sources);
@@ -66,6 +84,8 @@ export async function resolveMints(
       prev.network ??= c.network;
       prev.name ??= c.name;
       prev.nuts ??= c.nuts;
+      prev.uptime ??= c.uptime;
+      prev.units ??= c.units;
       if (!prev.implementation && c.implementation) {
         prev.implementation = c.implementation;
         prev.version = c.version;
@@ -96,6 +116,8 @@ export async function resolveMints(
         pubkey: m.pubkey,
         implementation: m.implementation,
         version: m.version,
+        uptime: m.uptime,
+        units: m.units,
         softwareSource: source,
         sources: [source],
       });
@@ -107,9 +129,10 @@ export async function resolveMints(
   // URL we can probe it directly -- so coverage never shrinks on a bad network
   // night. This is the persistence that keeps the nightly build honest.
   const knownPath = path("data", "known-mints.json");
-  const known: string[] = (await exists(knownPath))
-    ? ((await readJson<{ urls?: string[] }>(knownPath)).urls ?? [])
-    : [];
+  const knownFile = (await exists(knownPath))
+    ? await readJson<{ urls?: string[]; last_answered?: Record<string, string> }>(knownPath)
+    : {};
+  const known: string[] = knownFile.urls ?? [];
   for (const u of known) addCandidate({ url: u, sources: [{ kind: "known-mints" }] });
 
   if (enabled.includes("directories")) {
@@ -135,10 +158,11 @@ export async function resolveMints(
   // Every URL that answered, including alternates of a mint we keep under another
   // URL, so the directory fallback below cannot add it a second time.
   const probedUrls = new Set<string>();
-  let probed = 0;
+  const attempted = new Set<string>();
 
   await pMap(list, 8, async (c) => {
-    probed++;
+    if (!torSocks && new URL(c.url).hostname.endsWith(".onion")) return;
+    attempted.add(c.url);
     const info = await probeMint(c.url, {
       socksProxy: torSocks,
       networkHint: c.network,
@@ -168,7 +192,19 @@ export async function resolveMints(
     metrics: Node["metrics"],
     evidence: SourceRef,
     softwareSource: SourceRef = evidence,
+    facts: MintFacts = {},
   ): void => {
+    // A mint rarely says which network it is on. One that answers, deals in a
+    // real unit and carries no test marker is on mainnet; say that it is a guess.
+    const stated = normalizeNetwork(network);
+    const guessMainnet =
+      !stated &&
+      evidence.kind === "mint-probe" &&
+      (facts.units ?? []).some((u) => REAL_UNITS.has(u)) &&
+      !TEST_MARKER.test(`${url} ${name}`);
+    if (guessMainnet) {
+      sources = [...sources, { kind: "inferred", note: "network: mainnet (answers, real unit, no test marker)" }];
+    }
     nodes.push({
       id,
       type: "mint_instance",
@@ -180,10 +216,13 @@ export async function resolveMints(
       aliases: [id.replace(/^mint:/, "")],
       tags: [],
       nuts: [],
-      network: normalizeNetwork(network),
+      network: stated ?? (guessMainnet ? "mainnet" : undefined),
+      ...(facts.software ? { software: facts.software } : {}),
+      ...(facts.softwareVersion ? { software_version: facts.softwareVersion } : {}),
+      ...(facts.units?.length ? { units: facts.units } : {}),
       primary_parent: software ?? "spec",
       sources,
-      metrics,
+      metrics: { ...metrics, ...(facts.uptime !== undefined ? { uptime: facts.uptime } : {}) },
       scores: {},
     });
     if (software) {
@@ -223,7 +262,7 @@ export async function resolveMints(
       `mint:${info.pubkey}`,
       info.name ?? candidate.name ?? new URL(info.url).host,
       info.url,
-      candidate.network ?? info.network,
+      info.network,
       software,
       version || (hint ? candidate.version : undefined),
       info.nuts,
@@ -231,20 +270,35 @@ export async function resolveMints(
       recommenders !== undefined ? { recommenders } : {},
       { kind: "mint-probe", ref: `${info.url}/v1/info` },
       hint ? candidate.softwareSource : undefined,
+      {
+        // What the mint says about itself; a directory's word only where it said nothing.
+        ...(version
+          ? { software: parseMintVersion(version).software, softwareVersion: parseMintVersion(version).version }
+          : hint
+            ? { software: candidate.implementation, softwareVersion: candidate.version }
+            : {}),
+        units: info.units.length ? info.units : candidate.units,
+        uptime: candidate.uptime,
+      },
     );
   }
 
   // Mints the directory lists as online but this network (e.g. CI) could not
   // reach. Trust the directory rather than dropping them.
+  const emitted = new Set(nodes.map((node) => node.id));
   for (const c of list) {
     if (probedUrls.has(c.url)) continue;
     if (!c.sources.some((s) => s.kind === "mint-directory")) continue;
+    // An offline alias must never overwrite a live mint or add a second set of edges.
+    const id = `mint:${c.pubkey ?? mintSlug(c.url)}`;
+    if (emitted.has(id)) continue;
+    emitted.add(id);
     const software = implementationToNode(c.implementation, softwareAliases);
     addMint(
-      `mint:${mintSlug(c.url)}`,
+      id,
       c.name ?? new URL(c.url).host,
       c.url,
-      c.network,
+      normalizeNetwork(c.network) ?? (/testnut|test\./i.test(c.url) ? "testnet" : undefined),
       software,
       c.version,
       c.nuts ?? [],
@@ -252,6 +306,7 @@ export async function resolveMints(
       {},
       { kind: "mint-directory", ref: c.url },
       c.softwareSource,
+      { software: c.implementation, softwareVersion: c.version, units: c.units, uptime: c.uptime },
     );
   }
 
@@ -262,19 +317,34 @@ export async function resolveMints(
     detail: `${nodes.length} mints: ${byPubkey.size} probed live, ${nodes.length - byPubkey.size} trusted from the directory (from ${list.length} candidates).`,
   });
 
+  // Keep probing a mint that has gone quiet for a while, then let it go: a URL
+  // that has not answered in FORGET_AFTER_DAYS is dropped from the list.
+  const now = nowIso();
+  const lastAnswered: Record<string, string> = {};
+  const forgotten: string[] = [];
   const liveUrls = nodes.map((n) => n.url).filter((u): u is string => Boolean(u));
-  const allUrls = [
-    ...new Set([...known, ...liveUrls].map(normalizeMintUrl).filter((u): u is string => Boolean(u))),
-  ].sort();
-  await writeJson(knownPath, { updated: nowIso(), count: allUrls.length, urls: allUrls });
+  const candidatesToKeep = new Set(
+    [...known, ...liveUrls].map(normalizeMintUrl).filter((u): u is string => Boolean(u)),
+  );
+  for (const u of [...candidatesToKeep].sort()) {
+    // A URL first met before answers were dated gets the benefit of the doubt from today.
+    const last = probedUrls.has(u) ? now : (knownFile.last_answered?.[u] ?? now);
+    if (attempted.has(u) && (Date.parse(now) - Date.parse(last)) / 86_400_000 > FORGET_AFTER_DAYS) forgotten.push(u);
+    else lastAnswered[u] = last;
+  }
+  if (forgotten.length) {
+    dq.add({
+      code: "KNOWN_MINT_FORGOTTEN",
+      severity: "info",
+      subject: "known-mints",
+      detail: `Stopped probing ${forgotten.length} mint(s) silent for over ${FORGET_AFTER_DAYS} days: ${forgotten.slice(0, 5).join(", ")}.`,
+      suggestion: "A source that still lists one will bring it back.",
+    });
+  }
+  const allUrls = Object.keys(lastAnswered);
+  await writeJson(knownPath, { updated: now, count: allUrls.length, urls: allUrls, last_answered: lastAnswered });
 
-  return { nodes, edges, candidates: list.length, probed, live: nodes.length };
-}
-
-function normalizeNetwork(net: string | undefined): string | undefined {
-  if (!net) return undefined;
-  const n = net.trim().toLowerCase();
-  return ["mainnet", "testnet", "signet", "regtest"].includes(n) ? n : undefined;
+  return { nodes, edges, candidates: list.length, probed: attempted.size, live: nodes.length };
 }
 
 /** Stable id fragment for a mint we could not probe (no pubkey): its host and path. */
@@ -299,6 +369,8 @@ function announcementToCandidate(a: MintAnnouncement): Candidate {  return {
 
 interface MintDirectoryRecord {
   url: string;
+  pubkey?: string;
+  units?: string[];
   name?: string;
   implementation?: string;
   version?: string;
@@ -329,12 +401,13 @@ async function loadMintDirectory(
     if (!r.url || (r.status ?? "online") !== "online") continue;
     add({
       url: r.url,
+      pubkey: r.pubkey,
+      units: directoryUnits(r.units),
       name: r.name,
       implementation: r.implementation,
       version: r.version,
       softwareSource: { kind: "mint-directory", url },
       nuts: r.nuts,
-      network: /testnut|test\./i.test(r.url) ? "testnet" : undefined,
       sources: [{ kind: "mint-directory", ref: url }],
     });
     added++;

@@ -18,6 +18,9 @@ export interface DirectoryMint {
   /** NUT-06 version string, "Nutshell/0.21.0" */
   implementation?: string;
   version?: string;
+  /** share of the last 30 days the directory found it online, 0..1 */
+  uptime?: number;
+  units?: string[];
   source: { id: string; url: string };
 }
 
@@ -60,6 +63,23 @@ export async function discoverDirectoryJson(
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
+export function directoryUnits(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const units = new Set<string>();
+  for (const raw of value) {
+    const unit = str(raw)?.toLowerCase();
+    if (unit) units.add(unit);
+  }
+  return units.size ? [...units].sort() : undefined;
+}
+
+/** A directory's 30-day uptime, given as a fraction (`uptime`) or a percentage (`uptimePct30d`). */
+function uptimeOf(rec: Record<string, unknown>): { uptime?: number } {
+  const pct = rec.uptimePct30dExact ?? rec.uptimePct30d;
+  const value = typeof rec.uptime === "number" ? rec.uptime : typeof pct === "number" ? pct / 100 : undefined;
+  return value !== undefined && value >= 0 && value <= 1 ? { uptime: Math.round(value * 10000) / 10000 } : {};
+}
+
 /** Returns undefined when the payload holds no list of mints at all. */
 export function parseDirectoryJson(json: unknown, source: DirectoryMint["source"]): DirectoryMint[] | undefined {
   const list = Array.isArray(json)
@@ -76,12 +96,15 @@ export function parseDirectoryJson(json: unknown, source: DirectoryMint["source"
     if (!url || !/^https?:\/\//i.test(url) || rec.archived === true) continue;
     // NUT-06 reports "Implementation/1.2.3" in one field.
     const [implementation, version] = (str(rec.version) ?? "").split("/");
+    const units = directoryUnits(rec.units);
     out.push({
       url,
       name: str(rec.name),
       pubkey: str(rec.pubkey)?.toLowerCase(),
       implementation: str(rec.implementation) ?? (version ? str(implementation) : undefined),
       version: version ? str(version) : str(rec.version),
+      ...uptimeOf(rec),
+      ...(units ? { units } : {}),
       source,
     });
   }
