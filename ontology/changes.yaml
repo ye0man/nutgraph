@@ -237,6 +237,7 @@ changes:
     since:
       cashu-ts:
         version: "4.7.0"
+        prerelease: "5.0.0-rc.3"
         evidence: https://github.com/cashubtc/cashu-ts/pull/674
         note: On the 5.0 pre-release line it arrived in 5.0.0-rc.3.
       cdk:
