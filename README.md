@@ -43,6 +43,20 @@ Everything is served from `https://ye0man.github.io/nutgraph/`:
 `generated_at` is when the files were written; `freshness` is how current the
 evidence behind them is. Check the second one.
 
+## A badge for your project
+
+Every project with a dependency on something in the graph has a status page and
+a badge that says where it stands against the library it is built on:
+"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly. A “current” badge requires a matching lockfile pin. “Current line” describes the declared range when the installed version is unknown.
+
+```markdown
+[![cashu-ts status](https://ye0man.github.io/nutgraph/badge/OWNER/REPO.svg)](https://ye0man.github.io/nutgraph/project.html?id=OWNER/REPO)
+```
+
+Use your repo's owner and name in lowercase. The status page
+(`project.html?id=OWNER/REPO`) shows the same thing in full, with a copy button
+for this snippet, and a badge per dependency at `badge/OWNER/REPO/LIBRARY_OWNER/LIBRARY_REPO.svg`.
+
 ## Architecture
 
 ```

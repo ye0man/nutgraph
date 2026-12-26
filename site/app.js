@@ -760,6 +760,9 @@ function describe(n) {
   if (n.url) {
     out.push(`<p><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url.replace(/^https?:\/\//, ""))}</a></p>`);
   }
+  if (!["nut", "spec", "org", "mint_instance"].includes(n.type)) {
+    out.push(`<p><a href="./project.html?id=${encodeURIComponent(n.id)}">Status page and badge</a></p>`);
+  }
   if (n.platforms?.length) {
     out.push(`<p class="tags">${n.platforms.map((p) => `<span>${PLATFORMS[p] ?? esc(p)}</span>`).join("")}</p>`);
   }
