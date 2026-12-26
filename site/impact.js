@@ -15,7 +15,8 @@ const OUTCOMES = {
 const LAG_LABEL = {
   behind_major: "breaking release behind",
   behind_minor: "minor behind",
-  up_to_date: "current",
+  behind_patch: "patch behind",
+  up_to_date: "current line",
   ahead: "ahead",
   unknown: "unknown",
 };

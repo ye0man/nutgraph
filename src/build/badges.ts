@@ -19,16 +19,20 @@ export interface Badge {
  * How far behind, in the words the release-impact page uses: "current",
  * "minor behind", "2 majors behind", "ahead", "version unknown".
  */
-export function standing(pkg: Pick<DeclaredPackage, "lag" | "range" | "registry" | "latest">): Pick<Badge, "message" | "tone"> {
+export function standing(pkg: Pick<DeclaredPackage, "lag" | "range" | "registry" | "latest" | "resolved" | "accepts_latest" | "superseded_by">): Pick<Badge, "message" | "tone"> {
+  if (pkg.superseded_by) return { message: "package replaced", tone: "bad" };
   switch (pkg.lag) {
     case "up_to_date":
-      return { message: "current", tone: "good" };
+      if (pkg.accepts_latest === false) return { message: "excludes latest", tone: "plain" };
+      return { message: pkg.resolved ? "current" : "current line", tone: "good" };
+    case "behind_patch":
+      return { message: "patch behind", tone: "plain" };
     case "ahead":
       return { message: "ahead", tone: "good" };
     case "behind_minor":
       return { message: "minor behind", tone: "plain" };
     case "behind_major": {
-      const floor = rangeFloor(pkg.range, pkg.registry);
+      const floor = parseVersion(pkg.resolved) ?? rangeFloor(pkg.range, pkg.registry);
       const latest = parseVersion(pkg.latest);
       if (!floor || !latest) return { message: "breaking release behind", tone: "bad" };
       // While a library is 0.x, each minor is a breaking release.

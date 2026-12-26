@@ -7,7 +7,8 @@ const REPO = "https://github.com/ye0man/nutgraph";
 const LAG = {
   behind_major: ["a breaking release behind", "behind"],
   behind_minor: ["a minor release behind", ""],
-  up_to_date: ["on the current release", "current"],
+  behind_patch: ["a patch release behind", ""],
+  up_to_date: ["on the current release line", "current"],
   ahead: ["ahead of the current release", "current"],
   unknown: ["version unknown", "unknown"],
 };
@@ -107,7 +108,10 @@ function page(n, graph, byId) {
         .map((e) => {
           const lib = byId.get(e.to);
           const lead = e.packages?.[0] ?? {};
-          const [words, ink] = LAG[e.lag] ?? LAG.unknown;
+          let [words, ink] = LAG[e.lag] ?? LAG.unknown;
+          if (lead.superseded_by) [words, ink] = ["package replaced", "behind"];
+          else if (e.lag === "up_to_date" && e.accepts_latest === false) [words, ink] = ["excludes latest", ""];
+          else if (e.lag === "up_to_date" && e.resolved_version) words = "on the current release";
           const manifest = e.sources?.[0]?.url;
           const range = `<code>${esc(e.declared_range ?? "")}</code>`;
           return `<tr><td>${link(lib)}${lead.scope && lead.scope !== "runtime" ? `<small>${lead.scope === "dev" ? "dev or test only" : "runs it as a container"}</small>` : ""}</td>
