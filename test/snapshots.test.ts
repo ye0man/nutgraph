@@ -13,8 +13,8 @@ const graph = (version: string, range: string) => ({
   nodes: [
     { id: "o/lib", type: "core_lib", name: "lib", status: "active", description: "dropped", metrics: { stars: 9 } },
     { id: "o/app", type: "wallet", name: "app", status: "active", linkage: "dependency" },
-    { id: "mint:ab", type: "mint_instance", name: "M", status: "active", software: "Nutshell", software_version: version },
-    { id: "mint:old", type: "mint_instance", name: "Old", status: "active" },
+    { id: "mint:ab", type: "mint_instance", name: "M", status: "active", sources: [{ kind: "mint-probe" }], software: "Nutshell", software_version: version },
+    { id: "mint:old", type: "mint_instance", name: "Old", status: "active", sources: [{ kind: "mint-probe" }] },
   ],
   edges: [
     { from: "o/app", to: "o/lib", type: "depends_on", declared_range: range, latest_at_build: "2.0.0", packages: [{ name: "@o/lib", range }], sources: [{ kind: "manifest" }] },
@@ -101,4 +101,13 @@ test("migration checks every file before writing and is safe to repeat", async (
   assert.equal((await slimAll(dir)).converted, 1);
   assert.equal((await slimAll(dir)).converted, 0);
   assert.equal((await loadSnapshots(dir)).snapshots.length, 2);
+});
+
+test("a snapshot retains the distinction between a live mint and a directory version", () => {
+  const g = graph("0.22.1", "^1");
+  g.edges.push({ from: "mint:ab", to: "o/lib", type: "runs", sources: [{ kind: "directory", ref: "version Nutshell/0.22.1" }] });
+  const snapshot = decode("2026-01-02", JSON.parse(encode(slim(g))))!;
+  assert.deepEqual(reportedMints(snapshot), reportedMints(g));
+  assert.equal(reportedMints(snapshot)[0]?.version, undefined);
+  assert.equal(reportedMints(snapshot)[1]?.version, "0.20.0");
 });

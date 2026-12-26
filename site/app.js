@@ -16,7 +16,8 @@ const UNPLACED = {
 const LAG = {
   behind_major: "a breaking release behind",
   behind_minor: "a minor release behind",
-  up_to_date: "on the current release",
+  behind_patch: "a patch release behind",
+  up_to_date: "on the current release line",
   ahead: "ahead of the current release",
   unknown: "version unknown",
 };
@@ -816,7 +817,7 @@ function describe(n) {
 
   const by = edges.filter((e) => e.type === "depends_on" && e.to === n.id);
   if (by.length) {
-    const risk = { behind_major: 0, behind_minor: 1, unknown: 2, ahead: 3, up_to_date: 4 };
+    const risk = { behind_major: 0, behind_minor: 1, behind_patch: 1.5, unknown: 2, ahead: 3, up_to_date: 4 };
     const behind = by.filter((e) => e.lag === "behind_major").length;
     by.sort((a, b) => Number(visible.has(b.from)) - Number(visible.has(a.from)) || risk[a.lag] - risk[b.lag]);
     out.push(

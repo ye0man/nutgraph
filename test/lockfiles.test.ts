@@ -61,7 +61,7 @@ test("an edge carries what the dependent ships alongside what it declares", asyn
         : [];
       return { status: "ok", value: { dependencies, publishes: [], manifests: 1, failed: [] } };
     },
-    async fetchRepoMeta() { return { status: "ok", value: {} }; },
+    async fetchRepoMeta() { return { status: "ok", value: { latestVersion: "4.11.3" } }; },
     async findSource() { return undefined; },
     listFiles: (r) => (r === "o/app" ? Object.keys(files) : []),
     readFile: async (_r, path) => files[path],
@@ -83,6 +83,9 @@ test("an edge carries what the dependent ships alongside what it declares", asyn
     } },
     { lookup: () => undefined, all: () => [] }, new DataQualityLog(), false,
   );
+  assert.equal(npm[0]!.lag, "behind_patch");
+  assert.equal(npm[0]!.packages![0]!.lag, "behind_patch");
+  assert.equal(npm[0]!.accepts_latest, true);
   assert.equal(npm[0]!.declared_range, "^4.0.0");
   assert.equal(npm[0]!.resolved_version, "4.11.2");
   assert.equal(npm[0]!.packages![0]!.resolved, "4.11.2");

@@ -45,10 +45,11 @@ export interface MintSource {
     type: string;
     name: string;
     url?: string;
+    sources?: Array<{ kind: string }>;
     software?: string;
     software_version?: string;
   }>;
-  edges: Array<{ from: string; type: string; sources?: Array<{ ref?: string }> }>;
+  edges: Array<{ from: string; type: string; sources?: Array<{ ref?: string; kind?: string }> }>;
 }
 
 export type Verdict = "has" | "lacks" | "unknown";
@@ -109,14 +110,22 @@ interface ReportedMint {
 /** What each mint says it runs. Snapshots from before the fields existed carry it on the `runs` edge. */
 export function reportedMints(graph: MintSource): ReportedMint[] {
   const fromEdge = new Map<string, string>();
+  const directoryVersions = new Set<string>();
   for (const e of graph.edges) {
     if (e.type !== "runs") continue;
+    const source = e.sources?.[0]?.kind;
+    if (source === "directory" || source === "mint-directory") {
+      directoryVersions.add(e.from);
+      continue;
+    }
     const raw = e.sources?.[0]?.ref?.match(/^version (.+)/)?.[1];
     if (raw) fromEdge.set(e.from, raw);
   }
   return graph.nodes
-    .filter((n) => n.type === "mint_instance")
+    .filter((n) => n.type === "mint_instance" && n.sources?.some((s) => s.kind === "mint-probe"))
     .map((n) => {
+      // A mint can answer /v1/info without disclosing its version.
+      if (directoryVersions.has(n.id)) return { id: n.id, name: n.name };
       const parsed = n.software || n.software_version ? undefined : parseMintVersion(fromEdge.get(n.id));
       return {
         id: n.id,
