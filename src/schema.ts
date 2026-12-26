@@ -42,6 +42,7 @@ export type NodeStatus = z.infer<typeof NodeStatus>;
 
 export const SemverLag = z.enum([
   "up_to_date",
+  "behind_patch",
   "behind_minor",
   "behind_major",
   "ahead", // declared range is ahead of the latest *stable* release (pre-release / unreleased major)
