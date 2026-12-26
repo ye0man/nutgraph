@@ -1,6 +1,7 @@
 import { parse as parseYaml } from "yaml";
 import type { Edge, Node, SourceRef } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
+import type { CodeHost } from "../hosts/types.js";
 import { canonicalByRepo } from "../resolve/identity.js";
 import { fetchText, pMap } from "../util.js";
 
@@ -14,7 +15,12 @@ const ROLES: ReadonlySet<string> = new Set(["wallet", "mint", "library"]);
 const MANIFEST = "nut-support.yaml";
 
 /**
- * Read `nut-support.yaml` from every cashubtc-owned GitHub repo in the graph.
+ * Read `nut-support.yaml` from every GitHub repo in the graph that has one.
+ *
+ * Whether a repo has the file is read off the tree the dependency pass already
+ * fetched, so looking in every repo costs a request only where the file exists.
+ * Without that listing (a filtered run, a tree that could not be read) only
+ * cashubtc-owned repos are tried, as before.
  *
  * The file is the repo owner's explicit claim of which NUTs the code implements,
  * by role. It is the second authority alongside the spec README tables: direct
@@ -26,13 +32,15 @@ export async function resolveNutSupport(
   validNutIds: Set<string>,
   dq: DataQualityLog,
   refresh: boolean,
+  host?: Pick<CodeHost, "hasFile">,
 ): Promise<Edge[]> {
   // One repo can back several nodes (cdk and cdk-mintd): claims belong to the
   // canonical one, whatever order the nodes were discovered in.
   const github = canonicalByRepo(nodes.filter((node) => node.host === "github"));
-  const byRepo = [...github].filter(([repo]) => repo.startsWith("cashubtc/"));
+  const byRepo = [...github].filter(([repo]) => host?.hasFile?.(repo, MANIFEST) ?? repo.startsWith("cashubtc/"));
 
   const edges: Edge[] = [];
+  const declared = new Set<string>();
   await pMap(byRepo, 4, async ([repo, node]) => {
     const raw = `https://raw.githubusercontent.com/${repo}/HEAD/${MANIFEST}`;
     const text = await fetchText(raw, { refresh, silent: true });
@@ -94,6 +102,7 @@ export async function resolveNutSupport(
           });
           continue;
         }
+        declared.add(repo);
         edges.push({
           from: node.id,
           to: nutId,
@@ -106,12 +115,22 @@ export async function resolveNutSupport(
     }
   });
 
+  dq.add({
+    code: "NUT_SUPPORT_DECLARED",
+    severity: "info",
+    subject: MANIFEST,
+    detail: declared.size
+      ? `${declared.size} repo(s) declare their NUT support: ${[...declared].sort().slice(0, 12).join(", ")}.`
+      : "No repo in the graph declares its NUT support yet.",
+    suggestion: "See the README: any project can add the file to its repo.",
+  });
   return edges;
 }
 
 /** Accept "07", "NUT-07", 7 -> "NUT-07". */
-function normalizeNutId(value: string | number): string | undefined {
-  const match = String(value).trim().match(/(\d{1,2})/);
+function normalizeNutId(value: unknown): string | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const match = String(value).trim().match(/^(?:NUT-)?(\d{1,2})$/i);
   if (!match) return undefined;
   return `NUT-${match[1]!.padStart(2, "0")}`;
 }

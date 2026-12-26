@@ -31,6 +31,8 @@ const CODE_DOCS: Record<string, string> = {
     "A structural node (core lib, binding, library, mint software) has no parent. The viewer hangs it off the spec hub; add primary_parent if it belongs elsewhere.",
   NUT_SUPPORT_PARSE_FAILED:
     "A repo's nut-support.yaml could not be parsed, so its NUT declarations were ignored this run.",
+  NUT_SUPPORT_DECLARED:
+    "How many repos ship a nut-support.yaml declaring which NUTs they implement (informational).",
   NUT_SUPPORT_UNKNOWN_ROLE:
     "nut-support.yaml declared a role outside wallet|mint|library.",
   NUT_SUPPORT_UNKNOWN_NUT:

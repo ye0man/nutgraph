@@ -76,6 +76,8 @@ export interface CodeHost {
   fetchContents(repo: string): Promise<HostRead<RepoContents>>;
   /** optional: distinct contributor count, if the host can provide it cheaply */
   fetchContributors?(repo: string): Promise<number | undefined>;
+  /** is this exact path in the repo? Undefined if its tree was not read. After fetchContents has run. */
+  hasFile?(repo: string, path: string): boolean | undefined;
   /** first source file whose path and text both match, after fetchContents has run */
   findSource(repo: string, path: RegExp, text: RegExp): Promise<string | undefined>;
 }
