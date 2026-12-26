@@ -78,6 +78,7 @@ const str = (x: unknown): string | undefined => (typeof x === "string" ? x : und
 /** Facts from one file that other files in the repo refer to. */
 interface RepoContext {
   npmCatalogs: Map<string, string>;
+  cargoPublish?: unknown;
   cargoWorkspace: Map<string, unknown>;
 }
 
@@ -121,7 +122,9 @@ function collectContext(f: ManifestText, ctx: RepoContext): void {
     addCatalogs(j, ctx);
     addCatalogs(table(j.workspaces), ctx); // bun
   } else if (base === "Cargo.toml") {
-    const deps = table(table(parseToml(f.text).workspace).dependencies);
+    const workspace = table(parseToml(f.text).workspace);
+    if (workspace.package) ctx.cargoPublish = table(workspace.package).publish;
+    const deps = table(workspace.dependencies);
     for (const [name, spec] of Object.entries(deps)) ctx.cargoWorkspace.set(name, spec);
   }
 }
@@ -236,7 +239,9 @@ function parseDeno(text: string, add: Add): void {
 function parseCargo(text: string, ctx: RepoContext, add: Add, publish: Publish): void {
   const t = parseToml(text) as Table;
   const pkg = table(t.package);
-  publish("crates", pkg.name, pkg.version, undefined, Array.isArray(t.bin) && t.bin.length > 0);
+  const policy = table(pkg.publish).workspace === true ? ctx.cargoPublish : pkg.publish;
+  const internal = policy === false || (Array.isArray(policy) && !policy.includes("crates-io"));
+  publish("crates", pkg.name, pkg.version, internal, Array.isArray(t.bin) && t.bin.length > 0);
 
   const section = (deps: unknown, scope: DependencyScope): void => {
     for (const [key, raw] of Object.entries(table(deps))) {

@@ -8,7 +8,8 @@ const LISTED = ["wallet", "app", "mint_software", "mint_instance", "library", "c
 const LAG = {
   behind_major: "breaking release behind",
   behind_minor: "minor behind",
-  up_to_date: "current",
+  behind_patch: "patch behind",
+  up_to_date: "current line",
   ahead: "ahead",
   unknown: "",
 };
@@ -27,7 +28,7 @@ const COLUMNS = [
   { key: "name", label: "Project", value: (r) => r.node.name.toLowerCase(), first: 1 },
   { key: "kind", label: "Kind", value: (r) => KINDS[r.node.type], first: 1 },
   { key: "on", label: "Built on", value: (r) => r.parent?.name.toLowerCase() ?? "\uffff", first: 1 },
-  { key: "lag", label: "Version", value: (r) => ({ behind_major: 0, behind_minor: 1, up_to_date: 2, ahead: 3 })[r.lag] ?? 9, first: 1 },
+  { key: "lag", label: "Version", value: (r) => ({ behind_major: 0, behind_minor: 1, behind_patch: 1.5, up_to_date: 2, ahead: 3 })[r.lag] ?? 9, first: 1 },
   { key: "stars", label: "Stars", value: (r) => r.node.metrics?.stars ?? -1, first: -1, num: true },
   { key: "commit", label: "Last commit", value: (r) => Date.parse(r.node.metrics?.last_commit ?? "") || 0, first: -1 },
   { key: "rank", label: "Rank", value: (r) => r.node.scores?.rank ?? -1, first: -1, hidden: true },

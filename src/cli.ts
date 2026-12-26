@@ -86,13 +86,15 @@ spec, nut, core_lib, binding, library, mint_software, mint_instance, wallet, app
 - \`fork_of\` -- project -> project (a host-reported fork, or a copied codebase)
 - \`implements\` -- lib/mint -> nut (compatibility matrix; \`scope\` is wallet|mint|library)
 - \`runs\` -- mint_instance -> mint_software
-- \`maintained_by\` -- project -> org
+- \`maintained_by\` -- project -> org (the organization that owns its repo)
 
 ## Version lag
 
 \`behind_major\` (a breaking release the range does not admit), \`behind_minor\`,
 \`up_to_date\`, \`ahead\` (pre-release or unreleased line), \`unknown\` (not a version
-range, e.g. a git ref). \`accepts_latest\` says whether a fresh install would pick
+range, e.g. a git ref). \`behind_patch\` means an older patch is pinned or the
+declared range excludes the latest patch. A known lockfile pin determines
+standing. Without a pin, standing describes the declared release line. \`accepts_latest\` says whether a fresh install would pick
 up the latest release. Packages that were replaced are measured against their
 successor (\`superseded_by\`).
 
@@ -177,12 +179,24 @@ maintainer confirmation (\`confirmed: true\`).
 \`confirmed: false\` means the versions were read from the implementations' PRs
 and release tags but not yet checked by a maintainer.
 
-## Reserved fields
+## What a project ships, and how much it is used
 
-These are in the schema but not collected yet, so they are always absent:
-metrics \`downloads\`, \`watchers\`, \`closed_issues\`; edge
-\`resolved_version\`; edge types \`implemented_by\`, \`imports\`, \`maintained_by\`.
+A range (\`declared_range\`, \`packages[].range\`) says what a fresh install would
+pick. \`resolved_version\` on the edge and \`resolved\` on each package say what the
+project's lockfile pins today (package-lock.json, pnpm-lock.yaml, yarn.lock,
+bun.lock, Cargo.lock). They are absent when there is no lockfile we can read.
+
+\`metrics.downloads\` is last month's registry downloads of the packages a
+library publishes (npm, crates.io and PyPI; crates.io's 90-day figure divided by
+three). The node's \`sources\` lists the count per package.
+
 A node's \`nuts\` lists the targets of its \`implements\` edges.
+
+## Changes from 1.2
+
+Schema 1.3.0 removes four things that were never emitted: metrics \`watchers\`
+and \`closed_issues\`, and edge types \`implemented_by\` (read \`implements\` in
+reverse) and \`imports\`. Nothing a consumer could have read has gone.
 
 ## Provenance
 

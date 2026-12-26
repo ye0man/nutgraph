@@ -2,9 +2,10 @@ import type { DeclaredPackage, DependencyScope, Edge, LinkageStatus, Metrics, No
 import type { DataQualityLog } from "../data-quality.js";
 import type { CodeHost, HostRead, RawDependency, RepoContents, RepoMeta } from "../hosts/types.js";
 import type { PackageEntry, PackageIndex } from "./packages.js";
-import { latestVersion, type RegistryId } from "../ingest/registries.js";
+import { latestVersion, monthlyDownloads, type RegistryId } from "../ingest/registries.js";
 import { normalizeNodeId, pMap, projectHomepage } from "../util.js";
 import { canonicalByRepo, typeRank } from "./identity.js";
+import { lockedVersion, lockfileFor } from "./lockfiles.js";
 import { computeLag } from "./versions.js";
 
 export interface DependencyResolution {
@@ -215,6 +216,7 @@ export async function resolveDependencies(
     for (const to of targets.keys()) dependents.set(to, (dependents.get(to) ?? 0) + 1);
   }
 
+  await resolveLocked(declared, byId, host);
   const edges: Edge[] = [];
   for (const [from, targets] of declared) {
     const source = byId.get(from)!;
@@ -223,6 +225,7 @@ export async function resolveDependencies(
     group.forEach((e, i) => (e.role = i === 0 ? "primary" : "secondary"));
     edges.push(...group);
   }
+  await countDownloads(repos, contents, metas, nodeOfRepo, packages, refresh);
   const all = [...edges, ...forkEdges];
   await placeProjects(nodes, all, contents, byId, host);
 
@@ -310,6 +313,7 @@ function forkEvidence(
   if (read.status === "ok") {
     const seen = new Set<string>();
     for (const p of read.value.publishes) {
+      if (p.internal) continue;
       const entry = packages.lookup(p.manager, p.name);
       const to = entry && byId.get(entry.node);
       if (!to || entry.genericName || seen.has(to.repos[0] ?? to.id)) continue;
@@ -330,7 +334,7 @@ function manifestSource(repo: string, manifest: string, note?: string): SourceRe
   };
 }
 
-type Uses = Array<{ dep: RawDependency; entry: PackageEntry }>;
+type Uses = Array<{ dep: RawDependency; entry: PackageEntry; resolved?: string }>;
 type Declared = Map<string, Map<string, Uses>>;
 
 function addUse(declared: Declared, from: string, to: string, use: Uses[number]): void {
@@ -362,16 +366,98 @@ async function latestVersions(
   return out;
 }
 
+/**
+ * What each dependent actually ships: the version its lockfile pins. A range
+ * says what a fresh install would pick; the lockfile says what is deployed.
+ */
+async function resolveLocked(declared: Declared, byId: Map<string, Node>, host: CodeHost): Promise<void> {
+  if (!host.listFiles || !host.readFile) return;
+  const texts = new Map<string, Promise<string | undefined>>();
+  await pMap([...declared], 6, async ([from, targets]) => {
+    const repo = byId.get(from)?.repos[0]?.toLowerCase();
+    if (!repo) return;
+    const paths = host.listFiles!(repo);
+    for (const use of [...targets.values()].flat()) {
+      const { dep } = use;
+      const lock = lockfileFor(paths, dep.manifest, dep.manager);
+      if (!lock) continue;
+      const key = repo + "\n" + lock;
+      if (!texts.has(key)) texts.set(key, host.readFile!(repo, lock));
+      const text = await texts.get(key);
+      if (text) use.resolved = lockedVersion(lock, text, dep.name, dep.manifest, dep.requirements);
+    }
+  });
+}
+
+const COUNTED = new Set<Node["type"]>(["core_lib", "binding", "library"]);
+
+/**
+ * Registry downloads of what each library publishes: the packages its repo
+ * defines, plus any curated to it. A much better sign of use than stars.
+ */
+async function countDownloads(
+  repos: string[],
+  contents: Map<string, HostRead<RepoContents>>,
+  metas: Map<string, HostRead<RepoMeta>>,
+  nodeOfRepo: Map<string, Node>,
+  packages: PackageIndex,
+  refresh: boolean,
+): Promise<void> {
+  const wanted = new Map<Node, Set<string>>();
+  const want = (node: Node | undefined, registry: string, name: string): void => {
+    if (!node || !COUNTED.has(node.type) || node.retired) return;
+    (wanted.get(node) ?? wanted.set(node, new Set()).get(node)!).add(`${registry}|${name}`);
+  };
+  const byId = new Map([...nodeOfRepo.values()].map((n) => [n.id, n]));
+  for (const p of packages.all()) {
+    const node = byId.get(p.node);
+    if (!node || p.supersededBy) continue;
+    const repo = node.repos[0]?.toLowerCase();
+    const read = repo && contents.get(repo);
+    const meta = repo && metas.get(repo);
+    if (!read || (meta && meta.status === "ok" && meta.value.forkOf)) continue;
+    if (read.status === "ok" && read.value.publishes.some((pkg) =>
+      pkg.internal && pkg.manager === p.registry && pkg.name.toLowerCase() === p.name.toLowerCase(),
+    )) continue;
+    want(node, p.registry, p.name);
+  }
+  for (const repo of repos) {
+    const read = contents.get(repo)!;
+    const meta = metas.get(repo)!;
+    // A fork defines the same package names as its upstream; the downloads are not its own.
+    if (read.status !== "ok" || (meta.status === "ok" && meta.value.forkOf)) continue;
+    for (const p of read.value.publishes) {
+      const curated = packages.lookup(p.manager, p.name);
+      if (p.internal || (curated && curated.node !== nodeOfRepo.get(repo)!.id)) continue;
+      want(nodeOfRepo.get(repo), p.manager, p.name);
+    }
+  }
+  await pMap([...wanted], 4, async ([node, keys]) => {
+    let total = 0;
+    const counted: string[] = [];
+    for (const key of keys) {
+      const [registry, name] = key.split("|") as [string, string];
+      const n = await monthlyDownloads(registry, name, refresh);
+      if (n === undefined) continue;
+      total += n;
+      counted.push(`${registry}:${name} ${n}`);
+    }
+    if (!counted.length) return;
+    node.metrics.downloads = total;
+    node.sources.push({ kind: "registry", note: `downloads last month: ${counted.sort().join(", ")}` });
+  });
+}
+
 const SCOPE_ORDER = { runtime: 0, dev: 1, service: 2 } as const;
-const LAG_RISK = { behind_major: 0, behind_minor: 1, ahead: 2, up_to_date: 3, unknown: 4 } as const;
+const LAG_RISK = { behind_major: 0, behind_minor: 1, behind_patch: 2, ahead: 3, up_to_date: 4, unknown: 5 } as const;
 
 /** Collapse a project's declarations of one target into an edge led by the riskiest. */
 function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string, string>): Edge {
   const packages = new Map<string, DeclaredPackage>();
-  for (const { dep, entry } of uses) {
+  for (const { dep, entry, resolved } of uses) {
     const newest = latest.get(packageKey(entry));
-    const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
-    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}`;
+    const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager, resolved);
+    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}`;
     if (packages.has(key)) continue;
     packages.set(key, {
       registry: dep.manager,
@@ -379,6 +465,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
       range: dep.requirements,
       scope: dep.scope,
       manifest: dep.manifest,
+      ...(resolved ? { resolved } : {}),
       ...(newest ? { latest: newest } : {}),
       lag,
       // A retired package can never resolve to its successor, whatever its range says.
@@ -402,6 +489,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
     type: "depends_on",
     scope: [...new Set(list.map((p) => p.scope))],
     declared_range: lead.range,
+    ...(lead.resolved ? { resolved_version: lead.resolved } : {}),
     ...(lead.latest ? { latest_at_build: lead.latest } : {}),
     lag: lead.lag,
     ...(lead.accepts_latest !== undefined ? { accepts_latest: lead.accepts_latest } : {}),

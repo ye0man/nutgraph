@@ -122,8 +122,9 @@ implementations has checked it.
 
 Humans curate the **ontology**; machines compute the **edges**.
 
-- **Automated (no human):** dependencies, versions, stars/contributors/commits/
-  releases, creation dates, mint `/v1/info` probes.
+- **Automated (no human):** dependencies, declared and locked versions,
+  stars/contributors/commits/releases, registry downloads, creation dates, mint
+  `/v1/info` probes.
 - **Curated (`ontology/`):** canonical project identity (repos, aliases, URL
   redirects, dedupe), node **type**, which things are core modules, which are
   bindings of which core, which same-codebase roles are facets (mint, CLI
@@ -327,6 +328,7 @@ explains the *classes* so they can be fixed deliberately.
 | `PACKAGE_TARGET_MISSING` | A machine-read dependency maps to a node not in the graph. | The edge is dropped. | Add the project, or fix `ontology/packages.yaml`. |
 | Monorepo attribution | One repo backs several nodes (e.g. cdk + cdk-mintd). | Metrics, dependencies and NUT claims attach to the canonical node. | Per-crate attribution is future work. |
 | Stale projects hidden | Display-only rule: no commit in >1y, or marked unmaintained/archived. | Hidden in the viewer (data retained in `graph.json`). | `HIDE_AFTER_DAYS` in `site/app.js`. |
+| No lockfile | The repo commits no lockfile, or one in a format not read (poetry.lock, go.sum, Podfile.lock). | `resolved_version` is absent; only the declared range is known. | Expected. package-lock.json, pnpm-lock.yaml, yarn.lock, bun.lock and Cargo.lock are read. |
 | Semver `unknown` | The requirement is a git ref, path, snapshot build or unversioned image. | Lag not computed for that edge. | Expected; shown as `unknown`. |
 | Semver `ahead` | Declared range is ahead of the latest *stable* release (a pre-release or unreleased major, e.g. cashu-ts v5 RC). | Not stale; the dependent is proactively on a newer line. | Expected; shown as `ahead`. Track pre-release tags if ahead-vs-behind matters within the same major. |
 | Mint software unknown | `/v1/info` rarely reports the implementation. | `runs` edges are sparse; some mints attach to the spec instead of their software. | Detection is name/version heuristics; add curated mappings or mint-side reporting. |
