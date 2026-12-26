@@ -291,6 +291,42 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- protocol change coverage page --- */
+#compat { max-width: 980px; padding: 44px 32px 72px; }
+#compat h1 {
+  font-size: clamp(28px, 4vw, 42px); line-height: 1.05; font-weight: 800; font-stretch: 112%;
+  letter-spacing: -0.02em; margin: 0 0 18px; text-wrap: balance;
+}
+#compat #summary { max-width: 66ch; }
+#rows { border-top: 1.5px solid var(--ink); }
+#rows details { border-bottom: 1px solid var(--hair); scroll-margin-top: 16px; }
+#rows summary {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) 110px minmax(90px, 1fr) minmax(0, 1fr);
+  gap: 6px 24px; align-items: center; padding: 16px 0; cursor: pointer; list-style: none;
+}
+#rows summary::-webkit-details-marker { display: none; }
+#rows summary:hover .what b { text-decoration: underline; text-underline-offset: 0.2em; }
+#rows small { display: block; color: var(--soft); font-size: 13px; font-weight: 400; }
+#rows .what b { font-size: 18px; font-weight: 700; }
+#rows .share b { font-size: 30px; line-height: 1.05; font-weight: 700; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+#rows .bar { display: flex; height: 10px; gap: 2px; }
+#rows .bar i { display: block; min-width: 3px; }
+#rows .bar .has { background: var(--green); }
+#rows .bar .lacks { background: var(--rose); }
+#rows .bar .unknown { background: var(--hair); }
+#rows .verdict { font-weight: 600; }
+#rows .safe .verdict { color: var(--green); }
+#rows .body { padding: 0 0 24px; max-width: 68ch; }
+#rows .body h2 { font-size: 16px; font-weight: 700; margin: 24px 0 4px; }
+#rows .body ul { list-style: none; padding: 0; margin: 6px 0; }
+#rows .body li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--hair); }
+#rows .body li span { color: var(--soft); font-size: 14px; text-align: right; }
+#rows .aside { color: var(--soft); }
+#rows figure { margin: 20px 0 0; }
+#rows figure svg { width: 100%; height: auto; overflow: visible; }
+#rows .curve { fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; }
+#rows .rule { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 4 4; }
+#rows figcaption { color: var(--soft); font-size: 13px; margin-top: 6px; }
 .paths { padding: 0; list-style: none; }
 .paths li { padding: 7px 0; }
 .note { margin-top: 44px; color: var(--soft); }
@@ -313,6 +349,9 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   .masthead { padding: 16px 16px 0; }
   #impact { padding: 28px 16px 56px; }
   #changes { padding: 28px 16px 56px; }
+  #compat { padding: 28px 16px 56px; }
+  #rows summary { grid-template-columns: minmax(0, 1fr) 96px; }
+  #rows .bar, #rows .verdict { grid-column: 1 / -1; }
   #days li { gap: 12px; }
   #days .tag { width: 78px; }
 }

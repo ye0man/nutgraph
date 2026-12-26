@@ -9,8 +9,9 @@ it; release tooling and agent context are the others.
 
 > **Live site: https://ye0man.github.io/nutgraph/**
 >
-> Three views: the [map](https://ye0man.github.io/nutgraph/),
-> [release impact](https://ye0man.github.io/nutgraph/impact.html) and
+> Four views: the [map](https://ye0man.github.io/nutgraph/),
+> [release impact](https://ye0man.github.io/nutgraph/impact.html),
+> [can I drop it?](https://ye0man.github.io/nutgraph/compat.html) and
 > [what changed](https://ye0man.github.io/nutgraph/changes.html). The data is
 > published next to them, see [Using the data](#using-the-data).
 
@@ -32,6 +33,7 @@ Everything is served from `https://ye0man.github.io/nutgraph/`:
 | [`data/manifest.json`](https://ye0man.github.io/nutgraph/data/manifest.json) | build time, freshness, counts, file list |
 | [`data/schema.md`](https://ye0man.github.io/nutgraph/data/schema.md) | node and edge types, field meanings |
 | [`data/impact.json`](https://ye0man.github.io/nutgraph/data/impact.json) | per library: who depends on it, on which version |
+| [`data/compat.json`](https://ye0man.github.io/nutgraph/data/compat.json) | per protocol change: the share of live mints running a release that has it |
 | [`data/changes.json`](https://ye0man.github.io/nutgraph/data/changes.json), [`feed.xml`](https://ye0man.github.io/nutgraph/feed.xml) | what changed between nightly builds, as data and as an Atom feed |
 | [`data/nodes.jsonl`](https://ye0man.github.io/nutgraph/data/nodes.jsonl), [`data/edges.jsonl`](https://ye0man.github.io/nutgraph/data/edges.jsonl) | the graph, one record per line |
 | [`graph.json`](https://ye0man.github.io/nutgraph/graph.json) | the graph in one file |
@@ -90,6 +92,29 @@ and mints seen for the first time. Three rules keep it readable:
 
 `npm run changes` rebuilds both files from the snapshots on disk without reading
 any source.
+
+### Can I drop it?
+
+Wallets carry compatibility code for every protocol change until someone can
+say that mints have moved on. [`ontology/changes.yaml`](./ontology/changes.yaml)
+lists protocol changes and the first release of each mint implementation that
+has them; [`src/build/compat.ts`](./src/build/compat.ts) counts, every night, how
+many live mints report a release at or past it.
+
+- Only mints that answered the probe count, once each. Directory-only listings and versions do not establish coverage.
+- A mint is judged from the version it reports in `/v1/info`. It is never asked
+  for a quote to see which fields come back.
+- A fork that renames itself, a mint that reports no version, and an
+  implementation with no recorded release are "can't tell". They are left out of
+  the percentage, not counted for or against.
+- A change is marked safe to drop once a maintainer confirms the release versions
+  and 95% of judged mints have had it for 30 consecutive days. A missing build
+  breaks the streak. The report exposes coverage alone as `threshold_met`.
+
+To add a change, find the pull request that implemented it in each mint
+implementation and the first release tag containing that merge, and add an
+entry with both links. Leave `confirmed: false` until a maintainer of the
+implementations has checked it.
 
 ## The curation line
 
@@ -212,7 +237,7 @@ outputs, and deploys the site.
 ## Repo layout
 
 ```
-ontology/     curated: core.yaml, bindings.yaml, facets.yaml, projects.yaml, packages.yaml, sections.yaml, hosts.yaml
+ontology/     curated: changes.yaml (protocol changes and the releases that have them), core.yaml, bindings.yaml, facets.yaml, projects.yaml, packages.yaml, sections.yaml, hosts.yaml
 discovery/    curated: sources.yaml (mint discovery), mints-seed.yaml
 overrides/    curated: edges.yaml (dependencies no manifest can show)
 schema/       JSON schema for repo-side nut-support.yaml
@@ -220,7 +245,7 @@ src/hosts/    CodeHost adapter: github (forgejo -> M6)
 src/ingest/   readme, nuts, nut-support, manifests, registries, mints/ (nostr, directories, probe)
 src/resolve/  identity, packages, dependencies (edges, forks, linkage), versions
 src/score/    profiles, rank (popularity/freshness/rings)
-src/build/    graph compose, release impact, changelog
+src/build/    graph compose, release impact, changelog, protocol change coverage
 src/check.ts  publish check
 site/         published as is: map, release impact, changes, dataset (data/ and feed.xml are generated)
 test/         unit tests (npm test)
