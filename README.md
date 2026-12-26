@@ -47,7 +47,7 @@ evidence behind them is. Check the second one.
 
 Every project with a dependency on something in the graph has a status page and
 a badge that says where it stands against the library it is built on:
-"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly.
+"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly. A “current” badge requires a matching lockfile pin. “Current line” describes the declared range when the installed version is unknown.
 
 ```markdown
 [![cashu-ts status](https://ye0man.github.io/nutgraph/badge/OWNER/REPO.svg)](https://ye0man.github.io/nutgraph/project.html?id=OWNER/REPO)
@@ -129,7 +129,7 @@ lists protocol changes and the first release of each mint implementation that
 has them; [`src/build/compat.ts`](./src/build/compat.ts) counts, every night, how
 many live mints report a release at or past it.
 
-- Every mint counts once. There is no weighting by usage.
+- Only mints that answered the probe count, once each. Directory-only listings and versions do not establish coverage.
 - A mint is judged from the version it reports in `/v1/info`. It is never asked
   for a quote to see which fields come back.
 - A fork that renames itself, a mint that reports no version, and an
