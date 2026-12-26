@@ -18,6 +18,7 @@ export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_b
 const KEPT_EDGES = new Set(["depends_on", "runs"]);
 
 export interface SnapNode {
+  sources?: Array<{ kind: string }>;
   id: string;
   type: string;
   name: string;

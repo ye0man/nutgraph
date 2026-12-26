@@ -119,8 +119,9 @@ many live mints report a release at or past it.
 - A fork that renames itself, a mint that reports no version, and an
   implementation with no recorded release are "can't tell". They are left out of
   the percentage, not counted for or against.
-- A change is marked safe to drop once 95% of judged mints have had it for 30
-  days in a row (`guideline` in the catalogue).
+- A change is marked safe to drop once a maintainer confirms the release versions
+  and 95% of judged mints have had it for 30 consecutive days. A missing build
+  breaks the streak. The report exposes coverage alone as `threshold_met`.
 
 To add a change, find the pull request that implemented it in each mint
 implementation and the first release tag containing that merge, and add an
@@ -171,11 +172,15 @@ only spreads nodes *inside* a tier.
 | 5 | applications | wallets, apps, mint software, mints, tools, other libraries |
 
 Within a tier, `scores.rank` orders projects by popularity and activity, scaled
-by `scores.focus`: 1 for a project that is about Cashu (by its name, the topics
-on its repo, the awesome-cashu section it is filed under, or its own NUT-00
-code), 0.85 for one whose description says it does Cashu, and 0.7 for one where
-Cashu is a single feature and nothing says more (a Nostr client with a wallet
-tab). Without it the top of every list is the largest Nostr project.
+by `scores.focus`. A Cashu-first project scores 1, a mention in the description
+or an app's topics scores 0.85, and projects without these signals score 0.7.
+Focus is available even when the project lacks metrics for a rank.
+
+An app gets full focus when its name or repo names Cashu or ecash, when a
+NUT or mint name is backed by a Cashu topic or description, or when a Cashu
+topic accompanies a payment-specific category such as HTTP 402 or redeem tools.
+For other apps, the ranking halves the contribution of project-wide metrics
+after applying focus, since those metrics also reflect unrelated features.
 
 A project's `type` comes from its awesome-cashu section, with two corrections:
 the "Wallets - Nostr NIP-60/61 support" section lists Nostr clients and

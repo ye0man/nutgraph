@@ -1,7 +1,7 @@
 import { parse as parseYaml } from "yaml";
 import type { Edge, Node, SourceRef } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
-import type { CodeHost } from "../hosts/types.js";
+import { fileUrl, type CodeHost } from "../hosts/types.js";
 import { canonicalByRepo } from "../resolve/identity.js";
 import { fetchText, pMap } from "../util.js";
 
@@ -15,7 +15,7 @@ const ROLES: ReadonlySet<string> = new Set(["wallet", "mint", "library"]);
 const MANIFEST = "nut-support.yaml";
 
 /**
- * Read `nut-support.yaml` from every GitHub repo in the graph that has one.
+ * Read `nut-support.yaml` from every enabled repo in the graph that has one.
  *
  * Whether a repo has the file is read off the tree the dependency pass already
  * fetched, so looking in every repo costs a request only where the file exists.
@@ -32,18 +32,28 @@ export async function resolveNutSupport(
   validNutIds: Set<string>,
   dq: DataQualityLog,
   refresh: boolean,
-  host?: Pick<CodeHost, "hasFile">,
+  primary: Partial<CodeHost> = {},
+  secondary?: CodeHost,
 ): Promise<Edge[]> {
   // One repo can back several nodes (cdk and cdk-mintd): claims belong to the
   // canonical one, whatever order the nodes were discovered in.
-  const github = canonicalByRepo(nodes.filter((node) => node.host === "github"));
-  const byRepo = [...github].filter(([repo]) => host?.hasFile?.(repo, MANIFEST) ?? repo.startsWith("cashubtc/"));
+  const hosts = secondary ? [primary, secondary] : [primary];
+  const byRepo = hosts.flatMap((host) => {
+    const id = host.id ?? "github";
+    const repos = canonicalByRepo(nodes.filter((node) => node.host === id));
+    return [...repos].map(([repo, node]) => ({ host, id, repo, node }));
+  });
 
   const edges: Edge[] = [];
   const declared = new Set<string>();
-  await pMap(byRepo, 4, async ([repo, node]) => {
-    const raw = `https://raw.githubusercontent.com/${repo}/HEAD/${MANIFEST}`;
-    const text = await fetchText(raw, { refresh, silent: true });
+  await pMap(byRepo, 4, async ({ host, id, repo, node }) => {
+    const listed = host.hasFile?.(repo, MANIFEST);
+    if (!(listed ?? (id === "github" && repo.startsWith("cashubtc/")))) return;
+    const text = listed && host.readFile
+      ? await host.readFile(repo, MANIFEST)
+      : id === "github"
+        ? await fetchText("https://raw.githubusercontent.com/" + repo + "/HEAD/" + MANIFEST, { refresh, silent: true })
+        : undefined;
     if (!text) return; // no declaration in this repo
 
     let parsed: NutSupportFile | undefined;
@@ -75,7 +85,7 @@ export async function resolveNutSupport(
     const source: SourceRef = {
       kind: "repo-declared",
       ref: MANIFEST,
-      url: `https://github.com/${repo}/blob/HEAD/${MANIFEST}`,
+      url: fileUrl(host, repo, MANIFEST),
     };
 
     for (const [role, spec] of Object.entries(roles)) {
@@ -128,8 +138,9 @@ export async function resolveNutSupport(
 }
 
 /** Accept "07", "NUT-07", 7 -> "NUT-07". */
-function normalizeNutId(value: string | number): string | undefined {
-  const match = String(value).trim().match(/(\d{1,2})/);
+function normalizeNutId(value: unknown): string | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const match = String(value).trim().match(/^(?:NUT-)?(\d{1,2})$/i);
   if (!match) return undefined;
   return `NUT-${match[1]!.padStart(2, "0")}`;
 }

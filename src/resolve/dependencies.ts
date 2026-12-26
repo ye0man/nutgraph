@@ -1,9 +1,10 @@
+import { fileUrl } from "../hosts/types.js";
 import type { DeclaredPackage, DependencyScope, Edge, LinkageStatus, Metrics, Node, SourceRef } from "../schema.js";
 import type { DataQualityLog } from "../data-quality.js";
 import type { CodeHost, HostRead, RawDependency, RepoContents, RepoMeta } from "../hosts/types.js";
 import type { PackageEntry, PackageIndex } from "./packages.js";
 import { latestVersion, monthlyDownloads, type RegistryId } from "../ingest/registries.js";
-import { normalizeNodeId, pMap } from "../util.js";
+import { normalizeNodeId, pMap, projectHomepage } from "../util.js";
 import { canonicalByRepo, typeRank } from "./identity.js";
 import { lockedVersion, lockfileFor } from "./lockfiles.js";
 import { computeLag } from "./versions.js";
@@ -20,6 +21,8 @@ export interface DependencyResolution {
 
 /** Which nodes one pass is responsible for, when several code hosts are read. */
 export interface PassScope {
+  /** Read these hosts before resolving dependencies in either direction. */
+  additional?: CodeHost[];
   /** hosts another pass reads: their projects are left alone here */
   elsewhere?: ReadonlySet<string>;
   /** this is not the main pass: touch only this host's own projects */
@@ -63,13 +66,25 @@ export async function resolveDependencies(
   overrides: EdgeOverride[] = [],
   scope: PassScope = {},
 ): Promise<DependencyResolution> {
-  const byId = new Map(nodes.map((n) => [n.id, n]));
-  const nodeOfRepo = canonicalByRepo(nodes.filter((n) => n.host === host.id));
-  // A dependency may name a repo on another host; it is still a project we know.
-  const anyRepo = canonicalByRepo(nodes);
-  const mine = (n: Node): boolean =>
-    scope.ownOnly ? n.host === host.id && n.repos.length > 0 : !(n.repos.length && scope.elsewhere?.has(n.host));
+  const hosts = [host, ...(scope.additional ?? [])];
+  const reads = await Promise.all(hosts.map((adapter) => readHost(nodes, adapter, dq)));
+  const published = indexPublishedPackages(reads, packages);
+  const metadata = new Map(reads.map((read) => [read.host.id, read.metas]));
+  const elsewhere = new Set(hosts.slice(1).map((h) => h.id));
+  const result: DependencyResolution = { edges: [], reachable: 0, readable: 0, metadataCoverage: 0 };
+  for (const read of reads) {
+    const pass = await resolvePass(nodes, read, published, metadata, packages, dq, refresh, overrides,
+      read.host === host ? { ...scope, elsewhere: scope.elsewhere ?? elsewhere } : { ownOnly: true });
+    result.edges.push(...pass.edges);
+    result.reachable += pass.reachable;
+    result.readable += pass.readable;
+  }
+  result.metadataCoverage = result.reachable ? result.readable / result.reachable : 0;
+  return result;
+}
 
+async function readHost(nodes: Node[], host: CodeHost, dq: DataQualityLog) {
+  const nodeOfRepo = canonicalByRepo(nodes.filter((n) => n.host === host.id));
   const filter = process.env.NUTGRAPH_REPOS?.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const limit = process.env.NUTGRAPH_LIMIT ? Number(process.env.NUTGRAPH_LIMIT) : undefined;
   const repos = (filter?.length ? filter : [...nodeOfRepo.keys()])
@@ -84,30 +99,34 @@ export async function resolveDependencies(
   await pMap(repos, 6, async (repo) => {
     const meta = await host.fetchRepoMeta(repo);
     metas.set(repo, meta);
-    if (meta.status !== "ok") return;
     const node = nodeOfRepo.get(repo)!;
-    applyMetrics(node, meta.value, repo !== (node.repos[0] ?? repo).toLowerCase());
-    applyPresence(node, meta.value, contents.get(repo), host.platformHints?.(repo) ?? []);
+    // Contributor identities are unavailable, so use the primary count to avoid double counting.
+    if (meta.status !== "ok" || repo !== node.repos[0]?.toLowerCase()) return;
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
   });
 
-  for (const repo of repos) {
+  // Apply presence in configured order so network timing cannot choose a homepage.
+  const position = (repo: string) => nodeOfRepo.get(repo)!.repos.findIndex((r) => r.toLowerCase() === repo);
+  for (const repo of [...repos].sort((a, b) => position(a) - position(b))) {
     const meta = metas.get(repo)!;
     const read = contents.get(repo)!;
     const node = nodeOfRepo.get(repo)!;
+    const secondary = position(repo) > 0;
+    applyPresence(node, meta.status === "ok" ? meta.value : {}, read, host.platformHints?.(repo) ?? []);
+    if (meta.status === "ok") applyMetrics(node, meta.value, secondary);
     if (meta.status === "ok" && meta.value.movedTo && !nodeOfRepo.has(meta.value.movedTo)) {
       nodeOfRepo.set(meta.value.movedTo, node);
       dq.add({
         code: "REPO_MOVED",
         severity: "info",
         subject: repo,
-        detail: `GitHub redirects this repo to ${meta.value.movedTo}.`,
+        detail: `The host redirects this repo to ${meta.value.movedTo}.`,
         suggestion: "Update the source list, or add a url_alias in ontology/projects.yaml.",
       });
     }
     if (meta.status === "missing") {
-      if (node.status === "active") node.status = "unknown";
+      if (!secondary && node.status === "active") node.status = "unknown";
       dq.add({
         code: "REPO_UNAVAILABLE",
         severity: "info",
@@ -135,7 +154,28 @@ export async function resolveDependencies(
   }
 
   await followMovedRepos(repos, contents, nodeOfRepo, host);
-  const published = indexPublishedPackages(repos, contents, metas, nodeOfRepo, packages);
+  return { host, repos, contents, metas, nodeOfRepo };
+}
+
+type HostData = Awaited<ReturnType<typeof readHost>>;
+
+async function resolvePass(
+  nodes: Node[],
+  { host, repos, contents, metas, nodeOfRepo }: HostData,
+  published: Map<string, PackageEntry>,
+  metadata: Map<string, HostData["metas"]>,
+  packages: PackageIndex,
+  dq: DataQualityLog,
+  refresh: boolean,
+  overrides: EdgeOverride[],
+  scope: PassScope,
+): Promise<DependencyResolution> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  // A dependency may name a repo on another host; it is still a project we know.
+  const anyRepo = canonicalByRepo(nodes);
+  const mine = (n: Node): boolean =>
+    scope.ownOnly ? n.host === host.id && n.repos.length > 0 : !(n.repos.length && scope.elsewhere?.has(n.host));
+
   const lookup = (d: RawDependency): PackageEntry | undefined => {
     const curated = packages.lookup(d.manager, d.name);
     if (curated) return curated;
@@ -153,7 +193,7 @@ export async function resolveDependencies(
     const node = nodeOfRepo.get(repo)!;
     const read = contents.get(repo)!;
     const meta = metas.get(repo)!;
-    forkEdges.push(...forkEvidence(node, repo, read, meta, packages, nodeOfRepo, byId));
+    forkEdges.push(...forkEvidence(host, node, repo, read, meta, packages, nodeOfRepo, byId));
     if (read.status !== "ok") continue;
 
     const own = new Set(read.value.publishes.map((p) => `${p.manager}|${p.name}`));
@@ -183,7 +223,7 @@ export async function resolveDependencies(
       }
       // Nodes in one repo are roles of the same codebase, not dependents.
       if (target === node || sharesRepo(node, target)) continue;
-      addUse(declared, node.id, target.id, { dep, entry });
+      addUse(declared, node.id, target.id, { dep, entry, repo });
     }
   }
 
@@ -228,7 +268,7 @@ export async function resolveDependencies(
     });
   }
 
-  const latest = await latestVersions(declared, metas, byId, refresh);
+  const latest = await latestVersions(declared, metadata, byId, refresh);
   const dependents = new Map<string, number>();
   for (const targets of declared.values()) {
     for (const to of targets.keys()) dependents.set(to, (dependents.get(to) ?? 0) + 1);
@@ -237,7 +277,7 @@ export async function resolveDependencies(
   const edges: Edge[] = [];
   for (const [from, targets] of declared) {
     const source = byId.get(from)!;
-    const group = [...targets].map(([to, uses]) => dependencyEdge(source, to, uses, latest));
+    const group = [...targets].map(([to, uses]) => dependencyEdge(host, source, to, uses, latest));
     group.sort((a, b) => parentPreference(a, b, byId, dependents));
     group.forEach((e, i) => (e.role = i === 0 ? "primary" : "secondary"));
     edges.push(...group);
@@ -264,26 +304,25 @@ export async function resolveDependencies(
  * a name two equally canonical projects define is left for a human.
  */
 function indexPublishedPackages(
-  repos: string[],
-  contents: Map<string, HostRead<RepoContents>>,
-  metas: Map<string, HostRead<RepoMeta>>,
-  nodeOfRepo: Map<string, Node>,
+  reads: HostData[],
   curated: PackageIndex,
 ): Map<string, PackageEntry> {
   const owners = new Map<string, { node: Node; name: string; contested: boolean }>();
-  for (const repo of repos) {
-    const read = contents.get(repo)!;
-    const meta = metas.get(repo)!;
-    if (read.status !== "ok" || (meta.status === "ok" && meta.value.forkOf)) continue;
-    const node = nodeOfRepo.get(repo)!;
-    for (const p of read.value.publishes) {
-      if (p.internal || !isCashuName(p.name) || curated.lookup(p.manager, p.name)) continue;
-      const key = `${p.manager}|${p.name.toLowerCase()}`;
-      const prev = owners.get(key);
-      if (!prev || typeRank(node.type) < typeRank(prev.node.type)) {
-        owners.set(key, { node, name: p.name, contested: false });
-      } else if (prev.node !== node && typeRank(node.type) === typeRank(prev.node.type)) {
-        prev.contested = true;
+  for (const { repos, contents, metas, nodeOfRepo } of reads) {
+    for (const repo of repos) {
+      const read = contents.get(repo)!;
+      const meta = metas.get(repo)!;
+      if (read.status !== "ok" || (meta.status === "ok" && meta.value.forkOf)) continue;
+      const node = nodeOfRepo.get(repo)!;
+      for (const p of read.value.publishes) {
+        if (p.internal || !isCashuName(p.name) || curated.lookup(p.manager, p.name)) continue;
+        const key = `${p.manager}|${p.name.toLowerCase()}`;
+        const prev = owners.get(key);
+        if (!prev || typeRank(node.type) < typeRank(prev.node.type)) {
+          owners.set(key, { node, name: p.name, contested: false });
+        } else if (prev.node !== node && typeRank(node.type) === typeRank(prev.node.type)) {
+          prev.contested = true;
+        }
       }
     }
   }
@@ -299,6 +338,7 @@ function indexPublishedPackages(
  * belongs to another project (a copied codebase that was pushed as a new repo).
  */
 function forkEvidence(
+  host: CodeHost,
   node: Node,
   repo: string,
   read: HostRead<RepoContents>,
@@ -333,27 +373,28 @@ function forkEvidence(
   if (read.status === "ok") {
     const seen = new Set<string>();
     for (const p of read.value.publishes) {
+      if (p.internal) continue;
       const entry = packages.lookup(p.manager, p.name);
       const to = entry && byId.get(entry.node);
       if (!to || entry.genericName || seen.has(to.repos[0] ?? to.id)) continue;
       // One copied monorepo defines packages of several nodes; name it once.
       seen.add(to.repos[0] ?? to.id);
-      record(to, manifestSource(repo, p.manifest, `defines ${p.name}`), 0.85, p.version);
+      record(to, manifestSource(host, repo, p.manifest, `defines ${p.name}`), 0.85, p.version);
     }
   }
   return [...found.values()];
 }
 
-function manifestSource(repo: string, manifest: string, note?: string): SourceRef {
+function manifestSource(host: CodeHost, repo: string, manifest: string, note?: string): SourceRef {
   return {
     kind: "manifest",
     ref: manifest,
-    url: `https://github.com/${repo}/blob/HEAD/${manifest}`,
+    url: fileUrl(host, repo, manifest),
     ...(note ? { note } : {}),
   };
 }
 
-type Uses = Array<{ dep: RawDependency; entry: PackageEntry }>;
+type Uses = Array<{ dep: RawDependency; entry: PackageEntry; repo?: string }>;
 type Declared = Map<string, Map<string, Uses>>;
 
 function addUse(declared: Declared, from: string, to: string, use: Uses[number]): void {
@@ -366,7 +407,7 @@ const packageKey = (e: PackageEntry): string => `${e.registry}|${e.supersededBy 
 /** Newest release of every depended-on package: its registry, else its repo's tags. */
 async function latestVersions(
   declared: Declared,
-  metas: Map<string, HostRead<RepoMeta>>,
+  metadata: Map<string, HostData["metas"]>,
   byId: Map<string, Node>,
   refresh: boolean,
 ): Promise<Map<string, string>> {
@@ -377,8 +418,9 @@ async function latestVersions(
   const out = new Map<string, string>();
   await pMap([...wanted], 6, async ([key, entry]) => {
     const published = await latestVersion(entry.registry, entry.supersededBy ?? entry.name, refresh);
-    const repo = byId.get(entry.node)?.repos[0]?.toLowerCase();
-    const meta = repo ? metas.get(repo) : undefined;
+    const target = byId.get(entry.node);
+    const repo = target?.repos[0]?.toLowerCase();
+    const meta = target && repo ? metadata.get(target.host)?.get(repo) : undefined;
     const version = published ?? (meta?.status === "ok" ? meta.value.latestVersion : undefined);
     if (version) out.set(key, version.replace(/^v(?=\d)/, ""));
   });
@@ -393,16 +435,16 @@ async function resolveLocked(edges: Edge[], byId: Map<string, Node>, host: CodeH
   if (!host.listFiles || !host.readFile) return;
   const texts = new Map<string, Promise<string | undefined>>();
   await pMap(edges, 6, async (edge) => {
-    const repo = byId.get(edge.from)?.repos[0]?.toLowerCase();
-    if (!repo) return;
-    const paths = host.listFiles!(repo);
     for (const p of edge.packages ?? []) {
+      const repo = p.repo ?? byId.get(edge.from)?.repos[0]?.toLowerCase();
+      if (!repo) continue;
+      const paths = host.listFiles!(repo);
       const lock = lockfileFor(paths, p.manifest, p.registry);
       if (!lock) continue;
       const key = `${repo}\n${lock}`;
       if (!texts.has(key)) texts.set(key, host.readFile!(repo, lock));
       const text = await texts.get(key);
-      const version = text ? lockedVersion(lock, text, p.name) : undefined;
+      const version = text ? lockedVersion(lock, text, p.name, p.manifest, p.range) : undefined;
       if (version) p.resolved = version;
     }
     const lead = edge.packages?.[0]?.resolved;
@@ -430,7 +472,18 @@ async function countDownloads(
     (wanted.get(node) ?? wanted.set(node, new Set()).get(node)!).add(`${registry}|${name}`);
   };
   const byId = new Map([...nodeOfRepo.values()].map((n) => [n.id, n]));
-  for (const p of packages.all()) if (!p.supersededBy) want(byId.get(p.node), p.registry, p.name);
+  for (const p of packages.all()) {
+    const node = byId.get(p.node);
+    if (!node || p.supersededBy) continue;
+    const repo = node.repos[0]?.toLowerCase();
+    const read = repo && contents.get(repo);
+    const meta = repo && metas.get(repo);
+    if (!read || (meta && meta.status === "ok" && meta.value.forkOf)) continue;
+    if (read.status === "ok" && read.value.publishes.some((pkg) =>
+      pkg.internal && pkg.manager === p.registry && pkg.name.toLowerCase() === p.name.toLowerCase(),
+    )) continue;
+    want(node, p.registry, p.name);
+  }
   for (const repo of repos) {
     const read = contents.get(repo)!;
     const meta = metas.get(repo)!;
@@ -462,12 +515,12 @@ const SCOPE_ORDER = { runtime: 0, dev: 1, service: 2 } as const;
 const LAG_RISK = { behind_major: 0, behind_minor: 1, ahead: 2, up_to_date: 3, unknown: 4 } as const;
 
 /** Collapse a project's declarations of one target into an edge led by the riskiest. */
-function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string, string>): Edge {
+function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, latest: Map<string, string>): Edge {
   const packages = new Map<string, DeclaredPackage>();
-  for (const { dep, entry } of uses) {
+  for (const { dep, entry, repo } of uses) {
     const newest = latest.get(packageKey(entry));
     const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
-    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}`;
+    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}|${repo ?? ""}`;
     if (packages.has(key)) continue;
     packages.set(key, {
       registry: dep.manager,
@@ -475,6 +528,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
       range: dep.requirements,
       scope: dep.scope,
       manifest: dep.manifest,
+      ...(source.repos.length > 1 && repo ? { repo } : {}),
       ...(newest ? { latest: newest } : {}),
       lag,
       // A retired package can never resolve to its successor, whatever its range says.
@@ -490,7 +544,7 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
   );
   const lead = list[0]!;
   const repo = source.repos[0] ?? source.id;
-  const manifests = [...new Set(list.map((p) => p.manifest))].slice(0, 5);
+  const manifests = [...new Map(list.map((p) => [(p.repo ?? repo) + "\n" + p.manifest, p])).values()].slice(0, 5);
   const curated = new Set(uses.filter((u) => u.dep.curated).map((u) => u.dep.manifest));
   return {
     from: source.id,
@@ -502,9 +556,9 @@ function dependencyEdge(source: Node, to: string, uses: Uses, latest: Map<string
     lag: lead.lag,
     ...(lead.accepts_latest !== undefined ? { accepts_latest: lead.accepts_latest } : {}),
     packages: list,
-    sources: manifests.map((m) => ({
-      ...manifestSource(repo, m),
-      ...(curated.has(m) ? { kind: "curated", note: "overrides/edges.yaml" } : {}),
+    sources: manifests.map((p) => ({
+      ...manifestSource(host, p.repo ?? repo, p.manifest),
+      ...(curated.has(p.manifest) ? { kind: "curated", note: "overrides/edges.yaml" } : {}),
     })),
     confidence: lead.scope === "service" ? 0.7 : lead.registry === "git" ? 0.85 : 0.95,
   };
@@ -572,8 +626,6 @@ async function placeProjects(
       return;
     }
 
-    const repo = n.repos[0]?.toLowerCase();
-    const read = repo ? contents.get(repo) : undefined;
     const place = (status: LinkageStatus, parent?: string): void => {
       n.linkage = status;
       if (parent) attachTo(n, parent, byId);
@@ -581,22 +633,35 @@ async function placeProjects(
     if (shipped) return place("dependency", shipped.to);
     if (copied) return place("fork", copied.to);
     if (n.primary_parent) return place("dependency"); // curated
-    if (!repo) return place("no_repo");
-    if (!read || read.status === "failed") return place("not_checked");
-    if (read.status === "missing") return place("repo_unavailable");
-
-    const path = await host.findSource(repo, CRYPTO_PATH, HASH_TO_CURVE);
-    if (path) {
-      n.sources.push({
-        kind: "source-scan",
-        ref: path,
-        url: `https://github.com/${repo}/blob/HEAD/${path}`,
-        note: "implements NUT-00 hash-to-curve",
-      });
-      return place("own_implementation", "spec");
+    if (!n.repos.length) return place("no_repo");
+    let checked = false;
+    let incomplete = false;
+    let manifests = 0;
+    for (const name of n.repos) {
+      const repo = name.toLowerCase();
+      const read = contents.get(repo);
+      if (!read || read.status === "failed") {
+        incomplete = true;
+        continue;
+      }
+      if (read.status !== "ok") continue;
+      checked = true;
+      manifests += read.value.manifests;
+      const path = await host.findSource(repo, CRYPTO_PATH, HASH_TO_CURVE);
+      if (path) {
+        n.sources.push({
+          kind: "source-scan",
+          ref: path,
+          url: fileUrl(host, repo, path),
+          note: "implements NUT-00 hash-to-curve",
+        });
+        return place("own_implementation", "spec");
+      }
     }
     if (incidental) return place("dependency", incidental.to);
-    place(read.value.manifests === 0 ? "no_manifest" : "no_cashu_dependency");
+    if (incomplete) return place("not_checked");
+    if (!checked) return place("repo_unavailable");
+    place(manifests === 0 ? "no_manifest" : "no_cashu_dependency");
   });
 }
 
@@ -632,11 +697,11 @@ async function followMovedRepos(
 }
 
 function sharesRepo(a: Node, b: Node): boolean {
+  if (a.host !== b.host) return false;
   const repos = new Set(a.repos.map((r) => r.toLowerCase()));
   return b.repos.some((r) => repos.has(r.toLowerCase()));
 }
 
-const CODE_HOST = /^https?:\/\/(www\.)?(github\.com|gitlab\.com|codeberg\.org|git\.cashu\.dev|bitbucket\.org)\//i;
 const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_software"]);
 
 /**
@@ -647,20 +712,25 @@ const HAS_PLATFORM = new Set<Node["type"]>(["wallet", "app", "tool", "mint_softw
 export function applyPresence(
   node: Node,
   meta: RepoMeta,
-  _read: HostRead<RepoContents> | undefined,
+  read: HostRead<RepoContents> | undefined,
   hints: string[],
 ): void {
-  if (meta.topics?.length) node.topics = meta.topics;
-  if (!node.homepage) {
-    if (node.url && !CODE_HOST.test(node.url)) node.homepage = node.url;
-    else if (meta.homepage && /^https?:\/\//i.test(meta.homepage) && !CODE_HOST.test(meta.homepage)) {
-      node.homepage = meta.homepage;
-      node.sources.push({ kind: "repo-homepage", url: meta.homepage, note: "website set on the repo" });
-    }
+  if (meta.topics?.length) node.topics = [...new Set([...(node.topics ?? []), ...meta.topics])];
+  node.homepage ??= projectHomepage(node.url);
+  const site = projectHomepage(meta.homepage);
+  if (!node.homepage && site) {
+    node.homepage = site;
+    node.sources.push({ kind: "repo-homepage", url: site, note: "website set on the repo" });
   }
   if (!HAS_PLATFORM.has(node.type) || node.tags.includes("facet")) return;
+  if (node.sources.some((s) => s.ref === "ontology/projects.yaml" && s.note === "platforms")) return;
   const stated = node.platforms ?? [];
-  const added = hints.filter((p) => !stated.includes(p));
+  const inferred = hints.filter((p) => p !== "cli");
+  // A package with a binary and no app shell is a command-line tool.
+  if (!inferred.length && (hints.includes("cli") || (read?.status === "ok" && read.value.publishes.some((p) => p.cli)))) {
+    if (node.type === "wallet" || node.type === "tool") inferred.push("cli");
+  }
+  const added = inferred.filter((p) => !stated.includes(p));
   if (added.length) {
     node.platforms = [...stated, ...added];
     node.sources.push({ kind: "inferred", note: `platforms: ${added.join(", ")} (from the repo's build files)` });
