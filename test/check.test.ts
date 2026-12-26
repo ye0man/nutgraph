@@ -107,3 +107,12 @@ test("cached responses expire, and a failed refetch is recorded as stale", async
     server.close();
   }
 });
+
+test("missing legacy IDs in another group cannot mask losses or reject retyping", () => {
+  const wallets = Array.from({ length: 10 }, (_, i) => node("old/" + i, "wallet"));
+  const before = { nodes: [...wallets, { type: "tool" }], edges: [] };
+  const apps = wallets.map((n) => ({ ...n, type: "app" as const }));
+  assert.deepEqual(checkGraph(graph([spec, ...apps]), before, [], NOW), []);
+  const replacement = wallets.map((n, i) => i < 3 ? node("new/" + i, "wallet") : n);
+  assert.match(checkGraph(graph([spec, ...replacement]), before, [], NOW)[0]!, /3 of 10 wallet/);
+});

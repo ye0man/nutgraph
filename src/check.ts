@@ -80,18 +80,27 @@ export function checkGraph(
  * must not look like thirty wallets failing to load.
  */
 function lostNodes(before: PreviousGraph["nodes"], after: Array<{ id: string; type: string }>): string[] {
-  // A previous graph that carries no ids can only be compared by count.
-  if (before.some((n) => n.id === undefined)) return shrinkage("node", before, after);
+  // Fall back to counts only for groups whose previous IDs are incomplete.
+  const legacy = new Set(before.filter((n) => !n.id).map((n) => n.type));
   const now = new Set(after.map((n) => n.id));
-  const total = new Map<string, number>();
-  const lost = new Map<string, string[]>();
-  for (const n of before) {
-    total.set(n.type, (total.get(n.type) ?? 0) + 1);
-    if (!now.has(n.id!)) lost.set(n.type, [...(lost.get(n.type) ?? []), n.id!]);
+  const groups = new Map<string, { total: number; lost: number; example?: string }>();
+  for (const { type, id } of before) {
+    if (!id || legacy.has(type)) continue;
+    const group = groups.get(type) ?? { total: 0, lost: 0 };
+    group.total++;
+    if (!now.has(id)) {
+      group.lost++;
+      group.example ??= id;
+    }
+    groups.set(type, group);
   }
-  return [...lost]
-    .filter(([type, gone]) => total.get(type)! >= LIMITS.minGroup && gone.length > total.get(type)! * LIMITS.maxShrink)
-    .map(([type, gone]) => `${gone.length} of ${total.get(type)} ${type} nodes are gone, e.g. ${gone[0]}`);
+  const problems = shrinkage("node", before.filter((n) => legacy.has(n.type)), after);
+  for (const [type, group] of groups) {
+    if (group.total >= LIMITS.minGroup && group.lost > group.total * LIMITS.maxShrink) {
+      problems.push(`${group.lost} of ${group.total} ${type} nodes are gone, e.g. ${group.example}`);
+    }
+  }
+  return problems;
 }
 
 function shrinkage(what: string, before: Array<{ type: string }>, after: Array<{ type: string }>): string[] {
