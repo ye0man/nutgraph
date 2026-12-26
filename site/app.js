@@ -1,4 +1,4 @@
-import { branchTween, mix, placeBranch, sweep, takeFrame } from "./motion.js";
+import { branchTween, mix, placeBranch, sweep, turningPreference, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -383,7 +383,7 @@ function startTurning() {
   });
   const button = $("turn");
   if (!button) return;
-  rotation.on = localStorage.getItem("turn") !== "off";
+  rotation.on = turningPreference();
   const show = () => {
     button.setAttribute("aria-pressed", String(rotation.on));
     button.textContent = rotation.on ? "Stop turning" : "Turn";
@@ -392,7 +392,7 @@ function startTurning() {
   button.hidden = CARD || !matchMedia("(hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches;
   button.addEventListener("click", () => {
     rotation.on = !rotation.on;
-    localStorage.setItem("turn", rotation.on ? "on" : "off");
+    turningPreference(rotation.on);
     show();
   });
 }

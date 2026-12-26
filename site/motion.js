@@ -31,3 +31,14 @@ export function placeBranch(line, geometry, arrive) {
   line.interrupt().attr("d", geometry);
   return arrive ? arrive(line) : line.attr("opacity", 1);
 }
+
+/** Storage can be blocked even when reading the localStorage property itself. */
+export function turningPreference(on, host = window) {
+  try {
+    if (on === undefined) return host.localStorage.getItem("turn") !== "off";
+    host.localStorage.setItem("turn", on ? "on" : "off");
+  } catch {
+    // The control still works in memory for this page.
+  }
+  return on ?? true;
+}

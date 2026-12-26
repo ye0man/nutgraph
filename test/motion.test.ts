@@ -32,3 +32,13 @@ test("a branch restored under Marks has its new geometry before the fade begins"
   });
   assert.ok(arrived);
 });
+
+test("rotation initializes and toggles when browser storage is unavailable", async () => {
+  const { turningPreference } = await import(motion);
+  const denied = { get localStorage() { throw new Error("blocked"); } };
+  assert.equal(turningPreference(undefined, denied), true);
+  assert.equal(turningPreference(false, denied), false);
+  const readOnly = { localStorage: { getItem: () => "off", setItem() { throw new Error("quota"); } } };
+  assert.equal(turningPreference(undefined, readOnly), false);
+  assert.equal(turningPreference(true, readOnly), true);
+});
