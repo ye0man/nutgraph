@@ -300,6 +300,18 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- the map as a picture for link previews (?card) --- */
+/* A flat ground: the page's gradient triples the size of the PNG and adds nothing at this scale. */
+body.card { display: block; overflow: hidden; background: var(--paper); }
+body.card #stub, body.card #tabs, body.card #panel, body.card #boot { display: none; }
+body.card main { position: absolute; inset: 0 0 0 430px; height: auto; }
+#cardmark { position: absolute; left: 64px; top: 50%; width: 380px; transform: translateY(-50%); }
+#cardmark b { display: block; font-size: 62px; line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; }
+#cardmark p { font-size: 25px; line-height: 1.3; margin: 22px 0 34px; text-wrap: balance; }
+#cardmark dl { display: flex; gap: 30px; margin: 0; }
+#cardmark dt { font-size: 40px; line-height: 1; font-weight: 700; font-stretch: 112%; color: var(--green); font-variant-numeric: tabular-nums; }
+#cardmark dd { margin: 6px 0 0; color: var(--soft); font-size: 17px; }
+
 /* --- project status page --- */
 #project { max-width: 860px; padding: 44px 32px 72px; }
 #project h1 {
