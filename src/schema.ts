@@ -69,6 +69,8 @@ export const DeclaredPackage = z.object({
   range: z.string(),
   scope: DependencyScope,
   manifest: z.string(),
+  /** Origin of the manifest for multi-repository projects. */
+  repo: z.string().optional(),
   latest: z.string().optional(),
   lag: SemverLag,
   accepts_latest: z.boolean().optional(),

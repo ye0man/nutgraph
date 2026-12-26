@@ -26,6 +26,8 @@ export interface ProjectOverride {
   primary_parent?: string;
   tier?: number;
   retired?: boolean;
+  /** the project's GitHub repos (owner/name), when its URL is a website or it has more than one; the first is the main one */
+  repos?: string[];
   /** somewhere to try it, when the README and the repo do not say */
   homepage?: string;
   /** where it runs; replaces what would be inferred */
@@ -105,7 +107,7 @@ interface RawEntry {
 
 const LINK_RE = /\[([^\]]*)\]\(([^)\s]+)\)/g;
 /** Link text that says "this is the code for the project named at the start of the line". */
-const REPO_LABEL = /^(github|git|gitlab|codeberg|source|source code|code|repo|repository)$/i;
+const REPO_LABEL = /^((github|git|gitlab|codeberg)( mirror)?|mirror|source|source code|code|repo|repository)$/i;
 const isRepoUrl = (url: string): boolean => Boolean(githubRepoFromUrl(url) ?? forgejoRepoFromUrl(url));
 
 /**
@@ -270,7 +272,12 @@ export function parseReadme(
     let id: string;
     let host: string;
     let repos: string[];
-    if (override) {
+    if (override?.repos?.length) {
+      // Curated: a project whose code the line does not point at, or that lives in several repos.
+      id = normalizeNodeId(override.id);
+      host = "github";
+      repos = override.repos.map(normalizeNodeId);
+    } else if (override) {
       id = normalizeNodeId(override.id);
       [host, repos] = inferHostRepos(id, repoSource);
     } else if (ghRepo) {
