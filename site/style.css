@@ -141,7 +141,7 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 
 /* --- search and key --- */
 #find { position: relative; }
-#search, #controls select, #version {
+#search, #controls select, #version, #q {
   width: 100%; height: 40px; padding: 0 11px; background: var(--sheet);
   border: 1px solid var(--soft); border-radius: 0;
 }
@@ -291,6 +291,39 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #days .tag { flex: none; width: 96px; color: var(--soft); font-size: 14px; padding-top: 2px; }
 #days li a { color: var(--ink); text-decoration: none; }
 #days li a:hover { color: var(--violet); text-decoration: underline; text-underline-offset: 0.18em; }
+/* --- list view --- */
+#list { max-width: 1180px; padding: 44px 32px 72px; }
+#list h1 {
+  font-size: clamp(28px, 4vw, 42px); line-height: 1.05; font-weight: 800; font-stretch: 112%;
+  letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance;
+}
+#list #q { width: 240px; }
+#list #summary { color: var(--soft); margin: 18px 0 8px; }
+#list table { width: 100%; min-width: 760px; border-collapse: collapse; border-top: 1.5px solid var(--ink); }
+#list th { text-align: left; font-weight: 400; padding: 0 16px 0 0; }
+#list th button {
+  background: none; border: 0; padding: 10px 0 8px; color: var(--soft); font: inherit; cursor: pointer; white-space: nowrap;
+}
+#list th button:hover { color: var(--ink); }
+#list th[aria-sort="ascending"] button, #list th[aria-sort="descending"] button { color: var(--ink); font-weight: 600; }
+#list th[aria-sort="ascending"] button::after { content: " \2191"; }
+#list th[aria-sort="descending"] button::after { content: " \2193"; }
+#list td { padding: 10px 16px 10px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+#list td:first-child { max-width: 420px; }
+#list td:first-child a { font-weight: 600; text-decoration: none; }
+#list td:first-child a:hover { text-decoration: underline; }
+#list small { display: block; color: var(--soft); font-size: 13px; }
+#list td:first-child small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#list .num { text-align: right; font-variant-numeric: tabular-nums; }
+#list th.num { padding-right: 16px; }
+#list td:last-child { white-space: nowrap; }
+#list code { font: inherit; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#list .alone { color: var(--soft); }
+#list .lag.behind_major { color: var(--rose); }
+#list .lag.up_to_date { color: var(--green); }
+#list tr.inactive { opacity: 0.7; }
+#list .empty { color: var(--soft); padding: 24px 0; }
+
 /* --- NUT support matrix --- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #matrix { padding: 44px 32px 72px; min-width: 0; max-width: 100vw; box-sizing: border-box; }
@@ -398,6 +431,10 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   #changes { padding: 28px 16px 56px; }
   #compat { padding: 28px 16px 56px; }
   #matrix { padding: 28px 16px 56px; }
+  #list { padding: 28px 16px 56px; }
+  #list #q { width: 100%; }
+  #list table { min-width: 0; }
+  #list th:nth-child(n + 4), #list td:nth-child(n + 4) { display: none; }
   #grid .name { min-width: 132px; max-width: 150px; padding-right: 10px; }
   #rows summary { grid-template-columns: minmax(0, 1fr) 96px; }
   #rows .bar, #rows .verdict { grid-column: 1 / -1; }

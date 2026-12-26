@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nutgraph: every project</title>
+    <meta name="description" content="Every Cashu wallet, library, mint and app in one sortable list: what each is built on, how active it is, and whether it is on the current release of its library." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="nutgraph" />
+    <meta property="og:title" content="nutgraph: every project" />
+    <meta property="og:description" content="Every Cashu wallet, library, mint and app in one sortable list: what each is built on, how active it is, and whether it is on the current release of its library." />
+    <meta property="og:url" content="https://ye0man.github.io/nutgraph/list.html" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://ye0man.github.io/nutgraph/list.html" />
+    <link rel="alternate" type="application/atom+xml" title="nutgraph changes" href="./feed.xml" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./theme.js"></script>
+  </head>
+  <body class="page">
+    <header class="masthead">
+      <a class="wordmark" href="./">nutgraph</a>
+      <nav><a href="./">Map</a><a href="./list.html" aria-current="page">List</a><a href="./matrix.html">NUTs</a><a href="./compat.html">Can I drop it?</a><a href="./impact.html">Impact</a><a href="./changes.html">Changes</a><button type="button" id="theme"><svg viewBox="-10 -10 20 20" aria-hidden="true"><circle r="8" /><path d="M0 -8A8 8 0 0 1 0 8Z" /></svg></button></nav>
+      <p id="stats"></p>
+    </header>
+
+    <main id="list" hidden>
+      <h1>Every project</h1>
+      <form id="controls" role="search">
+        <label>Find <input id="q" type="search" autocomplete="off" placeholder="name, description or repo" /></label>
+        <label>Kind <select id="kind"></select></label>
+        <label>Language <select id="language"></select></label>
+        <label class="check"><input type="checkbox" id="focus" /> Cashu projects only</label>
+        <label class="check"><input type="checkbox" id="inactive" /> Include inactive</label>
+      </form>
+      <p id="summary" aria-live="polite"></p>
+      <div class="scroll">
+        <table>
+          <thead><tr id="head"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note">
+        "Cashu projects only" hides projects where Cashu is one feature of something larger, such as a Nostr client with a wallet tab.
+        Inactive means archived, marked unmaintained, or no commit in a year.
+        Data: <a href="./data/nodes.jsonl">nodes.jsonl</a>, <a href="./data/schema.md">schema</a>
+      </p>
+    </main>
+
+    <div id="boot">Loading projects…</div>
+    <script type="module" src="./list.js"></script>
+  </body>
+</html>
