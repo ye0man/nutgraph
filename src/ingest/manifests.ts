@@ -466,9 +466,16 @@ function swiftRange(kind: string | undefined, value: string | undefined, spec = 
 function parsePodspec(text: string, add: Add): void {
   const code = text.replace(/^\s*#.*$/gm, "");
   if (!/\.vendored_(frameworks?|librar(y|ies))\s*=/.test(code)) return;
-  const repo = githubRepoFromGitUrl(code.match(/\.source\s*=\s*\{[^}]*:git\s*=>\s*["']([^"']+)["']/)?.[1] ?? "");
+  const source = code.match(/(\w+)\.source\s*=\s*\{((?:#\{[^}]*\}|[^}])*)\}/);
+  const hash = source?.[2] ?? "";
+  const repo = githubRepoFromGitUrl(hash.match(/:git\s*=>\s*["']([^"']+)["']/)?.[1] ?? "");
   if (!repo) return;
-  const version = code.match(/\.version\s*=\s*["']v?(\d[\w.+-]*)["']/)?.[1];
+  // The pod is a wrapper. Its own release only identifies the binary when the tag references it.
+  const tag = hash.match(/:tag\s*=>\s*([^,]+)/)?.[1]?.trim();
+  const literal = tag?.match(/^["']v?(\d[\w.+-]*)["']$/)?.[1];
+  const ref = tag?.replace(/^"v?#\{(.+)\}"$/, "$1").replace(/\.to_s$/, "");
+  const wrapper = code.match(/(\w+)\.version\s*=\s*["']v?(\d[\w.+-]*)["']/);
+  const version = literal ?? (ref === source?.[1] + ".version" && wrapper?.[1] === source?.[1] ? wrapper?.[2] : undefined);
   add("git", repo, version ? `=${version}` : "git:vendored", "runtime", repo);
 }
 
