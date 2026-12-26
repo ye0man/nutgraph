@@ -270,6 +270,7 @@ async function resolvePass(
     for (const to of targets.keys()) dependents.set(to, (dependents.get(to) ?? 0) + 1);
   }
 
+  await resolveLocked(declared, byId, host);
   const edges: Edge[] = [];
   for (const [from, targets] of declared) {
     const source = byId.get(from)!;
@@ -278,7 +279,6 @@ async function resolvePass(
     group.forEach((e, i) => (e.role = i === 0 ? "primary" : "secondary"));
     edges.push(...group);
   }
-  await resolveLocked(edges, byId, host);
   await countDownloads(repos, contents, metas, nodeOfRepo, packages, refresh);
   const all = [...edges, ...forkEdges];
   await placeProjects(nodes.filter(mine), all, contents, byId, host);
@@ -390,7 +390,7 @@ function manifestSource(host: CodeHost, repo: string, manifest: string, note?: s
   };
 }
 
-type Uses = Array<{ dep: RawDependency; entry: PackageEntry }>;
+type Uses = Array<{ dep: RawDependency; entry: PackageEntry; resolved?: string }>;
 type Declared = Map<string, Map<string, Uses>>;
 
 function addUse(declared: Declared, from: string, to: string, use: Uses[number]): void {
@@ -427,24 +427,22 @@ async function latestVersions(
  * What each dependent actually ships: the version its lockfile pins. A range
  * says what a fresh install would pick; the lockfile says what is deployed.
  */
-async function resolveLocked(edges: Edge[], byId: Map<string, Node>, host: CodeHost): Promise<void> {
+async function resolveLocked(declared: Declared, byId: Map<string, Node>, host: CodeHost): Promise<void> {
   if (!host.listFiles || !host.readFile) return;
   const texts = new Map<string, Promise<string | undefined>>();
-  await pMap(edges, 6, async (edge) => {
-    const repo = byId.get(edge.from)?.repos[0]?.toLowerCase();
+  await pMap([...declared], 6, async ([from, targets]) => {
+    const repo = byId.get(from)?.repos[0]?.toLowerCase();
     if (!repo) return;
     const paths = host.listFiles!(repo);
-    for (const p of edge.packages ?? []) {
-      const lock = lockfileFor(paths, p.manifest, p.registry);
+    for (const use of [...targets.values()].flat()) {
+      const { dep } = use;
+      const lock = lockfileFor(paths, dep.manifest, dep.manager);
       if (!lock) continue;
-      const key = `${repo}\n${lock}`;
+      const key = repo + "\n" + lock;
       if (!texts.has(key)) texts.set(key, host.readFile!(repo, lock));
       const text = await texts.get(key);
-      const version = text ? lockedVersion(lock, text, p.name, p.manifest, p.range) : undefined;
-      if (version) p.resolved = version;
+      if (text) use.resolved = lockedVersion(lock, text, dep.name, dep.manifest, dep.requirements);
     }
-    const lead = edge.packages?.[0]?.resolved;
-    if (lead) edge.resolved_version = lead;
   });
 }
 
@@ -508,14 +506,14 @@ async function countDownloads(
 }
 
 const SCOPE_ORDER = { runtime: 0, dev: 1, service: 2 } as const;
-const LAG_RISK = { behind_major: 0, behind_minor: 1, ahead: 2, up_to_date: 3, unknown: 4 } as const;
+const LAG_RISK = { behind_major: 0, behind_minor: 1, behind_patch: 2, ahead: 3, up_to_date: 4, unknown: 5 } as const;
 
 /** Collapse a project's declarations of one target into an edge led by the riskiest. */
 function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, latest: Map<string, string>): Edge {
   const packages = new Map<string, DeclaredPackage>();
-  for (const { dep, entry } of uses) {
+  for (const { dep, entry, resolved } of uses) {
     const newest = latest.get(packageKey(entry));
-    const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
+    const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager, resolved);
     const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}`;
     if (packages.has(key)) continue;
     packages.set(key, {
@@ -524,6 +522,7 @@ function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, la
       range: dep.requirements,
       scope: dep.scope,
       manifest: dep.manifest,
+      ...(resolved ? { resolved } : {}),
       ...(newest ? { latest: newest } : {}),
       lag,
       // A retired package can never resolve to its successor, whatever its range says.
@@ -547,6 +546,7 @@ function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, la
     type: "depends_on",
     scope: [...new Set(list.map((p) => p.scope))],
     declared_range: lead.range,
+    ...(lead.resolved ? { resolved_version: lead.resolved } : {}),
     ...(lead.latest ? { latest_at_build: lead.latest } : {}),
     lag: lead.lag,
     ...(lead.accepts_latest !== undefined ? { accepts_latest: lead.accepts_latest } : {}),
