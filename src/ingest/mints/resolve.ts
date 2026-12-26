@@ -258,6 +258,8 @@ export async function resolveMints(
     const hint = allowFallback ? implementationToNode(candidate.implementation, softwareAliases) : undefined;
     const software = live ?? hint ?? (allowFallback ? detectSoftware(info.name, softwareAliases) : undefined);
     const recommenders = recommenderCounts.get(info.pubkey);
+    const endpoint = `${info.url}/v1/info`;
+    const evidence: SourceRef = { kind: "mint-probe", ref: endpoint, url: endpoint };
     addMint(
       `mint:${info.pubkey}`,
       info.name ?? candidate.name ?? new URL(info.url).host,
@@ -266,9 +268,9 @@ export async function resolveMints(
       software,
       version || (hint ? candidate.version : undefined),
       info.nuts,
-      dedupeSources([...candidate.sources, { kind: "mint-probe", ref: `${info.url}/v1/info` }]),
+      dedupeSources([...candidate.sources, evidence]),
       recommenders !== undefined ? { recommenders } : {},
-      { kind: "mint-probe", ref: `${info.url}/v1/info` },
+      evidence,
       hint ? candidate.softwareSource : undefined,
       {
         // What the mint says about itself; a directory's word only where it said nothing.

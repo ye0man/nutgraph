@@ -9,7 +9,8 @@ it; release tooling and agent context are the others.
 
 > **Live site: https://ye0man.github.io/nutgraph/**
 >
-> Four views: the [map](https://ye0man.github.io/nutgraph/),
+> Five views: the [map](https://ye0man.github.io/nutgraph/),
+> [who supports which NUT](https://ye0man.github.io/nutgraph/matrix.html),
 > [release impact](https://ye0man.github.io/nutgraph/impact.html),
 > [can I drop it?](https://ye0man.github.io/nutgraph/compat.html) and
 > [what changed](https://ye0man.github.io/nutgraph/changes.html). The data is
