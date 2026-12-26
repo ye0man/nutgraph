@@ -642,7 +642,7 @@ function draw(was, time) {
   const turned = spin > Math.PI ? spin - 2 * Math.PI : spin;
   if (!whole && turned) {
     if (still) setSpin(0);
-    else move.tween("unwind", () => (t) => setSpin(turned * (1 - t)));
+    else move.tween("unwind", () => (t) => current() && setSpin(turned * (1 - t)));
   }
   move.on("end.settle", () => {
     if (!current()) return;
@@ -739,10 +739,13 @@ function draw(was, time) {
 
   // Building several hundred names and marks in one go is what made a view change
   // open with a stall. Spread it over the frames in which they are still unseen.
+  // On a machine where every frame is slow to paint, a few per frame would take
+  // longer than the move: past the point where arrivals appear, the rest go in at once.
   const pending = [...nodeEnter];
+  const due = performance.now() + time * 0.3;
   const fill = () => {
     if (!current()) return;
-    const stop = performance.now() + 5;
+    const stop = performance.now() > due ? Infinity : performance.now() + 5;
     while (pending.length && performance.now() < stop) {
       const el = pending.shift();
       drawNode.call(el, el.__data__);
