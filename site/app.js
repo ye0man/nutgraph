@@ -1,3 +1,4 @@
+import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
 import { rosette, seal } from "./guilloche.js";
@@ -77,7 +78,11 @@ fetch("./graph.json")
     const total = [...family.values()].flat().length + unplaced.length;
     showFreshness($("stats"), g.generated_at, `${total} active projects and mints, `);
     if (CARD) drawCard(g);
-    else wireTime();
+    else wireTime($, (until, record) => {
+      state.until = until;
+      applyTime();
+      if (record) remember(false);
+    });
     $("boot").remove();
     openFromUrl(false);
     addEventListener("popstate", () => openFromUrl(true));
@@ -629,7 +634,7 @@ function reveal(n) {
 function light() {
   const active = state.hover ?? state.selected;
   // In a branch the centre relates to everything, so lighting it would say nothing.
-  const on = Boolean(active) && active._radius !== undefined && (isWhole() || active !== state.root);
+  const on = Boolean(active) && alive(active, state.until) && active._radius !== undefined && (isWhole() || active !== state.root);
   world.classed("quiet", on);
   relations.selectAll("path").remove();
   if (!on) return;
@@ -649,6 +654,7 @@ function light() {
   const others = [];
   for (const e of active.type === "spec" ? [] : edgesOf.get(active.id)) {
     const other = byId.get(e.from === active.id ? e.to : e.from);
+    if (!linkAlive(active, other, state.until)) continue;
     if (other._radius === undefined || active._parent === other.id || other._parent === active.id) continue;
     lit.add(other.id);
     others.push({ e, other });
@@ -812,7 +818,7 @@ function describe(n) {
   const facts = [
     ["Stars", m.stars],
     ["Contributors", m.contributors],
-    ["Downloads last month", m.downloads && m.downloads.toLocaleString("en-GB")],
+    ["Downloads last month", m.downloads?.toLocaleString("en-GB")],
     ["Last commit", m.last_commit && ago(m.last_commit)],
     ["Last release", m.last_release && ago(m.last_release)],
     ["Recommended on Nostr by", m.recommenders],
@@ -902,6 +908,7 @@ function buildKey() {
       else state.hidden.delete(b.dataset.kind);
       b.setAttribute("aria-pressed", String(!hide));
       applyFilter();
+      applyTime();
     });
   }
 
@@ -924,82 +931,20 @@ function buildKey() {
 
 // ---- growth over time ----------------------------------------------------------
 
-/** Cashu's first code; repos older than this were something else before they did Cashu. */
-const EPOCH = "2022-09";
-const months = [];
-
-/** The month a project's repo was created, "2024-03". Undated things have always been there. */
-const bornIn = (n) => (n.created_at ?? n.metrics?.created_at ?? "").slice(0, 7);
-
-/**
- * Is this on the map as of the chosen month? Mints carry no start date, so they
- * are only shown for today rather than guessed at.
- */
-function alive(n) {
-  if (!state.until) return true;
-  if (n.type === "mint_instance") return false;
-  return bornIn(n) <= state.until;
-}
-
 /** Fade out what did not exist yet. A link needs both of its ends. */
 function applyTime() {
-  world?.selectAll(".node").classed("unborn", (n) => !alive(n));
-  world?.selectAll(".branch").classed("unborn", (n) => !alive(n) || !alive(byId.get(n._home) ?? n));
+  world?.selectAll(".node").classed("unborn", (n) => !alive(n, state.until));
+  world?.selectAll(".branch").classed("unborn", (n) => !linkAlive(n, byId.get(n._parent), state.until));
+  // Recompute non-tree links as well when a selected endpoint changes visibility.
+  if (state.root && (state.selected || state.hover)) light();
   const out = $("asof");
   if (!out) return;
-  const count = shown.filter((n) => n._leaf && n.type !== "mint_instance" && alive(n)).length;
+  const projects = state.root && !isWhole() ? [state.root, ...shown] : shown;
+  const count = projectCount(projects, state.until, state.hidden);
   const when = state.until
     ? new Date(`${state.until}-15T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
     : "Today";
   out.textContent = `${when} · ${count} project${count === 1 ? "" : "s"}${state.until ? " of today's, by when each began" : ""}`;
-}
-
-function wireTime() {
-  const now = new Date().toISOString().slice(0, 7);
-  let [y, m] = EPOCH.split("-").map(Number);
-  for (let month = EPOCH; month <= now; month = `${y}-${String(m).padStart(2, "0")}`) {
-    months.push(month);
-    if (m === 12) y++;
-    m = (m % 12) + 1;
-  }
-  const slider = $("when");
-  const play = $("play");
-  slider.max = String(months.length - 1);
-  const wanted = months.indexOf(new URLSearchParams(location.search).get("until"));
-  slider.value = String(wanted >= 0 ? wanted : months.length - 1);
-  let timer;
-  const stop = () => {
-    clearInterval(timer);
-    timer = undefined;
-    play.textContent = "Play";
-  };
-  const show = (i, record = true) => {
-    slider.value = String(i);
-    // The last step is today, with nothing hidden.
-    state.until = i >= months.length - 1 ? null : months[i];
-    slider.setAttribute("aria-valuetext", state.until ?? "today");
-    applyTime();
-    if (record) remember(false);
-  };
-  slider.addEventListener("input", () => {
-    stop();
-    show(Number(slider.value));
-  });
-  play.addEventListener("click", () => {
-    if (timer) return stop();
-    let i = Number(slider.value) >= months.length - 1 ? 0 : Number(slider.value);
-    show(i, false);
-    play.textContent = "Pause";
-    timer = setInterval(() => {
-      if (++i >= months.length - 1) stop();
-      show(Math.min(i, months.length - 1), !timer);
-    }, 140);
-  });
-  // Someone who has asked for less motion gets the slider, which moves only when they move it.
-  play.hidden = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("time").addEventListener("submit", (ev) => ev.preventDefault());
-  $("time").hidden = false;
-  show(Number(slider.value), false);
 }
 
 function applyFilter() {
