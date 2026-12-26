@@ -80,7 +80,7 @@ real, rebuild with `npm run build -- --force`.
 
 Every build writes a dated snapshot to `snapshots/`. A snapshot is not the whole
 graph: it keeps only what later comparisons read (each node's id, type, name,
-status, linkage and, for mints, software and version; each dependency's range
+status, linkage and, for mints, probe success, software and version; each dependency's range
 and newest release; what each mint runs), as one row per line. That is about 65
 KB a night, around 24 MB a year. The full graph for any past date is in the git
 history of `site/graph.json`:
