@@ -39,8 +39,22 @@ test("only retained Nostr wallet IDs count as reclassified during the app migrat
   const before = graph([spec, ...wallets]);
   const migrated = wallets.map((n, i) => i < 6 ? { ...n, type: "app" as const } : n);
   assert.deepEqual(check(graph([spec, ...migrated]), before), []);
-  assert.match(check(graph([spec, ...wallets.slice(6)]), before)[0]!, /wallet nodes fell/);
-  assert.match(check(graph([spec, ...migrated.slice(0, 10)]), before)[0]!, /wallet nodes fell/);
+  assert.match(check(graph([spec, ...wallets.slice(6)]), before)[0]!, /wallet nodes are gone/);
+  assert.match(check(graph([spec, ...migrated.slice(0, 10)]), before)[0]!, /wallet nodes are gone/);
+});
+
+test("reclassifying projects is not losing them", () => {
+  const wallets = (n: number, type: Node["type"] = "wallet") => Array.from({ length: n }, (_, i) => node(`w/${i}`, type));
+  const before = graph([spec, ...wallets(100)]);
+  // Thirty wallets become apps: every project is still there.
+  const retyped = graph([spec, ...wallets(100).map((n, i) => (i < 30 ? { ...n, type: "app" as const } : n))]);
+  assert.deepEqual(check(retyped, before), []);
+  // Thirty wallets vanish: that is a loss, whatever else was added.
+  const lost = graph([spec, ...wallets(100).slice(30), ...Array.from({ length: 40 }, (_, i) => node(`new/${i}`, "wallet"))]);
+  assert.match(check(lost, before)[0]!, /30 of 100 wallet nodes are gone/);
+  // A previous graph with no ids falls back to comparing counts.
+  const old = { nodes: wallets(100).map((n) => ({ type: n.type })), edges: [] };
+  assert.match(checkGraph(graph([spec, ...wallets(50)]), old, [], NOW)[0]!, /wallet nodes fell from 100 to 50/);
 });
 
 test("frozen inputs are refused, even though the file is new", () => {
@@ -55,7 +69,7 @@ test("outages, shrinkage, dangling edges and bad shapes are refused", () => {
   assert.match(check(graph([spec], [uses("spec", "ghost")]))[0]!, /missing nodes/);
   assert.match(check({ ...graph([spec]), nodes: [{ id: 1 }] })[0]!, /schema/);
   const apps = (n: number) => Array.from({ length: n }, (_, i) => node(`a/${i}`, "app"));
-  assert.match(check(graph([spec, ...apps(50)]), graph([spec, ...apps(100)]))[0]!, /fell from 100 to 50/);
+  assert.match(check(graph([spec, ...apps(50)]), graph([spec, ...apps(100)]))[0]!, /50 of 100 app nodes are gone, e\.g\. a\/50/);
   assert.deepEqual(check(graph([spec, ...apps(95)]), graph([spec, ...apps(100)])), []);
   const broken = checkGraph(graph([spec]), undefined, [{ code: "FETCH_FAILED", severity: "error", subject: "README", detail: "x" }], NOW);
   assert.match(broken[0]!, /FETCH_FAILED/);
@@ -103,4 +117,13 @@ test("cached responses expire, and a failed refetch is recorded as stale", async
   } finally {
     server.close();
   }
+});
+
+test("missing legacy IDs in another group cannot mask losses or reject retyping", () => {
+  const wallets = Array.from({ length: 10 }, (_, i) => node("old/" + i, "wallet"));
+  const before = { nodes: [...wallets, { type: "tool" }], edges: [] };
+  const apps = wallets.map((n) => ({ ...n, type: "app" as const }));
+  assert.deepEqual(checkGraph(graph([spec, ...apps]), before, [], NOW), []);
+  const replacement = wallets.map((n, i) => i < 3 ? node("new/" + i, "wallet") : n);
+  assert.match(checkGraph(graph([spec, ...replacement]), before, [], NOW)[0]!, /3 of 10 wallet/);
 });
