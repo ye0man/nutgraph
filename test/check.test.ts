@@ -32,6 +32,17 @@ test("a healthy graph passes", () => {
   assert.deepEqual(check(graph([spec, node("a/b", "app")])), []);
 });
 
+test("only retained Nostr wallet IDs count as reclassified during the app migration", () => {
+  const wallets = Array.from({ length: 20 }, (_, i) => ({
+    ...node("w/" + i, "wallet"), category: i < 6 ? "Wallets - Nostr NIP-60/61 support" : "Wallets",
+  }));
+  const before = graph([spec, ...wallets]);
+  const migrated = wallets.map((n, i) => i < 6 ? { ...n, type: "app" as const } : n);
+  assert.deepEqual(check(graph([spec, ...migrated]), before), []);
+  assert.match(check(graph([spec, ...wallets.slice(6)]), before)[0]!, /wallet nodes fell/);
+  assert.match(check(graph([spec, ...migrated.slice(0, 10)]), before)[0]!, /wallet nodes fell/);
+});
+
 test("frozen inputs are refused, even though the file is new", () => {
   // The real failure: generated nightly until December from October's cache.
   const [problem] = check(graph([spec], [], { newest_activity: "2026-10-09T12:02:17Z" }));

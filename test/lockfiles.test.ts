@@ -13,6 +13,7 @@ test("the lockfile beside a manifest governs it, else the workspace root's", () 
   assert.equal(lockfileFor(paths, "apps/api/package.json", "npm"), "apps/api/yarn.lock");
   assert.equal(lockfileFor(paths, "crates/x/Cargo.toml", "crates"), "Cargo.lock");
   assert.equal(lockfileFor(paths, "pyproject.toml", "pypi"), undefined);
+  assert.equal(lockfileFor(["Cargo.lock", "rust/Cargo.lock"], "rust/lib/Cargo.toml", "crates"), "rust/Cargo.lock");
   assert.equal(lockfileFor([], "package.json", "npm"), undefined);
 });
 
@@ -29,7 +30,8 @@ test("each lockfile format gives the pinned version", () => {
   assert.equal(lockedVersion("package-lock.json", "not json", "@cashu/cashu-ts"), undefined);
 
   const pnpm = "packages:\n\n  '@cashu/cashu-ts@4.11.0':\n    resolution: {}\n  /@cashu/cashu-ts@3.6.1(typescript@5):\n    resolution: {}\n  '@cashu/crypto@0.3.4':\n";
-  assert.equal(lockedVersion("pnpm-lock.yaml", pnpm, "@cashu/cashu-ts"), "4.11.0");
+  assert.equal(lockedVersion("pnpm-lock.yaml", pnpm, "@cashu/cashu-ts"), undefined);
+  assert.equal(lockedVersion("pnpm-lock.yaml", pnpm, "@cashu/cashu-ts", "package.json", "^3"), "3.6.1");
 
   const yarn = '"@cashu/cashu-ts@^4.7.2":\n  version "4.15.0"\n  resolved "https://x"\n\n"@cashu/crypto@^0.3":\n  version "0.3.4"\n';
   assert.equal(lockedVersion("yarn.lock", yarn, "@cashu/cashu-ts"), "4.15.0");
@@ -111,4 +113,19 @@ test("a project in several repos adds up its counts and keeps its newest dates, 
     assert.equal(node.metrics.created_at, "2024-01-01T00:00:00Z");
     assert.equal(node.language, "swift");
   }
+});
+
+test("workspace pins take precedence and incompatible or ambiguous versions stay unknown", () => {
+  const npm = JSON.stringify({ packages: {
+    "node_modules/core": { version: "4.0.0" },
+    "apps/web/node_modules/core": { version: "3.0.0" },
+  } });
+  assert.equal(lockedVersion("package-lock.json", npm, "core", "apps/web/package.json", "^3"), "3.0.0");
+  assert.equal(lockedVersion("package-lock.json", npm, "core", "apps/api/package.json", "^3"), undefined);
+  const pnpm = "importers:\n  apps/web:\n    dependencies:\n      core: {version: 3.1.0}\npackages:\n  core@3.2.0: {}";
+  assert.equal(lockedVersion("pnpm-lock.yaml", pnpm, "core", "apps/web/package.json", "^3"), "3.1.0");
+  const cargo = [ "0.2.1", "0.2.3", "0.3.1" ].map((v) =>
+    '[[package]]\nname = "cdk"\nversion = "' + v + '"\n').join("");
+  assert.equal(lockedVersion("Cargo.lock", cargo, "cdk", "Cargo.toml", "0.2"), undefined);
+  assert.equal(lockedVersion("Cargo.lock", cargo, "cdk", "Cargo.toml", "0.3"), "0.3.1");
 });

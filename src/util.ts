@@ -291,6 +291,15 @@ export function forgejoRepoFromUrl(url: string): string | undefined {
   return `${m[1]}/${m[2]}`.replace(/\.git$/, "");
 }
 
+/** A public project site or store link, excluding repository hosts. */
+export function projectHomepage(value?: string): string | undefined {
+  const site = value?.trim();
+  if (!site || !/^https?:\/\//i.test(site) || !URL.canParse(site)) return undefined;
+  const host = new URL(site).hostname.replace(/^www\./, "");
+  return ["github.com", "gitlab.com", "codeberg.org", "git.cashu.dev", "bitbucket.org"].includes(host)
+    ? undefined : site;
+}
+
 export function nowIso(): string {
   return new Date().toISOString();
 }
