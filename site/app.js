@@ -1,3 +1,4 @@
+import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
 import { rosette, seal } from "./guilloche.js";
@@ -29,7 +30,7 @@ const FRAME = 212;
 
 const $ = (id) => document.getElementById(id);
 const svg = d3.select("#stage");
-const state = { root: null, selected: null, hover: null, hidden: new Set() };
+const state = { root: null, selected: null, hover: null, hidden: new Set(), until: null };
 let graph, byId, visible, edgesOf, unplaced;
 /** hub id -> what is built on it, over the whole graph */
 let family;
@@ -78,6 +79,11 @@ fetch("./graph.json")
     const total = [...family.values()].flat().length + unplaced.length;
     showFreshness($("stats"), g.generated_at, `${total} active projects and mints, `);
     if (CARD) drawCard(g);
+    else wireTime($, (until, record) => {
+      state.until = until;
+      applyTime();
+      if (record) remember(false);
+    });
     $("boot").remove();
     openFromUrl(false);
     addEventListener("popstate", () => openFromUrl(true));
@@ -460,6 +466,7 @@ function enter(root, { animate = true, record = true } = {}) {
   things.selectAll(".node text").attr("opacity", still ? 1 : 0).transition().delay(time * 0.55).duration(time * 0.4).attr("opacity", 1);
 
   applyFilter();
+  applyTime();
   thin();
   refreshKey();
   buildTabs();
@@ -628,7 +635,7 @@ function reveal(n) {
 function light() {
   const active = state.hover ?? state.selected;
   // In a branch the centre relates to everything, so lighting it would say nothing.
-  const on = Boolean(active) && active._radius !== undefined && (isWhole() || active !== state.root);
+  const on = Boolean(active) && alive(active, state.until) && active._radius !== undefined && (isWhole() || active !== state.root);
   world.classed("quiet", on);
   relations.selectAll("path").remove();
   if (!on) return;
@@ -648,6 +655,7 @@ function light() {
   const others = [];
   for (const e of active.type === "spec" ? [] : edgesOf.get(active.id)) {
     const other = byId.get(e.from === active.id ? e.to : e.from);
+    if (!linkAlive(active, other, state.until)) continue;
     if (other._radius === undefined || active._parent === other.id || other._parent === active.id) continue;
     lit.add(other.id);
     others.push({ e, other });
@@ -704,6 +712,7 @@ function remember(push) {
   const set = (key, value) => (value ? url.searchParams.set(key, value) : url.searchParams.delete(key));
   set("view", isWhole() ? "" : state.root.id);
   set("node", state.selected?.id);
+  set("until", state.until);
   history[push ? "pushState" : "replaceState"](null, "", url);
 }
 
@@ -810,7 +819,7 @@ function describe(n) {
   const facts = [
     ["Stars", m.stars],
     ["Contributors", m.contributors],
-    ["Downloads last month", m.downloads && m.downloads.toLocaleString("en-GB")],
+    ["Downloads last month", m.downloads?.toLocaleString("en-GB")],
     ["Last commit", m.last_commit && ago(m.last_commit)],
     ["Last release", m.last_release && ago(m.last_release)],
     ["Recommended on Nostr by", m.recommenders],
@@ -900,6 +909,7 @@ function buildKey() {
       else state.hidden.delete(b.dataset.kind);
       b.setAttribute("aria-pressed", String(!hide));
       applyFilter();
+      applyTime();
     });
   }
 
@@ -918,6 +928,24 @@ function buildKey() {
     );
     moveTo(fit());
   });
+}
+
+// ---- growth over time ----------------------------------------------------------
+
+/** Fade out what did not exist yet. A link needs both of its ends. */
+function applyTime() {
+  world?.selectAll(".node").classed("unborn", (n) => !alive(n, state.until));
+  world?.selectAll(".branch").classed("unborn", (n) => !linkAlive(n, byId.get(n._parent), state.until));
+  // Recompute non-tree links as well when a selected endpoint changes visibility.
+  if (state.root && (state.selected || state.hover)) light();
+  const out = $("asof");
+  if (!out) return;
+  const projects = state.root && !isWhole() ? [state.root, ...shown] : shown;
+  const count = projectCount(projects, state.until, state.hidden);
+  const when = state.until
+    ? new Date(`${state.until}-15T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+    : "Today";
+  out.textContent = `${when} · ${count} project${count === 1 ? "" : "s"}${state.until ? " of today's, by when each began" : ""}`;
 }
 
 function applyFilter() {

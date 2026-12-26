@@ -43,6 +43,12 @@
     <main>
       <svg id="stage" role="img" aria-label="Radial map of Cashu projects around the protocol spec. Use search to reach any project."></svg>
       <nav id="tabs" aria-label="Branches"></nav>
+      <form id="time" hidden>
+        <button type="button" id="play">Play</button>
+        <label class="sr" for="when">Show the map as it stood in</label>
+        <input type="range" id="when" min="0" step="1" />
+        <output id="asof" for="when"></output>
+      </form>
       <aside id="panel" hidden></aside>
     </main>
 
