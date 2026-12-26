@@ -1,5 +1,6 @@
 import type { Node } from "../schema.js";
 import {
+  APP_INTEGRATION_WEIGHT,
   COMMIT_WINDOW_DAYS,
   DESCRIBED_FOCUS,
   FEATURE_FOCUS,
@@ -33,6 +34,7 @@ const CASHU_SECTION = /^(Wallets|Mints|Libraries|Tools)( \/|$)/;
 
 const CASHU_TOPIC = /^(cashu|ecash|e-cash|cashu-.+|.+-cashu|nuts?|chaumian-ecash|nutzaps?)$/;
 const CASHU_WORD = /\b(cashu|e-?cash|nutzaps?|NUT-\d\d)\b/i;
+const PAYMENT_TAGS = new Set(["ai-payments", "http-402", "lightning-address", "redeem", "locked-tokens"]);
 
 /**
  * How much of a project is about Cashu, from 1 (it is a Cashu project) down to
@@ -42,16 +44,24 @@ const CASHU_WORD = /\b(cashu|e-?cash|nutzaps?|NUT-\d\d)\b/i;
  *   1.0   it is part of the protocol's own stack, or its name, its repo's name
  *         or the topics its owner chose say Cashu, or awesome-cashu files it
  *         under a Cashu-first section, or it carries its own NUT-00 code
- *   0.85  its description names Cashu or ecash
+ *   0.85  its description or an app topic names Cashu or ecash
  *   0.7   none of the above (FEATURE_FOCUS)
  */
 export function cashuFocus(n: Node): number {
   if (STRUCTURAL.has(n.type) || n.tags.includes("facet")) return 1;
-  if (CASHU_NAME.test(n.name) || n.repos.some((r) => CASHU_NAME.test(r.split("/")[1] ?? ""))) return 1;
-  if ((n.topics ?? []).some((t) => CASHU_TOPIC.test(t))) return 1;
+  const names = [n.name, ...n.repos.map((r) => r.split("/")[1] ?? "")];
+  const tagged = (n.topics ?? []).some((t) => CASHU_TOPIC.test(t));
+  const described = CASHU_WORD.test(n.description ?? "");
+  if (n.type === "app") {
+    // A social client can advertise Cashu among many other integrations. Require
+    // a payment-specific category to treat its topic as primary evidence.
+    if (names.some((name) => /cashu|e-?cash/i.test(name))) return 1;
+    if ((described || tagged) && names.some((name) => /nut|mint/i.test(name))) return 1;
+    if (tagged && n.tags.some((tag) => PAYMENT_TAGS.has(tag))) return 1;
+  } else if (tagged || names.some((name) => CASHU_NAME.test(name))) return 1;
   if (CASHU_SECTION.test(n.category ?? "")) return 1;
   if (n.linkage === "own_implementation" && n.type !== "app") return 1;
-  if (CASHU_WORD.test(n.description ?? "")) return DESCRIBED_FOCUS;
+  if (described || tagged) return DESCRIBED_FOCUS;
   return FEATURE_FOCUS;
 }
 
@@ -144,6 +154,8 @@ export function computeScores(nodes: Node[]): void {
   for (const n of nodes) {
     const rm = raws.get(n.id) ?? {};
     const p = pcts.get(n.id) ?? {};
+    const focus = cashuFocus(n);
+    n.scores.focus = focus;
     if (Object.keys(rm).length === 0) continue;
 
     const popularity = weighted(rm, p, POPULARITY_KEYS);
@@ -154,10 +166,10 @@ export function computeScores(nodes: Node[]): void {
       ["stars", "contributors", "forks", "downloads", "commitRecency", "releaseRecency"],
     );
 
-    const focus = cashuFocus(n);
     let rank: number | undefined;
     if (rankRaw !== undefined) {
       let r = rankRaw * focus;
+      if (n.type === "app" && focus < 1) r *= APP_INTEGRATION_WEIGHT;
       if (n.metrics.archived) r *= PENALTIES.archived;
       if (n.status === "unmaintained") r *= PENALTIES.unmaintained;
       const days = daysSince(n.metrics.last_commit);
@@ -173,7 +185,6 @@ export function computeScores(nodes: Node[]): void {
       popularity: popularity !== undefined ? round(popularity) : undefined,
       freshness: freshness !== undefined ? round(freshness) : undefined,
       rank: rank !== undefined ? round(rank) : undefined,
-      focus,
     };
   }
 

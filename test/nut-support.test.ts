@@ -6,6 +6,17 @@ import { Node } from "../src/schema.js";
 
 const node = (id: string): Node => Node.parse({ id, type: "wallet", name: id, repos: [id], status: "active" });
 const nuts = new Set(["NUT-00", "NUT-07"]);
+
+test("malformed NUT ids cannot become claims for a different NUT", async (t) => {
+  const values = ["NUT-100", "not-07", "7x", 1.5, [7], "NUT-07", "00", 10];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ roles: { wallet: { nuts: values } } }));
+  const dq = new DataQualityLog();
+  const edges = await resolveNutSupport([node("example/app")], new Set([...nuts, "NUT-10", "NUT-01"]), dq, true,
+    { hasFile: () => true });
+  assert.deepEqual(edges.map((e) => e.to), ["NUT-07", "NUT-00", "NUT-10"]);
+  assert.equal(dq.all.filter((i) => i.code === "NUT_SUPPORT_UNKNOWN_NUT").length, 5);
+});
 const yaml = 'repo: x\nroles:\n  wallet: { nuts: ["00", 7, "99"] }\n';
 
 test("any repo that ships the file is read, and only those are fetched", async (t) => {
