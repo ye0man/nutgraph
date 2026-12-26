@@ -14,7 +14,7 @@ import { path, readJson, writeText } from "../util.js";
  */
 
 export const NODE_FIELDS = ["id", "type", "name", "status", "linkage", "software", "software_version", "probed"] as const;
-export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_build", "package", "version", "version_source"] as const;
+export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_build", "package", "version", "version_source", "resolved", "scope"] as const;
 /** Edges a comparison reads: who depends on what at which version, and what each mint runs. */
 const KEPT_EDGES = new Set(["depends_on", "runs"]);
 
@@ -34,7 +34,8 @@ export interface SnapEdge {
   type: string;
   declared_range?: string;
   latest_at_build?: string;
-  packages?: Array<{ name: string }>;
+  packages?: Array<{ name: string; scope?: string }>;
+  resolved_version?: string;
   sources?: Array<{ ref?: string; kind?: string }>;
 }
 export interface Snapshot {
@@ -102,6 +103,9 @@ export function slim(graph: FullFile): SlimFile {
           text((e.packages as Array<{ name?: string }> | undefined)?.[0]?.name),
           e.type === "runs" ? runsVersion(e) : null,
           e.type === "runs" ? text((e.sources as SnapEdge["sources"])?.[0]?.kind) : null,
+          // What the project's lockfile pins, and whether it ships with the dependency at all.
+          text(e.resolved_version),
+          text((e.packages as Array<{ scope?: string }> | undefined)?.[0]?.scope),
         ]),
       ),
   };
@@ -184,7 +188,8 @@ export function decode(date: string, raw: unknown): Snapshot | undefined {
       type: e.type!,
       ...(e.declared_range ? { declared_range: e.declared_range } : {}),
       ...(e.latest_at_build ? { latest_at_build: e.latest_at_build } : {}),
-      ...(e.package ? { packages: [{ name: e.package }] } : {}),
+      ...(e.package ? { packages: [{ name: e.package, ...(e.scope ? { scope: e.scope } : {}) }] } : {}),
+      ...(e.resolved ? { resolved_version: e.resolved } : {}),
       ...(e.version || e.version_source ? {
         sources: [{
           ...(e.version ? { ref: `version ${e.version}` } : {}),

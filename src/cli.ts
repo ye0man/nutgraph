@@ -179,6 +179,11 @@ probed. \`history\` is the same count on earlier builds; \`threshold_met\` is tr
 \`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` consecutive
 days. Missing builds break the streak. \`safe\` requires both \`threshold_met\` and
 maintainer confirmation (\`confirmed: true\`).
+\`waits_on\` says who has to catch up: \`mints\` (counted as above), \`wallets\` (the
+count is of active projects that ship with a wallet library listed in
+\`libraries\`, each judged by the version its lockfile pins, else by what its
+declared range allows; \`wallets\` is how many there are), or \`data\` (old tokens
+or keysets: not countable, so \`counts\` are zero and \`not_measurable\` says why).
 \`confirmed: false\` means the versions were read from the implementations' PRs
 and release tags but not yet checked by a maintainer.
 

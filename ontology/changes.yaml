@@ -16,6 +16,17 @@
 #   since          per implementation below: the first release that has it, and
 #                  the PR that proves it. Leave an implementation out if unknown;
 #                  its mints are then counted as "can't tell", never as "has it".
+#                  Instead of a version: `unreleased: true` (merged, in no
+#                  release yet, so everything running it lacks the change) or
+#                  `not_affected: true` (it never had the old behaviour).
+#   waits_on       who has to catch up before the old path can go:
+#                    mints    a wallet keeps it for mints (the default); `since`
+#                             is keyed by `implementations`
+#                    wallets  a mint keeps it for wallets; `since` is keyed by
+#                             `libraries`, and projects are judged by the
+#                             release of the library they ship
+#                    data     it serves tokens or keysets that already exist;
+#                             give `not_measurable`, the reason there is no number
 #   confirmed      true once a maintainer of the implementations has checked the
 #                  versions. Until then the page says so.
 #
@@ -34,6 +45,26 @@ implementations:
     name: cdk-mintd
     node: cashubtc/cdk-mintd
     reports: ["cdk-mintd"]
+
+# Wallet libraries, for changes that wait on wallets. A project counts when it
+# ships with one of these; `registry` says whose version syntax its ranges use.
+libraries:
+  - id: cashu-ts
+    name: cashu-ts
+    node: cashubtc/cashu-ts
+    registry: npm
+  - id: cdk
+    name: cdk
+    node: cashubtc/cdk
+    registry: crates
+  - id: nutshell
+    name: Nutshell (cashu on PyPI)
+    node: cashubtc/nutshell
+    registry: pypi
+  - id: coco
+    name: coco
+    node: cashubtc/coco
+    registry: npm
 
 # A change is safe to rely on when at least `share` of the mints that can be
 # judged have had it for `days` in a row.
@@ -81,3 +112,196 @@ changes:
         version: "0.18.0"
         evidence: https://github.com/cashubtc/cdk/pull/2119
     confirmed: false
+
+  - id: quote-signature-message
+    title: Domain-separated mint quote signatures
+    nuts: ["NUT-20", "NUT-29"]
+    kind: breaking
+    summary: >-
+      The message a wallet signs to mint against a locked quote changed from the
+      quote id followed by the outputs to a domain-separated, length-framed
+      message that also commits to the amounts. A mint from before the change
+      rejects the new message.
+    lets_you_drop: >-
+      Signing the old message again and retrying when a mint rejects the new
+      one (error 20008): `withLegacyQuoteSigFallback` in cashu-ts 4,
+      `post_mint_request_with_legacy_fallback` in cdk.
+    spec: https://github.com/cashubtc/nuts/pull/375
+    since:
+      nutshell:
+        version: "0.20.3"
+        evidence: https://github.com/cashubtc/nutshell/pull/1057
+      cdk-mintd:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/cdk/pull/2176
+    confirmed: false
+
+  - id: protected-endpoint-wildcards
+    title: Protected endpoints as exact paths or a trailing wildcard
+    nuts: ["NUT-21", "NUT-22"]
+    kind: breaking
+    summary: >-
+      Mint info lists the endpoints that need authentication. A path used to be
+      allowed to be a regular expression (`^/v1/mint/.*`); it is now an exact
+      path or a prefix ending in `*`.
+    lets_you_drop: >-
+      Reading regex-style paths: stripping `^` and `$` and treating `.*` as a
+      prefix (`buildIndex` in cashu-ts `MintInfo`, marked to remove once mints
+      support the wildcard form).
+    spec: https://github.com/cashubtc/nuts/pull/334
+    since:
+      nutshell:
+        version: "0.20.0"
+        evidence: https://github.com/cashubtc/nutshell/pull/885
+      cdk-mintd:
+        version: "0.15.0"
+        evidence: https://github.com/cashubtc/cdk/pull/1586
+    confirmed: false
+
+  - id: mint-method-description-option
+    title: Invoice description support under options
+    nuts: ["NUT-04", "NUT-06"]
+    kind: breaking
+    summary: >-
+      Whether a mint method accepts an invoice description moved in mint info
+      from `nuts.4.methods[].description` to `nuts.4.methods[].options.description`.
+    lets_you_drop: >-
+      Reading the old top-level `description` flag (`resolve_description_option`
+      in cdk, `supportsNut04Description` in cashu-ts).
+    spec: https://github.com/cashubtc/nuts/pull/258
+    since:
+      nutshell:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/nutshell/pull/783
+      cdk-mintd:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/cdk/pull/2457
+    confirmed: false
+
+  - id: melt-method-amountless-option
+    title: Amountless invoice support under options
+    nuts: ["NUT-05", "NUT-06"]
+    kind: breaking
+    summary: >-
+      Whether a melt method accepts amountless invoices moved in mint info from
+      `nuts.5.methods[].amountless` to `nuts.5.methods[].options.amountless`.
+    lets_you_drop: >-
+      Reading the old top-level `amountless` flag (the `MeltMethodSettings`
+      deserializer in cdk).
+    spec: https://github.com/cashubtc/nuts/pull/258
+    since:
+      nutshell:
+        not_affected: true
+        note: Nutshell does not advertise amountless support in either place.
+      cdk-mintd:
+        unreleased: true
+        evidence: https://github.com/cashubtc/cdk/pull/3004
+        note: Merged in November 2026; no release tag contains it yet.
+    confirmed: false
+
+  - id: melt-quote-notification-change
+    title: Change included in melt quote notifications
+    nuts: ["NUT-17", "NUT-08"]
+    kind: fix
+    summary: >-
+      Nutshell's websocket notification for a paid melt quote left out the
+      `change` signatures, so a wallet had to ask again over HTTP to get its
+      change. This was a bug in one implementation, not a change to the spec.
+    lets_you_drop: >-
+      The extra HTTP check of a melt quote after its notification arrives (the
+      workaround in cdk's wallet, marked to remove once fixed Nutshell is
+      widely deployed).
+    since:
+      nutshell:
+        version: "0.19.0"
+        evidence: https://github.com/cashubtc/nutshell/pull/788
+        note: cdk's comment names 0.18.3, which was never tagged; 0.19.0 is the first release with the fix.
+      cdk-mintd:
+        not_affected: true
+    confirmed: false
+
+  - id: quote-signature-message-wallets
+    title: Wallets signing the new mint quote message
+    nuts: ["NUT-20", "NUT-29"]
+    kind: breaking
+    waits_on: wallets
+    summary: >-
+      The other side of the mint quote signature change: a mint still accepts
+      the old signed message from wallets built on a library release from
+      before it.
+    lets_you_drop: >-
+      Verifying a quote signature against the old message when the new one
+      does not match (`verify_mint_quote` in Nutshell, `verify_signature` in
+      cdk).
+    spec: https://github.com/cashubtc/nuts/pull/375
+    since:
+      cashu-ts:
+        version: "4.7.0"
+        prerelease: "5.0.0-rc.3"
+        evidence: https://github.com/cashubtc/cashu-ts/pull/674
+        note: On the 5.0 pre-release line it arrived in 5.0.0-rc.3.
+      cdk:
+        version: "0.18.0"
+        evidence: https://github.com/cashubtc/cdk/pull/2176
+      nutshell:
+        version: "0.20.3"
+        evidence: https://github.com/cashubtc/nutshell/pull/1057
+      coco:
+        version: "2.0.0-rc.3"
+        evidence: https://github.com/cashubtc/coco/pull/389
+        note: By moving to a cashu-ts release that has it.
+    confirmed: false
+
+  - id: bip32-secret-derivation
+    title: BIP32 secret derivation for version 1 keysets
+    nuts: ["NUT-13", "NUT-02"]
+    kind: removal
+    waits_on: data
+    summary: >-
+      Deterministic secrets are derived with HMAC-SHA256 for keysets whose id
+      starts `01`, and with the older BIP32 scheme for ids starting `00`. Which
+      one applies follows the keyset, not the software.
+    lets_you_drop: >-
+      The BIP32 derivation path (`DEPRECATED_BIP32` in cashu-ts, `legacy_derive`
+      in cdk, the BIP32 branch in Nutshell's wallet).
+    spec: https://github.com/cashubtc/nuts/pull/354
+    not_measurable: >-
+      A wallet needs the old derivation for as long as any `00` keyset holds
+      its proofs or may have to be restored from seed. Mints able to issue `01`
+      keysets (cdk-mintd 0.15.0, Nutshell 0.20.0) still serve their older ones.
+      Counting keyset ids on live mints would give a number; nutgraph does not
+      read `/v1/keysets` yet.
+
+  - id: base64-keyset-ids
+    title: Base64 keyset ids
+    nuts: ["NUT-02"]
+    kind: removal
+    waits_on: data
+    summary: >-
+      Keyset ids were once twelve base64 characters with no version byte. They
+      have been hex with a version byte since the v1 API, but a mint that has
+      run since before then still has the old ones.
+    lets_you_drop: >-
+      Recognising and URL-escaping base64 ids (`isLegacyKeysetId` and the
+      rewrite in `getKeys` in cashu-ts, `isLegacyKeysetId` in coco, the
+      pre-0.15 branches in Nutshell).
+    spec: https://github.com/cashubtc/nuts/pull/55
+    not_measurable: >-
+      It depends on whether old keysets with unspent ecash still exist on
+      long-running mints, which no version number shows.
+
+  - id: v3-tokens
+    title: V3 tokens (cashuA)
+    nuts: ["NUT-00"]
+    kind: removal
+    waits_on: data
+    summary: >-
+      Tokens are serialised as V4 (`cashuB`, CBOR). The older V3 form
+      (`cashuA`, JSON) is still read by every wallet library.
+    lets_you_drop: >-
+      Decoding V3 tokens (`DeprecatedToken` in cashu-ts, `TokenV3` in cdk and
+      Nutshell).
+    spec: https://github.com/cashubtc/nuts/pull/109
+    not_measurable: >-
+      A token is a string someone saved or sent. Old ones sit in backups, chats
+      and printed QR codes, outside anything that can be counted.

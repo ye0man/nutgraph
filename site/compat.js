@@ -1,6 +1,8 @@
 import { esc, showFreshness } from "./common.js";
 
 const $ = (id) => document.getElementById(id);
+/** Catalogue text marks code with backticks. */
+const prose = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 const pct = (share) => `${Math.round(share * 100)}%`;
 const mintLink = (m) => `<a href="./?node=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
 
@@ -29,37 +31,66 @@ fetch("./data/compat.json")
 function render(report) {
   const { guideline } = report;
   $("summary").innerHTML =
-    `For each protocol change, the share of the <strong>${report.mints}</strong> live mints running a release that has it. ` +
-    `Look for <strong>${pct(guideline.share)}</strong> coverage among judged mints for <strong>${guideline.days} consecutive days</strong> and maintainer confirmation of the release versions.`;
+    `For each protocol change, the share of the other side that has caught up: of the <strong>${report.mints}</strong> live mints where a wallet is waiting, ` +
+    `of the <strong>${report.wallets ?? 0}</strong> active projects built on a tracked wallet library where a mint is. ` +
+    `Look for <strong>${pct(guideline.share)}</strong> coverage among those that can be judged for <strong>${guideline.days} consecutive days</strong> and maintainer confirmation of the release versions.`;
+  const group = (waits, title, note) => {
+    const rows = report.changes.filter((c) => (c.waits_on ?? "mints") === waits);
+    return rows.length ? `<h2 class="group">${title}</h2><p class="aside">${note}</p>${rows.map((c) => row(c, report)).join("")}` : "";
+  };
   $("rows").innerHTML = report.changes.length
-    ? report.changes.map((c) => row(c, report)).join("")
+    ? group("mints", "Wallets waiting on mints", "Old paths a wallet carries until mints run a release with the change.") +
+      group("wallets", "Mints waiting on wallets", "Old paths a mint carries until projects ship a wallet library release with the change. A project is judged by the version its lockfile pins; without one, by what its declared range allows.") +
+      group("data", "Waiting on what is already out there", "Old paths kept for tokens and keysets that already exist. No software version says when they are gone, so there is no share to show.")
     : `<p class="empty">No protocol changes are catalogued yet.</p>`;
 }
+
+/** What is counted for a change: mints, or projects built on a wallet library. */
+const NOUN = { mints: ["mint", "mints"], wallets: ["project", "projects"] };
 
 function row(c, report) {
   const judged = c.counts.has + c.counts.lacks;
   const share = c.share ?? 0;
-  const impl = (id) => report.implementations.find((i) => i.id === id)?.name ?? id;
+  const waits = c.waits_on ?? "mints";
+  const [one, many] = NOUN[waits] ?? NOUN.mints;
+  const impl = (id) => [...report.implementations, ...(report.libraries ?? [])].find((i) => i.id === id)?.name ?? id;
   const since = Object.entries(c.since ?? {}).map(([id, s]) => {
-    const text = `${esc(impl(id))} ${esc(s.version)}`;
-    return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${text}</a>` : text;
+    const text = `${esc(impl(id))} ${s.not_affected ? "not affected" : s.unreleased ? "not released yet" : esc(s.version ?? "")}`;
+    const label = s.prerelease ? `${text} (prerelease line from ${esc(s.prerelease)})` : text;
+    return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${label}</a>` : label;
   });
+  if (waits === "data") {
+    return `<details id="${esc(c.id)}" class="unscored">
+    <summary>
+      <span class="what"><b>${esc(c.title)}</b><small>${(c.nuts ?? []).map(esc).join(", ")}</small></span>
+      <span class="share"><b>n/a</b><small>not measurable</small></span>
+      <span class="bar"></span>
+      <span class="verdict">Can't be counted</span>
+    </summary>
+    <div class="body">
+      ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
+      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
+      ${c.not_measurable ? `<p><b>Why there is no number:</b> ${prose(c.not_measurable)}</p>` : ""}
+      ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
+    </div>
+  </details>`;
+  }
   return `<details id="${esc(c.id)}" class="${c.safe ? "safe" : ""}">
     <summary>
       <span class="what"><b>${esc(c.title)}</b><small>${(c.nuts ?? []).map(esc).join(", ")}${since.length ? ` · since ${since.join(", ")}` : ""}</small></span>
-      <span class="share"><b>${judged ? pct(share) : "?"}</b><small>${c.counts.has} of ${judged} mints</small></span>
+      <span class="share"><b>${judged ? pct(share) : "?"}</b><small>${c.counts.has} of ${judged} ${many}</small></span>
       <span class="bar" role="img" aria-label="${c.counts.has} have it, ${c.counts.lacks} do not, ${c.counts.unknown} can't tell">
         ${segment("has", c.counts.has, c.counts.total)}${segment("lacks", c.counts.lacks, c.counts.total)}${segment("unknown", c.counts.unknown, c.counts.total)}
       </span>
       <span class="verdict">${verdict(c, report.guideline)}</span>
     </summary>
     <div class="body">
-      ${c.summary ? `<p>${esc(c.summary)}</p>` : ""}
-      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${esc(c.lets_you_drop)}</p>` : ""}
+      ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
+      ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
       ${c.confirmed ? "" : `<p class="aside">The versions were read from the pull requests and release tags linked above. No maintainer has confirmed them yet.</p>`}
       ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
       ${trend(c, report.guideline)}
-      ${mints(`${c.counts.lacks} ${c.counts.lacks === 1 ? "mint does" : "mints do"} not have it yet`, c.lacks, (m) => `${esc(m.software ?? "")} ${esc(m.version ?? "")}`)}
+      ${mints(`${c.counts.lacks} ${c.counts.lacks === 1 ? `${one} does` : `${many} do`} not have it yet`, c.lacks, (m) => `${esc(m.software ?? "")} ${esc(m.version ?? "")}`)}
       ${mints(`${c.counts.unknown} can't be judged`, c.unknown, (m) => esc(m.reason ?? ""))}
     </div>
   </details>`;
@@ -94,7 +125,7 @@ function trend(c, guideline) {
   const first = points[0];
   const last = points.at(-1);
   return `<figure>
-    <svg viewBox="-4 -6 ${W + 8} ${H + 12}" role="img" aria-label="Share of mints with this change, from ${pct(first.has / first.judged)} on ${day(first.date)} to ${pct(last.has / last.judged)} on ${day(last.date)}">
+    <svg viewBox="-4 -6 ${W + 8} ${H + 12}" role="img" aria-label="Share with this change, from ${pct(first.has / first.judged)} on ${day(first.date)} to ${pct(last.has / last.judged)} on ${day(last.date)}">
       <line class="rule" x1="0" x2="${W}" y1="${y(guideline.share)}" y2="${y(guideline.share)}" />
       <path class="curve" d="${line}" />
     </svg>

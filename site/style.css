@@ -466,6 +466,10 @@ body.card main { position: absolute; inset: 0 0 0 430px; height: auto; }
 #rows .body li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; border-top: 1px solid var(--hair); }
 #rows .body li span { color: var(--soft); font-size: 14px; text-align: right; }
 #rows .aside { color: var(--soft); }
+#rows h2.group { font-size: 21px; font-weight: 700; margin: 40px 0 2px; }
+#rows h2.group:first-child { margin-top: 20px; }
+#rows h2.group + .aside { margin: 0 0 12px; max-width: 68ch; }
+#rows .unscored .share b, #rows .unscored .verdict { color: var(--soft); }
 #rows figure { margin: 20px 0 0; }
 #rows figure svg { width: 100%; height: auto; overflow: visible; }
 #rows .curve { fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; }
