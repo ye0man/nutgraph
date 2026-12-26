@@ -12,7 +12,7 @@ const catalogue: Catalogue = {
 };
 const change = catalogue.changes[0]!;
 const mint = (id: string, software?: string, software_version?: string) => ({
-  id, type: "mint_instance", name: id, software, software_version,
+  id, type: "mint_instance", name: id, software, software_version, sources: [{ kind: "mint-probe" }],
 });
 const graph = (...nodes: MintSource["nodes"]): MintSource => ({ nodes, edges: [] });
 
@@ -90,4 +90,29 @@ test("share leaves out mints that cannot be judged; safe needs the share to hold
   const early = buildCompat(graph(has, has, has, lacks), catalogue, [day("2026-01-03", has, lacks)], "2026-01-04T05:00:00Z", "1");
   assert.equal(early.changes[0]!.above_since, "2026-01-04");
   assert.equal(early.changes[0]!.safe, false);
+});
+
+test("directory-only observations cannot establish or extend a coverage streak", () => {
+  const live = mint("mint:a", "Nutshell", "0.22.0");
+  const listed = { ...live, sources: [{ kind: "mint-directory" }] };
+  const history = ["2026-01-01", "2026-01-02"].map((date) => ({ date, ...graph(listed) }));
+  for (const today of [graph(listed), graph(live)]) {
+    const report = buildCompat(today, catalogue, history, "2026-01-03T00:00:00Z", "1");
+    const result = report.changes[0]!;
+    assert.equal(result.history[0]?.judged, 0);
+    assert.equal(result.threshold_met, false);
+    assert.equal(result.safe, false);
+  }
+  assert.equal(reportedMints(graph(listed)).length, 0);
+  assert.equal(reportedMints(graph({ ...listed, sources: undefined })).length, 0);
+});
+
+test("a successful probe with only a directory version is live but unjudged", () => {
+  for (const kind of ["directory", "mint-directory"]) {
+    const g = graph(mint("mint:a", "Nutshell", "0.22.0"));
+    g.edges.push({ from: "mint:a", type: "runs", sources: [{ kind, ref: "version Nutshell/0.22.0" }] });
+    const report = buildCompat(g, catalogue, [], "2026-01-01T00:00:00Z", "1");
+    assert.equal(report.mints, 1);
+    assert.deepEqual(report.changes[0]?.counts, { has: 0, lacks: 0, unknown: 1, total: 1 });
+  }
 });
