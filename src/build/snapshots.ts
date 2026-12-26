@@ -14,7 +14,7 @@ import { path, readJson, writeText } from "../util.js";
  */
 
 export const NODE_FIELDS = ["id", "type", "name", "status", "linkage", "software", "software_version", "probed"] as const;
-export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_build", "package", "version"] as const;
+export const EDGE_FIELDS = ["from", "to", "type", "declared_range", "latest_at_build", "package", "version", "version_source"] as const;
 /** Edges a comparison reads: who depends on what at which version, and what each mint runs. */
 const KEPT_EDGES = new Set(["depends_on", "runs"]);
 
@@ -35,7 +35,7 @@ export interface SnapEdge {
   declared_range?: string;
   latest_at_build?: string;
   packages?: Array<{ name: string }>;
-  sources?: Array<{ ref?: string }>;
+  sources?: Array<{ ref?: string; kind?: string }>;
 }
 export interface Snapshot {
   date: string;
@@ -101,6 +101,7 @@ export function slim(graph: FullFile): SlimFile {
           text(e.latest_at_build),
           text((e.packages as Array<{ name?: string }> | undefined)?.[0]?.name),
           e.type === "runs" ? runsVersion(e) : null,
+          e.type === "runs" ? text((e.sources as SnapEdge["sources"])?.[0]?.kind) : null,
         ]),
       ),
   };
@@ -132,7 +133,7 @@ const legacy = z.object({
   edges: z.array(z.object({
     from: required, to: required, type: required, declared_range: optional, latest_at_build: optional,
     packages: z.array(z.object({ name: required })).optional(),
-    sources: z.array(z.object({ ref: optional })).optional(),
+    sources: z.array(z.object({ ref: optional, kind: required.optional() })).optional(),
   })),
 });
 
@@ -184,7 +185,12 @@ export function decode(date: string, raw: unknown): Snapshot | undefined {
       ...(e.declared_range ? { declared_range: e.declared_range } : {}),
       ...(e.latest_at_build ? { latest_at_build: e.latest_at_build } : {}),
       ...(e.package ? { packages: [{ name: e.package }] } : {}),
-      ...(e.version ? { sources: [{ ref: `version ${e.version}` }] } : {}),
+      ...(e.version || e.version_source ? {
+        sources: [{
+          ...(e.version ? { ref: `version ${e.version}` } : {}),
+          ...(e.version_source ? { kind: e.version_source } : {}),
+        }],
+      } : {}),
     };
   });
   return { date, schema_version: file.schema_version ?? undefined, nodes, edges };
