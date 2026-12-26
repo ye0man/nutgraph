@@ -143,6 +143,9 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .relations path { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; opacity: 0.75; pointer-events: none; }
 .relations .implements { stroke: var(--violet); stroke-dasharray: none; }
 .gone { display: none; }
+/* A kind switched off under Marks fades, then stops being painted; switched on, it fades back. */
+#stage .node.gone, #stage .branch.gone { display: inline; opacity: 0; visibility: hidden; pointer-events: none; }
+#stage .moving .node.gone, #stage .moving .branch.gone { transition: opacity 0.3s ease-out, visibility 0s 0.3s; }
 /* Not there yet, at the month the time slider is on. */
 #stage .node.unborn, #stage .branch.unborn { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #tag {

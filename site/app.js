@@ -1,4 +1,4 @@
-import { branchTween, mix, sweep, takeFrame } from "./motion.js";
+import { branchTween, mix, placeBranch, sweep, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -182,7 +182,12 @@ function inkOf(n) {
 
 const isWhole = () => state.root.type === "spec";
 const rankOf = (n) => n.scores?.rank ?? (n.type === "mint_instance" ? 0.3 : 0.1);
-const labelSize = (n) => (isWhole() ? 12 + 14 * rankOf(n) ** 2 : 14 + 8 * rankOf(n) ** 2);
+/** How much larger names are drawn when hiding some kinds has left the others room. */
+let grow = 1;
+const MAX_GROW = 1.8;
+const labelSize = (n) => (isWhole() ? 12 + 14 * rankOf(n) ** 2 : 14 + 8 * rankOf(n) ** 2) * grow;
+/** Switched off under "Marks" in the key: still part of the view, but takes no room and is not drawn. */
+const isHiddenKind = (n) => n._leaf && n !== state.root && state.hidden.has(n.type);
 const dependents = (n) =>
   edgesOf.get(n.id).filter((e) => e.to === n.id && ["depends_on", "runs"].includes(e.type)).length;
 const INK_ORDER = { plain: 0, current: 1, unknown: 2, behind: 3, mint: 4 };
@@ -199,8 +204,10 @@ function layout() {
     if (whole) return n.type === "core_lib" ? 0.48 : depth < 3 ? 0.735 : 0.85;
     return depth === 1 ? 0.6 : 0.8;
   };
+  let everything = false;
   const weigh = (n, depth) => {
     const below = kids.get(n.id);
+    if (!below && !everything && isHiddenKind(n)) return (n._weight = 0);
     if (!below) return (n._weight = labelSize(n) * (whole ? 1.18 : 1.3));
     n._reach = reach(n, depth);
     const children = below.reduce((s, k) => s + weigh(k, depth + 1), 14);
@@ -213,6 +220,17 @@ function layout() {
     rankOf(b) - rankOf(a);
 
   const first = kids.get(state.root.id) ?? [];
+  const gap = whole ? 9 : 4;
+  const around = () => first.reduce((s, n) => s + weigh(n, 1) + (n._weight ? gap : 0), 0);
+  // The whole map has a fixed rim, so room freed by hidden kinds goes to the names
+  // that are left. A branch shrinks its rim instead, and the camera moves in.
+  grow = 1;
+  if (whole && state.hidden.size) {
+    everything = true;
+    const full = around();
+    everything = false;
+    grow = Math.min(MAX_GROW, Math.max(1, full / Math.max(around(), 1)));
+  }
   for (const n of first) weigh(n, 1);
   let ring = [...first].sort(order);
   if (whole) {
@@ -223,8 +241,7 @@ function layout() {
     ring = cores.flatMap((c, i) => [c, ...rest.slice(i * share, (i + 1) * share)]);
   }
 
-  const gap = whole ? 9 : 4;
-  const total = ring.reduce((s, n) => s + n._weight + gap, 0);
+  const total = Math.max(1, ring.reduce((s, n) => s + n._weight + (n._weight ? gap : 0), 0));
   // A branch is only as large as its names need, so they fill the screen.
   rim = whole ? RIM : Math.max(300, total / (2 * Math.PI));
   const turn = (w) => (w / total) * 2 * Math.PI;
@@ -243,7 +260,7 @@ function layout() {
   let from = -Math.PI / 2 - turn(ring[0]?._weight ?? 0) / 2;
   for (const n of ring) {
     place(n, from);
-    from += turn(n._weight + gap);
+    from += turn(n._weight + (n._weight ? gap : 0));
   }
   Object.assign(state.root, { _angle: 0, _radius: 0 });
 
@@ -521,6 +538,8 @@ function draw(was, time) {
   move.on("end.settle", () => {
     if (state.root !== root) return;
     world.classed("moving", false);
+    // Whatever a timer missed: nothing may stay invisible, or marked as on its way, once the move is over.
+    world.selectAll(".arriving, .arrived").classed("arriving", false).classed("arrived", false);
     thin(scaleNow, true);
   });
   relations.selectAll("path").remove();
@@ -537,14 +556,18 @@ function draw(was, time) {
       (keep) => keep,
       leave,
     )
+    .each(function () { this._back = this.classList.contains("gone"); })
     .attr("class", (n) => `branch ${n._ink}`)
     .attr("stroke-width", (n) => (n._leaf ? 0.7 + rankOf(n) * 0.9 : 1.6) * (whole ? 1 : 1.25))
     .each(function (n) {
       const line = d3.select(this);
-      const old = !still && !lineEnter.includes(this) && was.get(n.id)?.line;
+      // Switched back on under Marks: it arrives where it now belongs, like anything new.
+      if (this._back && !isHiddenKind(n)) lineEnter.push(this);
+      const old = !still && !lineEnter.includes(this) && !isHiddenKind(n) && was.get(n.id)?.line;
       // A line to a different parent is a different line: morphing one into the other drags it across the map.
-      if (old && old.parent !== n._parent) return arrive(line.attr("d", branch));
-      if (!old) return lineEnter.includes(this) ? arrive(line) : line.interrupt().attr("opacity", 1).attr("d", branch);
+      if (!old || old.parent !== n._parent) {
+        return placeBranch(line, branch(n), old || lineEnter.includes(this) ? arrive : null);
+      }
       const path = branchTween(n, old, lineOf(n));
       line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
     });
@@ -563,6 +586,7 @@ function draw(was, time) {
       leave,
     )
     .order() // the centre lies under the names around it
+    .each(function () { this._back = this.classList.contains("gone"); })
     .attr("class", (n) => `node ${n._ink ?? ""} ${n.type} ${n._leaf && n !== root ? "" : "inner"}`)
     .each(function (n) {
       // Arrivals are invisible for the first third of the move: they are drawn below, a few per frame.
@@ -570,10 +594,12 @@ function draw(was, time) {
     })
     .each(function (n) {
       const node = d3.select(this);
-      const old = !still && !nodeEnter.includes(this) && was.get(n.id);
+      const back = this._back && !isHiddenKind(n);
+      // Nothing to watch move when it is switched off: it only has to be in place when it comes back.
+      const old = !still && !back && !nodeEnter.includes(this) && !isHiddenKind(n) && was.get(n.id);
       if (!old) {
         node.interrupt().attr("transform", `translate(${at(n)})`);
-        return nodeEnter.includes(this) ? arrive(node) : node.attr("opacity", 1);
+        return back || nodeEnter.includes(this) ? arrive(node) : node.attr("opacity", 1);
       }
       const path = travel(n, old);
       const name = this.querySelector("text.name");
@@ -721,9 +747,11 @@ function thin(k = scaleNow, force = false) {
   let hidden = 0;
   // On a small window almost nothing clears the bar, and a map with no names says
   // nothing: the best-known projects stay down to a smaller size.
-  const sizes = world.selectAll("text.name").nodes().map((t) => Number(t.dataset.size)).sort((a, b) => b - a);
+  // Kinds switched off under Marks are not competing for attention.
+  const names = world.selectAll(".node:not(.gone) text.name");
+  const sizes = names.nodes().map((t) => Number(t.dataset.size)).sort((a, b) => b - a);
   const leading = sizes[Math.min(KEEP_NAMES, sizes.length) - 1] ?? Infinity;
-  world.selectAll("text.name").each(function () {
+  names.each(function () {
     const size = Number(this.dataset.size);
     // A branch is where names and versions are read, so it shows all of them.
     const small = isWhole() && size * k < (size >= leading ? FAINT_PX : LEGIBLE_PX);
@@ -758,7 +786,8 @@ function around(nodes) {
       const r = rosetteRadius(n) + 20;
       return [[x - r, y - r], [x + r, y + r]];
     }
-    const letters = shortName(n).length * labelSize(n) * 0.5 + (isWhole() ? 0 : versionOf(n).length * 7 + 8);
+    // Enlarged names are also the heavier ones, and run a little wider per letter.
+    const letters = shortName(n).length * labelSize(n) * (grow > 1 ? 0.57 : 0.5) + (isWhole() ? 0 : versionOf(n).length * 7 + 8);
     return [[x, y], xy(n._angle, rim + 18 + letters)];
   });
   const [x0, x1] = d3.extent(points, (p) => p[0]);
@@ -770,7 +799,9 @@ function around(nodes) {
 const HUBS = { x: -470, y: -470, width: 940, height: 940 };
 const narrow = () => matchMedia("(max-width: 800px)").matches;
 const fit = () =>
-  isWhole() && narrow() ? frame(HUBS, 1.4) : frame(around(isWhole() ? shown : [...shown, state.root]), 1.4);
+  isWhole() && narrow()
+    ? frame(HUBS, 1.4)
+    : frame(around([...shown.filter((n) => !isHiddenKind(n)), ...(isWhole() ? [] : [state.root])]), 1.4);
 
 /** Move the camera. Given a transition, it shares that one's clock, so view and camera arrive together. */
 function moveTo(transform, time = 650, along) {
@@ -1073,8 +1104,7 @@ function buildKey() {
       if (hide) state.hidden.add(b.dataset.kind);
       else state.hidden.delete(b.dataset.kind);
       b.setAttribute("aria-pressed", String(!hide));
-      applyFilter();
-      applyTime();
+      refilter();
     });
   }
 
@@ -1114,8 +1144,18 @@ function applyTime() {
 }
 
 function applyFilter() {
-  world.selectAll(".node, .branch").classed("gone", (n) => n._leaf && n !== state.root && state.hidden.has(n.type));
+  world.selectAll(".node, .branch").classed("gone", isHiddenKind);
 }
+
+/** A kind was switched on or off: give its room to the others, or take it back, in one move. */
+function refilter() {
+  if (!state.root) return;
+  const was = pose();
+  layout();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  draw(was, still ? 0 : FILTER_MS);
+}
+const FILTER_MS = 700;
 
 /** The key counts what is in view, so it describes the branch you are in. */
 function refreshKey() {

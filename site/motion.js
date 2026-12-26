@@ -25,3 +25,9 @@ export function branchTween(n, old, target) {
     return frame;
   };
 }
+
+/** A restored path still holds the hidden layout. Set its geometry before fading it in. */
+export function placeBranch(line, geometry, arrive) {
+  line.interrupt().attr("d", geometry);
+  return arrive ? arrive(line) : line.attr("opacity", 1);
+}
