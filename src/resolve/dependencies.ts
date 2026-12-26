@@ -280,7 +280,9 @@ async function resolvePass(
     const source = byId.get(from)!;
     const group = [...targets].map(([to, uses]) => dependencyEdge(host, source, to, uses, latest));
     group.sort((a, b) => parentPreference(a, b, byId, dependents));
-    group.forEach((e, i) => (e.role = i === 0 ? "primary" : "secondary"));
+    group.forEach((e, i) => {
+      e.role = i === 0 ? "primary" : "secondary";
+    });
     edges.push(...group);
   }
   await countDownloads(repos, contents, metas, nodeOfRepo, packages, refresh);
