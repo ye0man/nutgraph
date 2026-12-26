@@ -62,8 +62,8 @@ export function buildBadges(graph: Graph): Badge[] {
     const from = byId.get(e.from);
     if (!lead || !target || !from || from.type === "mint_instance") continue;
     const badge = { label: target.name, ...standing(lead) };
-    const short = badgePath(e.to.split("/").at(-1)!);
-    badges.push({ file: `${badgePath(e.from)}/${short}.svg`, ...badge });
+    const dependency = badgePath(e.to);
+    badges.push({ file: `${badgePath(e.from)}/${dependency}.svg`, ...badge });
     if (e.role === "primary") badges.push({ file: `${badgePath(e.from)}.svg`, ...badge });
   }
   return badges;
