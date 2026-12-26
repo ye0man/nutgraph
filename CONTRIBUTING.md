@@ -50,7 +50,7 @@ NUTGRAPH_REPOS=cashubtc/cashu.me,your-org/your-repo NUTGRAPH_MINT_LIMIT=0 npm ru
 $env:NUTGRAPH_REPOS = "cashubtc/cashu.me,your-org/your-repo"; $env:NUTGRAPH_MINT_LIMIT = "0"; npm run graph
 ```
 
-`npm run graph` prints a summary and writes nothing. `npm run build` writes the
+`npm run graph` and `npm run readme` print summaries. They may update local fetch caches, but leave tracked mint history and published files unchanged. `npm run build` writes the
 site and a snapshot, and refuses if the result looks broken; a filtered build
 will be refused, which is the publish check doing its job. Set `GITHUB_TOKEN`,
 or have `gh` signed in, or you will hit GitHub's anonymous rate limit.

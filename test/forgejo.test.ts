@@ -4,6 +4,7 @@ import { DataQualityLog } from "../src/data-quality.js";
 import { ForgejoHost } from "../src/hosts/forgejo.js";
 import type { CodeHost } from "../src/hosts/types.js";
 import { resolveDependencies } from "../src/resolve/dependencies.js";
+import { resolveNutSupport } from "../src/ingest/nut-support.js";
 import { Node } from "../src/schema.js";
 
 const API = "https://forge.test/api/v1";
@@ -105,4 +106,72 @@ test("each pass places only its own host's projects, and can depend across hosts
   // ...and the second pass leaves the first one's verdicts alone.
   assert.equal(nodes[1]!.linkage, "dependency");
   assert.equal(first.reachable + second.reachable, 3);
+});
+
+test("both hosts discover uncurated packages, leaving contested names unresolved", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
+  const nodes = ["gh/sdk", "gh/app", "fj/sdk", "fj/app"].map((id) => Node.parse({
+    id, name: id, repos: [id], type: id.endsWith("sdk") ? "library" : "wallet",
+    host: id.startsWith("gh") ? "github" : "forgejo", status: "active",
+  }));
+  const adapter = (id: string, own: string, other: string): CodeHost => ({
+    id,
+    async fetchRepoMeta() {
+      return { status: "ok", value: { latestVersion: id === "github" ? "1.2.0" : "1.3.0" } };
+    },
+    async findSource() { return undefined; },
+    async fetchContents(repo) {
+      const sdk = repo.endsWith("sdk");
+      const pkg = (name: string) => ({ name, manager: "crates", manifest: "Cargo.toml" });
+      return { status: "ok", value: {
+        manifests: 1, failed: [],
+        publishes: sdk ? [pkg(own), pkg("cashu-contested")] : [],
+        dependencies: sdk ? [] : [other, "cashu-contested"].map((name) =>
+          ({ ...pkg(name), scope: "runtime" as const, requirements: "1" })),
+      } };
+    },
+  });
+  const result = await resolveDependencies(nodes, adapter("github", "cashu-gh", "cashu-fj"),
+    { lookup: () => undefined, all: () => [] }, new DataQualityLog(), true, [],
+    { additional: [adapter("forgejo", "cashu-fj", "cashu-gh")] });
+  assert.deepEqual(result.edges.map((e) => [e.from, e.to]), [["gh/app", "fj/sdk"], ["fj/app", "gh/sdk"]]);
+  assert.deepEqual(result.edges.map((e) => e.latest_at_build), ["1.3.0", "1.2.0"]);
+  assert.equal(result.readable, 4);
+  assert.equal(result.metadataCoverage, 1);
+});
+
+test("Forgejo claims, manifests and source evidence use the actual default branch and host", async (t) => {
+  const seen: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const url = String(input);
+    seen.push(url);
+    const repo = url.includes("/o/app") ? "o/app" : "o/direct";
+    const at = url.replace(API + "/repos/" + repo, "");
+    if (!at) return json({ full_name: repo, default_branch: "trunk" });
+    if (at.startsWith("/git/trees/")) return json({ total_count: 3, tree:
+      ["Cargo.toml", "src/dhke.rs", "nut-support.yaml"].map((path) => ({ path, type: "blob", sha: repo + path })) });
+    if (at === "/raw/Cargo.toml?ref=trunk") return new Response(repo === "o/app"
+      ? '[dependencies]\ncdk = "0.18"' : '[package]\nname="direct"');
+    if (at === "/raw/nut-support.yaml?ref=trunk") return new Response("roles: { wallet: { nuts: [7] } }");
+    if (at === "/raw/src/dhke.rs?ref=trunk") return new Response("fn hash_to_curve() {}");
+    return new Response(null, { status: 404 });
+  });
+  const host = new ForgejoHost({ api: API, refresh: true });
+  const nodes = ["o/direct", "o/app", "gh/core"].map((id) => Node.parse({
+    id, name: id, repos: [id], host: id === "gh/core" ? "github" : "forgejo",
+    type: id === "gh/core" ? "core_lib" : "wallet", status: "active",
+  }));
+  const dq = new DataQualityLog();
+  const { edges } = await resolveDependencies(nodes, host, {
+    lookup: (_, name) => name === "cdk" ? { registry: "crates", name, node: "gh/core" } : undefined,
+    all: () => [],
+  }, dq, true, [], { ownOnly: true });
+  assert.equal(edges[0]?.sources[0]?.url, "https://forge.test/o/app/src/branch/trunk/Cargo.toml");
+  assert.equal(nodes[0]?.sources.find((s) => s.kind === "source-scan")?.url,
+    "https://forge.test/o/direct/src/branch/trunk/src/dhke.rs");
+  const claims = await resolveNutSupport(nodes, new Set(["NUT-07"]), dq, true, { hasFile: () => false }, host);
+  assert.deepEqual(claims.map((e) => e.from).sort(), ["o/app", "o/direct"]);
+  assert.ok(claims.every((e) => e.to === "NUT-07" &&
+    e.sources[0]?.url === "https://forge.test/" + e.from + "/src/branch/trunk/nut-support.yaml"));
+  assert.ok(seen.every((url) => !url.includes("github")));
 });

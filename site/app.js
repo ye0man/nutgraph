@@ -1,5 +1,5 @@
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-import { KINDS, PLATFORMS, ago, esc, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
 import { rosette, seal } from "./guilloche.js";
 
 /** Kinds drawn on the rim, in key order. The key doubles as a filter. */
@@ -54,7 +54,7 @@ function drawCard(g) {
   el.id = "cardmark";
   el.innerHTML =
     `<b>nutgraph</b><p>The Cashu ecosystem, drawn by who depends on whom.</p>` +
-    `<dl><div><dt>${projects}</dt><dd>projects</dd></div><div><dt>${count("mint_instance")}</dt><dd>live mints</dd></div><div><dt>${count("nut")}</dt><dd>NUTs</dd></div></dl>`;
+    `<dl><div><dt>${projects}</dt><dd>projects</dd></div><div><dt>${liveMintCount(g.nodes)}</dt><dd>live mints</dd></div><div><dt>${count("nut")}</dt><dd>NUTs</dd></div></dl>`;
   document.body.append(el);
   // Tells the photographer the picture is ready.
   document.body.dataset.ready = "true";

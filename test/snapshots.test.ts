@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { buildChangelog } from "../src/build/changelog.js";
+import { buildChangelog, diffGraphs, loadSnapshots } from "../src/build/changelog.js";
 import { reportedMints } from "../src/build/compat.js";
-import { decode, encode, slim } from "../src/build/snapshots.js";
+import { decode, encode, slim, slimAll } from "../src/build/snapshots.js";
 
 const graph = (version: string, range: string) => ({
   schema_version: "1.3.0",
@@ -52,4 +55,50 @@ test("a full graph and its slim form produce the same changelog", () => {
 test("something that is not a snapshot is not read as one", () => {
   assert.equal(decode("2026-01-01", { nodes: "x" }), undefined);
   assert.equal(decode("2026-01-01", null), undefined);
+});
+
+test("only a mint's first successful probe generates news after compaction", () => {
+  const id = "mint:" + "a".repeat(64);
+  const snapshot = (day: string, probed: boolean) => {
+    const sources = [{ kind: "directory" }];
+    if (probed) sources.push({ kind: "mint-probe" });
+    const nodes = [{ id, type: "mint_instance", name: "Mint", sources }];
+    return decode("2026-01-" + day, JSON.parse(encode(slim({ nodes, edges: [] }))))!;
+  };
+  const listed = snapshot("01", false);
+  const answered = snapshot("02", true);
+  assert.deepEqual(diffGraphs({ date: "2025-12-31", nodes: [], edges: [] }, listed), []);
+  assert.deepEqual(diffGraphs(listed, answered).map((e) => e.kind), ["mint_seen"]);
+  const log = buildChangelog([listed, answered, snapshot("03", false), snapshot("04", true)], "2026-01-04", "1");
+  assert.equal(log.days.flatMap((d) => d.events).filter((e) => e.kind === "mint_seen").length, 1);
+});
+
+test("unsupported formats, invalid headers and malformed rows are rejected", () => {
+  const good = slim(graph("0.22.1", "^1"));
+  for (const bad of [
+    { ...good, snapshot: 3 }, { ...good, node_fields: undefined }, { ...good, edge_fields: ["from", "to"] },
+    { ...good, node_fields: ["id", "type", "name", "id"] }, { ...good, nodes: [["x", "app"]] },
+    { ...good, nodes: [["x", "app", "Name", null, null, null, null, "1"]] },
+    { ...good, edges: [[null, "y", "depends_on"]] }, { ...good, edges: [["x", "y", 4]] },
+    { nodes: good.nodes, edges: good.edges }, { nodes: [{ id: "x" }], edges: [] },
+  ]) assert.equal(decode("2026-01-01", bad), undefined);
+});
+
+test("migration checks every file before writing and is safe to repeat", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "nutgraph-snapshots-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const first = join(dir, "2026-01-01.json");
+  const next = join(dir, "2026-01-02.json");
+  const full = JSON.stringify(graph("0.22.1", "^1"));
+  const future = JSON.stringify({ snapshot: 3, nodes: [], edges: [] });
+  await writeFile(first, full);
+  await writeFile(next, future);
+  await assert.rejects(slimAll(dir), /unsupported snapshot/);
+  assert.equal(await readFile(first, "utf8"), full);
+  assert.equal(await readFile(next, "utf8"), future);
+  assert.equal((await loadSnapshots(dir)).snapshots.length, 1);
+  await writeFile(next, encode(slim(graph("0.23.0", "^2"))));
+  assert.equal((await slimAll(dir)).converted, 1);
+  assert.equal((await slimAll(dir)).converted, 0);
+  assert.equal((await loadSnapshots(dir)).snapshots.length, 2);
 });

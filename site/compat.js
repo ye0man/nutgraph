@@ -30,7 +30,7 @@ function render(report) {
   const { guideline } = report;
   $("summary").innerHTML =
     `For each protocol change, the share of the <strong>${report.mints}</strong> live mints running a release that has it. ` +
-    `The rule of thumb here: drop the old code path once <strong>${pct(guideline.share)}</strong> of mints have had the change for <strong>${guideline.days} days</strong>.`;
+    `Look for <strong>${pct(guideline.share)}</strong> coverage among judged mints for <strong>${guideline.days} consecutive days</strong> and maintainer confirmation of the release versions.`;
   $("rows").innerHTML = report.changes.length
     ? report.changes.map((c) => row(c, report)).join("")
     : `<p class="empty">No protocol changes are catalogued yet.</p>`;
@@ -68,7 +68,8 @@ function row(c, report) {
 const segment = (kind, n, total) => (n ? `<i class="${kind}" style="flex:${n / total}"></i>` : "");
 
 function verdict(c, guideline) {
-  if (c.safe) return `Safe to drop <small>at or above ${pct(guideline.share)} since ${day(c.above_since)}</small>`;
+  if (c.safe && c.confirmed) return `Safe to drop <small>at or above ${pct(guideline.share)} since ${day(c.above_since)}</small>`;
+  if (c.threshold_met || c.safe) return "Threshold met <small>Awaiting maintainer confirmation</small>";
   if (c.above_since) {
     const left = Math.max(1, Math.ceil(guideline.days - (Date.now() - Date.parse(c.above_since)) / 86400000));
     return `Nearly <small>above ${pct(guideline.share)} since ${day(c.above_since)}; ${left} more day${left === 1 ? "" : "s"} to go</small>`;

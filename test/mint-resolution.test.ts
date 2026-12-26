@@ -50,6 +50,17 @@ test("live mint software takes precedence over directory hints", async (t) => {
     if (url === unknown + "/v1/info") return Response.json({ pubkey: "ef", version: "NewMint/1.0" });
     return new Response(null, { status: 404 });
   });
+  const { readFile } = await import("node:fs/promises");
+  const original = await readFile("data/known-mints.json", "utf8");
+  const limit = process.env.NUTGRAPH_MINT_LIMIT;
+  try {
+    process.env.NUTGRAPH_MINT_LIMIT = "0";
+    await resolveMints(new Set(), new DataQualityLog(), true, [], { persistMints: false });
+    assert.equal(await readFile("data/known-mints.json", "utf8"), original);
+  } finally {
+    if (limit === undefined) delete process.env.NUTGRAPH_MINT_LIMIT;
+    else process.env.NUTGRAPH_MINT_LIMIT = limit;
+  }
   const dq = new DataQualityLog();
   const { edges, nodes } = await resolveMints(new Set(["NUT-01"]), dq, true);
   const mint = (id: string) => nodes.find((n) => n.id === id)!;
@@ -70,7 +81,6 @@ test("live mint software takes precedence over directory hints", async (t) => {
   assert.equal(mint("mint:ab").network, undefined);
 
   // A known mint silent for over a month is no longer probed; a quieter one is kept.
-  const { readFile } = await import("node:fs/promises");
   const known = JSON.parse(await readFile("data/known-mints.json", "utf8"));
   assert.ok(!known.urls.includes(silent));
   assert.ok(known.urls.includes(quiet) && known.urls.includes(live));
@@ -84,4 +94,5 @@ test("live mint software takes precedence over directory hints", async (t) => {
   assert.equal(runs("mint:cd")?.sources[0]?.url, directory);
   assert.equal(runs("mint:ef"), undefined);
   assert.equal(edges.find((e) => e.type === "implements")?.sources[0]?.kind, "mint-probe");
+  assert.equal(edges.find((e) => e.type === "implements")?.sources[0]?.url, fallback + "/v1/info");
 });
