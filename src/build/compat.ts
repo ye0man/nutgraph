@@ -73,6 +73,8 @@ export interface ChangeCoverage extends CatalogueChange {
   /** first day of the current unbroken run at or above the guideline share */
   above_since?: string;
   /** the guideline is met: above the share for at least the required days */
+  threshold_met: boolean;
+  /** Coverage is sustained and a maintainer has confirmed the release thresholds. */
   safe: boolean;
 }
 
@@ -190,10 +192,12 @@ export function buildCompat(
     let aboveSince: string | undefined;
     for (let i = history.length - 1; i >= 0; i--) {
       const h = history[i]!;
+      if (aboveSince && Date.parse(aboveSince) - Date.parse(h.date) !== DAY) break;
       if (!h.judged || h.has / h.judged < catalogue.guideline.share) break;
       aboveSince = h.date;
     }
     const heldDays = aboveSince ? (Date.parse(today) - Date.parse(aboveSince)) / DAY : 0;
+    const thresholdMet = Boolean(aboveSince) && heldDays >= catalogue.guideline.days;
 
     return {
       ...change,
@@ -203,7 +207,8 @@ export function buildCompat(
       unknown: now.unknown,
       history,
       ...(aboveSince ? { above_since: aboveSince } : {}),
-      safe: Boolean(aboveSince) && heldDays >= catalogue.guideline.days,
+      threshold_met: thresholdMet,
+      safe: thresholdMet && change.confirmed === true,
     };
   });
 

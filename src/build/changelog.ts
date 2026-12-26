@@ -75,8 +75,13 @@ const KIND_ORDER: ChangeKind[] = [
 
 const kindName = (type: string): string => type.replace(/_/g, " ");
 
+// Directories may know a pubkey before this pipeline ever reaches the mint.
+function answered(n: SnapNode | undefined): boolean {
+  return n?.type === "mint_instance" && n.sources?.some((s) => s.kind === "mint-probe") === true;
+}
+
 /**
- * Events between two builds. `knownMints` holds every mint id seen in any
+ * Events between two builds. `knownMints` holds every mint id successfully probed in any
  * earlier build: mints drop in and out nightly as they go offline, so only a
  * first sighting is news.
  */
@@ -89,8 +94,7 @@ export function diffGraphs(prev: Snapshot, cur: Snapshot, knownMints: ReadonlySe
   for (const n of cur.nodes) {
     const was = before.get(n.id);
     if (n.type === "mint_instance") {
-      // Ids that are not a pubkey belong to mints nobody could probe; they change once one answers.
-      if (!was && !knownMints.has(n.id) && /^mint:[0-9a-f]{64,66}$/.test(n.id)) {
+      if (answered(n) && !answered(was) && !knownMints.has(n.id) && /^mint:[0-9a-f]{64,66}$/.test(n.id)) {
         events.push({ kind: "mint_seen", id: n.id, text: `New mint: ${n.name}.` });
       }
     } else if (n.type === "nut") {
@@ -252,7 +256,7 @@ export function buildChangelog(
         });
       }
     }
-    for (const n of cur.nodes) if (n.type === "mint_instance") knownMints.add(n.id);
+    for (const n of cur.nodes) if (answered(n)) knownMints.add(n.id);
   }
   return { schema_version: schemaVersion, generated_at: generatedAt, days: days.reverse().slice(0, MAX_DAYS) };
 }
@@ -272,7 +276,7 @@ export async function loadSnapshots(dir = path("snapshots")) {
       const g = decode(f.slice(0, 10), await readJson<unknown>(join(dir, f)));
       if (!g) continue;
       if (i < files.length - MAX_SNAPSHOTS) {
-        for (const n of g.nodes) if (n.type === "mint_instance") earlierMints.add(n.id);
+        for (const n of g.nodes) if (answered(n)) earlierMints.add(n.id);
         continue;
       }
       snapshots.push(g);

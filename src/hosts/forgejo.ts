@@ -52,6 +52,13 @@ export class ForgejoHost implements CodeHost {
     this.refresh = opts.refresh ?? false;
   }
 
+  fileUrl(repo: string, path: string): string {
+    const branch = this.branches.get(repo);
+    const ref = branch ? "branch/" + encodeURIComponent(branch) : "commit/HEAD";
+    return this.api.replace(/\/api\/v1$/, "") + "/" + repo + "/src/" + ref + "/" +
+      path.split("/").map(encodeURIComponent).join("/");
+  }
+
   private repoUrl(repo: string, rest = ""): string {
     return `${this.api}/repos/${repo.split("/").map(encodeURIComponent).join("/")}${rest}`;
   }
