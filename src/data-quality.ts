@@ -65,6 +65,8 @@ const CODE_DOCS: Record<string, string> = {
   MANIFEST_UNREADABLE: "A dependency manifest exists but could not be read or parsed, so its edges may be missing.",
   PACKAGE_UNMAPPED:
     "A dependency looks like a Cashu package but no node owns it. Each one is an edge we are probably missing.",
+  SERVICE_ONLY_PARENT:
+    "A wallet or library whose only Cashu dependency is a mint it runs as a service. It was left unplaced: its real library is not declared in any manifest.",
   OVERRIDE_UNRESOLVED: "An entry in overrides/edges.yaml names a project that is not in the graph.",
   STALE_SOURCE: "A source could not be refetched, so an expired cached copy was used (oldest 20 shown).",
   AUTH_STATUS: "Which GitHub identity the run authenticated as, and remaining API budget (informational).",
