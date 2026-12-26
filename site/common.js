@@ -36,3 +36,8 @@ export function showFreshness(el, generatedAt, prefix = "") {
   el.textContent = `${prefix}updated ${ago(generatedAt)}${stale ? " (nightly build is behind)" : ""}`;
   el.classList.toggle("stale", stale);
 }
+
+/** A directory can list a mint that did not answer this build. */
+export function liveMintCount(nodes) {
+  return nodes.filter((n) => n.type === "mint_instance" && n.sources?.some((s) => s.kind === "mint-probe")).length;
+}
