@@ -127,14 +127,19 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .node.mint .mark { fill: var(--violet); }
 .node, .branch { transition: opacity 0.15s; }
 .moving .node, .moving .branch { transition: none; }
+/* Arrivals and departures of a view change fade here, so the move itself only animates what stays. */
+#stage .arriving { opacity: 0; }
+#stage .moving .arrived { transition: opacity 0.55s ease-out; }
+#stage .moving .leaving { opacity: 0; transition: opacity 0.28s ease-out; pointer-events: none; }
 .quiet .node:not(.lit) { opacity: 0.16; }
 .quiet .branch:not(.lit) { opacity: 0.07; }
 .quiet .branch.lit { stroke-opacity: 1; }
 .node.active > text { font-weight: 800; }
 /* Names too small to read at this zoom (app.js thin). The mark stays; pointing at it brings the name back. */
-#stage text.name.small { visibility: hidden; }
+/* Not drawn at all, so the browser neither lays these names out nor paints them. */
+#stage text.name.small { display: none; }
 #stage .node:hover text.name.small, #stage .node.active text.name.small, #stage.quiet .node.lit text.name.small,
-.quiet .node.lit text.name.small { visibility: visible; }
+.quiet .node.lit text.name.small { display: inline; }
 .relations path { fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 5 3; opacity: 0.75; pointer-events: none; }
 .relations .implements { stroke: var(--violet); stroke-dasharray: none; }
 .gone { display: none; }
