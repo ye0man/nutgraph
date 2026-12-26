@@ -1,3 +1,4 @@
+import { branchTween, mix, sweep, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -270,15 +271,63 @@ function rosetteRadius(n) {
 
 // ---- drawing -----------------------------------------------------------------
 
-/** Always one curve with the same commands, so a line can morph between views. */
-function branch(n) {
+/** Where a project's line runs: out from `from` at `start`, in to `angle` at `end`. */
+function lineOf(n) {
   const parent = byId.get(n._parent);
-  const end = n._radius - (n._leaf ? 5 : rosetteRadius(n));
   const centred = parent === state.root;
-  const start = !centred ? parent._radius : isWhole() ? FRAME + 12 : rosetteRadius(parent) - 2;
-  const from = centred ? n._angle : parent._angle;
+  return {
+    from: centred ? n._angle : parent._angle,
+    start: !centred ? parent._radius : isWhole() ? FRAME + 12 : rosetteRadius(parent) - 2,
+    angle: n._angle,
+    end: n._radius - (n._leaf ? 5 : rosetteRadius(n)),
+  };
+}
+
+/** Always one curve with the same commands, so a line can morph between views. */
+function curve({ from, start, angle, end }) {
   const mid = start + (end - start) * 0.52;
-  return `M${xy(from, start)}C${xy(from, mid)} ${xy(n._angle, mid)} ${xy(n._angle, end)}`;
+  return `M${xy(from, start)}C${xy(from, mid)} ${xy(angle, mid)} ${xy(angle, end)}`;
+}
+const branch = (n) => curve(lineOf(n));
+
+// ---- moving between views --------------------------------------------------------
+
+/** Where everything on screen is and how large, read before a view changes. */
+function pose() {
+  lines.selectAll(".branch").interrupt();
+  things.selectAll(".node").interrupt();
+  const was = new Map();
+  for (const n of state.root ? [state.root, ...shown] : []) {
+    if (n._radius === undefined) continue;
+    const inner = !n._leaf || n === state.root;
+    was.set(n.id, {
+      ...takeFrame(n, lineOf),
+      size: inner ? 0 : labelSize(n),
+      rosette: inner ? rosetteRadius(n) : 0,
+    });
+  }
+  return was;
+}
+
+/**
+ * A project's path from where it was to where it now belongs. It travels round
+ * the centre, not across it: on a circular map a straight line between two
+ * places on the rim cuts through everything in the middle.
+ */
+function travel(n, old) {
+  // Something at the centre has no direction of its own: it leaves or arrives along the other end's.
+  const a0 = old.radius < 1 ? n._angle : old.angle;
+  const a1 = n._radius < 1 ? a0 : sweep(a0, n._angle);
+  const inner = !n._leaf || n === state.root;
+  // A hub keeps its rosette while it grows or shrinks to its new size.
+  const grow = inner && old.rosette ? old.rosette / rosetteRadius(n) : 1;
+  const size = !inner && old.size ? [old.size, labelSize(n)] : null;
+  return (t) => ({
+    angle: mix(a0, a1, t),
+    radius: mix(old.radius, n._radius, t),
+    scale: mix(grow, 1, t),
+    size: size && mix(size[0], size[1], t),
+  });
 }
 
 /** One engraved mark per kind, told apart by form so colour can mean something else. */
@@ -366,8 +415,13 @@ function setup() {
     .attr("dy", "0.36em")
     .text((n) => n.id.slice(4));
 
+  // d3 asks for the stage's size whenever a zoom starts. Read from the element,
+  // that makes the browser lay out everything just changed before the first frame.
+  let size = [svg.node().clientWidth, svg.node().clientHeight];
+  new ResizeObserver(([entry]) => (size = [entry.contentRect.width, entry.contentRect.height])).observe(svg.node());
   zoom = d3
     .zoom()
+    .extent(() => [[0, 0], size])
     .scaleExtent([0.2, 6])
     .on("zoom", (ev) => {
       world.attr("transform", ev.transform);
@@ -406,9 +460,10 @@ function interactive(node) {
 }
 
 /** Put `root` at the centre and move everything that stays to its new place. */
-function enter(root, { animate = true, record = true } = {}) {
+function enter(root, { animate = true, record = true, focusTab = false } = {}) {
   const first = !state.root;
   if (root === state.root) return;
+  const was = pose();
   state.root = root;
   state.hover = null;
   $("tag")?.remove();
@@ -416,32 +471,85 @@ function enter(root, { animate = true, record = true } = {}) {
   layout();
 
   const still = !animate || first || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const time = still ? 0 : 900;
+  refreshKey();
+  buildTabs();
+  // Focusing makes the browser lay the page out, so it happens before the map changes, not after.
+  if (focusTab) $("tabs").querySelector("[aria-current]")?.focus({ preventScroll: true });
+  if (record) remember(true);
+  draw(was, still ? 0 : MOVE_MS);
+}
+
+/** How long a change of view takes. Layout, lines, names and camera all run on this one clock. */
+const MOVE_MS = 900;
+/** Counts view changes, so work queued for one stops when the next begins. */
+let drawing = 0;
+
+/**
+ * Draw the staged view, moving whatever was already on screen (`was`, from
+ * pose()) to its new place over `time` ms and bringing the camera along.
+ */
+function draw(was, time) {
+  // Measure the window before touching the map. Asked afterwards, the browser has
+  // to lay out every new name first, and that stall lands on the first frame.
+  const camera = fit();
+  const still = time === 0;
+  const root = state.root;
   const move = d3.transition().duration(time).ease(d3.easeCubicInOut);
   const whole = isWhole();
+  const turn = ++drawing;
+  const current = () => drawing === turn;
+  // Arrivals and departures fade in CSS: one style change each, where a transition
+  // per element would mean several hundred of them running every frame of the move.
+  // New arrivals wait for the ones already here to get under way, so the eye follows those.
+  const arriving = [];
+  const arrive = (sel) => {
+    sel.interrupt().attr("opacity", 1);
+    if (still) return sel;
+    sel.classed("arriving", true).each(function () { arriving.push(this); });
+    return sel;
+  };
+  const leave = (sel) => {
+    if (still) return sel.remove();
+    sel.interrupt().classed("leaving", true);
+    // Something brought back by the next view before it has gone is no longer leaving.
+    setTimeout(() => sel.filter(".leaving").remove(), time / 3);
+    return sel;
+  };
 
   // The hover fade would otherwise chase every frame of this move.
   world.classed("moving", true).classed("quiet", false);
-  move.on("end.settle", () => state.root === root && world.classed("moving", false));
+  move.on("end.settle", () => {
+    if (state.root !== root) return;
+    world.classed("moving", false);
+    thin(scaleNow, true);
+  });
   relations.selectAll("path").remove();
   hub.interrupt().style("display", null).transition(move).style("opacity", whole ? 1 : 0).on("end", () => {
     if (!isWhole()) hub.style("display", "none");
   });
 
+  const lineEnter = [];
   lines
     .selectAll(".branch")
     .data(shown, (n) => n.id)
     .join(
-      (add) => add.append("path").attr("d", branch).attr("opacity", still ? 1 : 0),
+      (add) => add.append("path").attr("d", branch).each(function () { lineEnter.push(this); }),
       (keep) => keep,
-      (gone) => gone.transition().duration(time / 3).attr("opacity", 0).remove(),
+      leave,
     )
     .attr("class", (n) => `branch ${n._ink}`)
     .attr("stroke-width", (n) => (n._leaf ? 0.7 + rankOf(n) * 0.9 : 1.6) * (whole ? 1 : 1.25))
-    .transition(move)
-    .attr("opacity", 1)
-    .attr("d", branch);
+    .each(function (n) {
+      const line = d3.select(this);
+      const old = !still && !lineEnter.includes(this) && was.get(n.id)?.line;
+      // A line to a different parent is a different line: morphing one into the other drags it across the map.
+      if (old && old.parent !== n._parent) return arrive(line.attr("d", branch));
+      if (!old) return lineEnter.includes(this) ? arrive(line) : line.interrupt().attr("opacity", 1).attr("d", branch);
+      const path = branchTween(n, old, lineOf(n));
+      line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
+    });
 
+  const nodeEnter = [];
   things
     .selectAll(".node")
     .data(whole ? shown : [root, ...shown], (n) => n.id)
@@ -449,29 +557,71 @@ function enter(root, { animate = true, record = true } = {}) {
       (add) =>
         add
           .append("g")
-          .attr("opacity", still ? 1 : 0)
-          .attr("transform", (n) => `translate(${at(n)})`)
+          .each(function () { nodeEnter.push(this); })
           .call(interactive),
       (keep) => keep,
-      (gone) => gone.transition().duration(time / 3).attr("opacity", 0).remove(),
+      leave,
     )
     .order() // the centre lies under the names around it
     .attr("class", (n) => `node ${n._ink ?? ""} ${n.type} ${n._leaf && n !== root ? "" : "inner"}`)
-    .each(drawNode)
-    .transition(move)
-    .attr("opacity", 1)
-    .attr("transform", (n) => `translate(${at(n)})`);
-
-  // Names turn to their new angle, so let them come in once the move is under way.
-  things.selectAll(".node text").attr("opacity", still ? 1 : 0).transition().delay(time * 0.55).duration(time * 0.4).attr("opacity", 1);
+    .each(function (n) {
+      // Arrivals are invisible for the first third of the move: they are drawn below, a few per frame.
+      if (still || !nodeEnter.includes(this)) drawNode.call(this, n);
+    })
+    .each(function (n) {
+      const node = d3.select(this);
+      const old = !still && !nodeEnter.includes(this) && was.get(n.id);
+      if (!old) {
+        node.interrupt().attr("transform", `translate(${at(n)})`);
+        return nodeEnter.includes(this) ? arrive(node) : node.attr("opacity", 1);
+      }
+      const path = travel(n, old);
+      const name = this.querySelector("text.name");
+      const size = name && Number(name.dataset.size);
+      node
+        .transition(move)
+        .attr("opacity", 1)
+        .attrTween("transform", () => (t) => {
+          const now = path(t);
+          // A move interrupted by the next one starts from where things are, not where they were going.
+          n._now = t < 1 ? now : undefined;
+          if (name) {
+            orient(name, n, now.angle);
+            if (now.size) name.setAttribute("font-size", t === 1 ? size : now.size.toFixed(2));
+          }
+          const grow = Math.abs(now.scale - 1) > 1e-3 ? ` scale(${now.scale.toFixed(4)})` : "";
+          return `translate(${xy(now.angle, now.radius)})${grow}`;
+        });
+    });
 
   applyFilter();
   applyTime();
-  thin();
-  refreshKey();
-  buildTabs();
-  if (record) remember(true);
-  moveTo(fit(), time);
+  thin(scaleNow, true);
+  moveTo(camera, time, move);
+  if (still) return;
+
+  // Building several hundred names and marks in one go is what made a view change
+  // open with a stall. Spread it over the frames in which they are still unseen.
+  const pending = [...nodeEnter];
+  const fill = () => {
+    if (!current()) return;
+    const stop = performance.now() + 5;
+    while (pending.length && performance.now() < stop) {
+      const el = pending.shift();
+      drawNode.call(el, el.__data__);
+    }
+    if (pending.length) return requestAnimationFrame(fill);
+    applyTime();
+    thin(scaleNow, true);
+  };
+  requestAnimationFrame(fill);
+  setTimeout(() => {
+    if (!current()) return;
+    for (const el of arriving) el.classList.replace("arriving", "arrived");
+    setTimeout(() => {
+      for (const el of arriving) el.classList.remove("arrived");
+    }, time * 0.65 + 60);
+  }, time * 0.35);
 }
 
 function drawNode(n) {
@@ -482,29 +632,14 @@ function drawNode(n) {
       .attr("class", "mark")
       .attr("fill-rule", "evenodd")
       .attr("d", mark(n.type, (isWhole() ? 3 : 4) + rankOf(n) * 4));
-    const flip = Math.cos(n._angle) < -1e-6;
     const name = g
       .append("text")
       .attr("class", "name")
       .attr("data-size", labelSize(n))
       .attr("font-size", labelSize(n))
       .attr("dy", "0.34em")
-      .attr("transform", `rotate(${(n._angle * 180) / Math.PI + (flip ? 180 : 0)})`)
-      .attr("x", flip ? -13 : 13)
-      .attr("text-anchor", flip ? "end" : "start")
       .attr("font-weight", 400 + Math.round(rankOf(n) * 300));
-    const version = isWhole() ? "" : versionOf(n);
-    const label = () => name.append("tspan").text(shortName(n));
-    const detail = () => name.append("tspan").attr("class", "version").attr("font-size", 13).text(version);
-    if (!version) label();
-    else if (flip) {
-      // Read outward from the rim on both sides: name first, then version.
-      detail();
-      label().attr("dx", 8);
-    } else {
-      label();
-      detail().attr("dx", 8);
-    }
+    orient(name.node(), n, n._angle);
     return;
   }
 
@@ -533,6 +668,34 @@ function drawNode(n) {
   else text.attr("font-size", isWhole() ? 15 : 17);
 }
 
+/**
+ * Turn a rim name to lie along `angle`, reading outward on both sides of the map.
+ * A name that crosses from one side to the other is laid out again the other
+ * way round; otherwise only its rotation changes, so this is cheap to call on
+ * every frame of a move.
+ */
+function orient(text, n, angle) {
+  const flip = Math.cos(angle) < -1e-6;
+  if (text._flip !== flip) {
+    text._flip = flip;
+    const name = d3.select(text).attr("x", flip ? -13 : 13).attr("text-anchor", flip ? "end" : "start");
+    name.selectAll("tspan").remove();
+    const version = isWhole() ? "" : versionOf(n);
+    const label = () => name.append("tspan").text(shortName(n));
+    const detail = () => name.append("tspan").attr("class", "version").attr("font-size", 13).text(version);
+    if (!version) label();
+    else if (flip) {
+      // Read outward from the rim on both sides: name first, then version.
+      detail();
+      label().attr("dx", 8);
+    } else {
+      label();
+      detail().attr("dx", 8);
+    }
+  }
+  text.setAttribute("transform", `rotate(${((angle * 180) / Math.PI + (flip ? 180 : 0)).toFixed(2)})`);
+}
+
 // ---- level of detail -----------------------------------------------------------
 
 /** A name smaller than this on screen is a smudge, not a label. */
@@ -541,6 +704,7 @@ const LEGIBLE_PX = 8.5;
 const FAINT_PX = 6;
 const KEEP_NAMES = 24;
 let scaleNow = 1;
+let thinnedAt = 0;
 
 /**
  * Show only the names that can be read at this zoom. Size already follows rank,
@@ -548,8 +712,12 @@ let scaleNow = 1;
  * reader moves in. A hidden name still shows for the node being pointed at or
  * selected, and its mark never goes away. Only the whole map is thinned.
  */
-function thin(k = scaleNow) {
+function thin(k = scaleNow, force = false) {
   scaleNow = k;
+  // Zooming calls this on every frame. Names only change when the scale has moved
+  // by a few percent, so the rest of the frames have nothing to do.
+  if (!force && thinnedAt && Math.abs(k / thinnedAt - 1) < 0.04) return;
+  thinnedAt = k;
   let hidden = 0;
   // On a small window almost nothing clears the bar, and a map with no names says
   // nothing: the best-known projects stay down to a smaller size.
@@ -604,13 +772,11 @@ const narrow = () => matchMedia("(max-width: 800px)").matches;
 const fit = () =>
   isWhole() && narrow() ? frame(HUBS, 1.4) : frame(around(isWhole() ? shown : [...shown, state.root]), 1.4);
 
-function moveTo(transform, time = 650) {
+/** Move the camera. Given a transition, it shares that one's clock, so view and camera arrive together. */
+function moveTo(transform, time = 650, along) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  svg
-    .transition()
-    .duration(still ? 0 : time)
-    .ease(d3.easeCubicInOut)
-    .call(zoom.transform, transform);
+  const move = along ? svg.transition(along) : svg.transition().duration(still ? 0 : time).ease(d3.easeCubicInOut);
+  move.call(zoom.transform, transform);
 }
 
 /** Bring a project into view: step into a hub, or move to a leaf where it lives. */
@@ -700,8 +866,7 @@ function buildTabs() {
       if (state.selected) select(null);
       $("panel").hidden = true;
       if (n === state.root) moveTo(fit());
-      enter(n);
-      $("tabs").querySelector("[aria-current]")?.focus({ preventScroll: true });
+      enter(n, { focusTab: true });
     });
   }
 }
