@@ -5,6 +5,7 @@ import {
   githubOwnerFromUrl,
   githubRepoFromUrl,
   normalizeNodeId,
+  projectHomepage,
   slugify,
 } from "../util.js";
 
@@ -333,8 +334,10 @@ export function parseReadme(
       note: category,
     };
 
+    const homepage = projectHomepage(override?.homepage) ?? projectHomepage(e.url);
     const existing = byId.get(id);
     if (existing) {
+      existing.homepage ??= homepage;
       if (!existing.repos.length && repos.length) {
         existing.repos = repos;
         existing.host = host;
@@ -379,9 +382,9 @@ export function parseReadme(
       host,
       repos,
       url: override?.url ?? e.url,
-      ...(override?.homepage ? { homepage: override.homepage } : {}),
+      ...(homepage ? { homepage } : {}),
       // Libraries are not "for" a platform in the sense a wallet is.
-      ...((override?.platforms ?? (RUNS_SOMEWHERE.has(type) ? e.platforms : [])).length
+      ...(override?.platforms !== undefined || (RUNS_SOMEWHERE.has(type) && e.platforms.length)
         ? { platforms: override?.platforms ?? e.platforms }
         : {}),
       description: e.description,
@@ -395,7 +398,9 @@ export function parseReadme(
         ? normalizeNodeId(override.primary_parent)
         : undefined,
       nuts: [],
-      sources: [source],
+      sources: override?.platforms !== undefined
+        ? [source, { kind: "curated", ref: "ontology/projects.yaml", note: "platforms" }]
+        : [source],
       metrics: {},
       scores: {},
     });

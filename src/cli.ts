@@ -146,9 +146,11 @@ reports it). A \`network\` of mainnet that the mint did not state itself has a
 ## Scores
 
 \`scores.popularity\` and \`scores.freshness\` are percentiles among projects of
-the same type. \`scores.focus\` is 1 for a project that is about Cashu, 0.85 for one
-whose description says it does Cashu, and 0.7 where Cashu is a single feature;
-\`scores.rank\` combines all three and orders the map.
+the same type. \`scores.focus\` is available without metrics. It is 1 for a
+Cashu-first project, 0.85 for a mention in the description or an app's topics,
+and 0.7 otherwise. \`scores.rank\` combines all three and orders the map.
+Apps below full focus receive half weight after focus scaling because their
+activity also covers unrelated features.
 
 ## Changes
 
@@ -169,12 +171,17 @@ gives the first release of each mint implementation that has it, \`counts\` says
 how many live mints \`has\` it, \`lacks\` it, or are \`unknown\` (no version, a fork, or
 an implementation with no recorded release), and \`share\` is has / (has + lacks).
 Every mint counts once. Mints are judged from the version they report, not
-probed. \`history\` is the same count on earlier builds; \`safe\` is true once
-\`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` days.
+probed. \`history\` is the same count on earlier builds; \`threshold_met\` is true once
+\`share\` has stayed at or above \`guideline.share\` for \`guideline.days\` consecutive
+days. Missing builds break the streak. \`safe\` requires both \`threshold_met\` and
+maintainer confirmation (\`confirmed: true\`).
 \`confirmed: false\` means the versions were read from the implementations' PRs
 and release tags but not yet checked by a maintainer.
 
 ## What a project ships, and how much it is used
+
+For projects with multiple repositories, \`packages[].repo\` identifies the repository
+containing each manifest. Contributor counts use the primary repository only.
 
 A range (\`declared_range\`, \`packages[].range\`) says what a fresh install would
 pick. \`resolved_version\` on the edge and \`resolved\` on each package say what the
