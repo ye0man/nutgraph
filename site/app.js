@@ -1,4 +1,4 @@
-import { branchTween, mix, sweep, takeFrame } from "./motion.js";
+import { branchTween, mix, placeBranch, sweep, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -565,8 +565,9 @@ function draw(was, time) {
       if (this._back && !isHiddenKind(n)) lineEnter.push(this);
       const old = !still && !lineEnter.includes(this) && !isHiddenKind(n) && was.get(n.id)?.line;
       // A line to a different parent is a different line: morphing one into the other drags it across the map.
-      if (old && old.parent !== n._parent) return arrive(line.attr("d", branch));
-      if (!old) return lineEnter.includes(this) ? arrive(line) : line.interrupt().attr("opacity", 1).attr("d", branch);
+      if (!old || old.parent !== n._parent) {
+        return placeBranch(line, branch(n), old || lineEnter.includes(this) ? arrive : null);
+      }
       const path = branchTween(n, old, lineOf(n));
       line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
     });
