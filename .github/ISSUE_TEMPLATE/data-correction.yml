@@ -1,0 +1,51 @@
+name: Data correction
+description: A project, dependency, NUT or mint is wrong or missing on nutgraph.
+labels: ["area: data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Many corrections do not need an issue: see [CONTRIBUTING.md](https://github.com/ye0man/nutgraph/blob/main/CONTRIBUTING.md) for where each kind of fact lives. A missing project usually belongs in [awesome-cashu](https://github.com/cashubtc/awesome-cashu).
+  - type: input
+    id: subject
+    attributes:
+      label: Which project, mint or NUT?
+      description: A name, a repo, or a link to it on the map.
+      placeholder: https://ye0man.github.io/nutgraph/?node=owner/repo
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of thing is wrong?
+      options:
+        - It is missing
+        - Wrong type, name or duplicate
+        - A dependency is missing or wrong
+        - A version is wrong
+        - NUT support is missing or wrong
+        - Where to try it (homepage, platform)
+        - A mint's details
+        - A protocol change on "Can I drop it?"
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What does nutgraph say now?
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What should it say?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Where can that be verified?
+      description: A manifest, a release, a pull request, a /v1/info response. Without this the correction cannot be made.
+    validations:
+      required: true

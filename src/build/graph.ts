@@ -106,7 +106,7 @@ function specNode(): Node {
  * README, the spec/NUT axis, live mints, the dependency and fork edges read
  * from each repo, NUT support claims, and finally tiers and scores.
  */
-export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promise<Graph> {
+export async function composeGraph(dq: DataQualityLog, refresh: boolean, options: { persistMints?: boolean } = {}): Promise<Graph> {
   const { core, bindings, facets, projects, sections } = await loadOntology();
 
   const readmeText = await fetchText(AWESOME_CASHU_README, { refresh });
@@ -249,7 +249,7 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean): Promis
 
   // M3/M2: live mint discovery -> mint_instance nodes + NUT/software edges.
   const nutIds = new Set(nuts.map((n) => n.id));
-  const mints = await resolveMints(nutIds, dq, refresh, softwareAliases);
+  const mints = await resolveMints(nutIds, dq, refresh, softwareAliases, options);
   for (const n of mints.nodes) byId.set(n.id, n);
 
   const nodes = [...byId.values()];

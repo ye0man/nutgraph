@@ -62,6 +62,7 @@ export async function resolveMints(
   dq: DataQualityLog,
   refresh: boolean,
   softwareAliases: Array<{ id: string; aliases: string[] }> = [],
+  { persistMints = true } = {},
 ): Promise<MintResolution> {
   const sourcesFile = await readYaml<SourcesFile>(path("discovery", "sources.yaml"));
   const seedFile = await readYaml<SeedFile>(path("discovery", "mints-seed.yaml"));
@@ -344,7 +345,7 @@ export async function resolveMints(
     });
   }
   const allUrls = Object.keys(lastAnswered);
-  await writeJson(knownPath, { updated: now, count: allUrls.length, urls: allUrls, last_answered: lastAnswered });
+  if (persistMints) await writeJson(knownPath, { updated: now, count: allUrls.length, urls: allUrls, last_answered: lastAnswered });
 
   return { nodes, edges, candidates: list.length, probed: attempted.size, live: nodes.length };
 }

@@ -330,7 +330,7 @@ async function main(): Promise<void> {
 
   if (cmd === "build" || cmd === "graph" || cmd === "readme") {
     const dq = new DataQualityLog();
-    const graph = await composeGraph(dq, refresh);
+    const graph = await composeGraph(dq, refresh, { persistMints: cmd === "build" });
     if (cmd === "build") {
       await assertPublishable(graph, dq, args.includes("--force"));
       await writeOutputs(graph, dq);
