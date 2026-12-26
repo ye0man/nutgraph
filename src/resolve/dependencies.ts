@@ -100,17 +100,21 @@ async function readHost(nodes: Node[], host: CodeHost, dq: DataQualityLog) {
     const meta = await host.fetchRepoMeta(repo);
     metas.set(repo, meta);
     const node = nodeOfRepo.get(repo)!;
-    applyPresence(node, meta.status === "ok" ? meta.value : {}, contents.get(repo), host.platformHints?.(repo) ?? []);
-    if (meta.status !== "ok") return;
-    applyMetrics(node, meta.value, repo !== (node.repos[0] ?? repo).toLowerCase());
+    // Contributor identities are unavailable, so use the primary count to avoid double counting.
+    if (meta.status !== "ok" || repo !== node.repos[0]?.toLowerCase()) return;
     const contributors = await host.fetchContributors?.(repo);
     if (contributors !== undefined) node.metrics.contributors = contributors;
   });
 
-  for (const repo of repos) {
+  // Apply presence in configured order so network timing cannot choose a homepage.
+  const position = (repo: string) => nodeOfRepo.get(repo)!.repos.findIndex((r) => r.toLowerCase() === repo);
+  for (const repo of [...repos].sort((a, b) => position(a) - position(b))) {
     const meta = metas.get(repo)!;
     const read = contents.get(repo)!;
     const node = nodeOfRepo.get(repo)!;
+    const secondary = position(repo) > 0;
+    applyPresence(node, meta.status === "ok" ? meta.value : {}, read, host.platformHints?.(repo) ?? []);
+    if (meta.status === "ok") applyMetrics(node, meta.value, secondary);
     if (meta.status === "ok" && meta.value.movedTo && !nodeOfRepo.has(meta.value.movedTo)) {
       nodeOfRepo.set(meta.value.movedTo, node);
       dq.add({
@@ -122,7 +126,7 @@ async function readHost(nodes: Node[], host: CodeHost, dq: DataQualityLog) {
       });
     }
     if (meta.status === "missing") {
-      if (node.status === "active") node.status = "unknown";
+      if (!secondary && node.status === "active") node.status = "unknown";
       dq.add({
         code: "REPO_UNAVAILABLE",
         severity: "info",
@@ -219,7 +223,7 @@ async function resolvePass(
       }
       // Nodes in one repo are roles of the same codebase, not dependents.
       if (target === node || sharesRepo(node, target)) continue;
-      addUse(declared, node.id, target.id, { dep, entry });
+      addUse(declared, node.id, target.id, { dep, entry, repo });
     }
   }
 
@@ -390,7 +394,7 @@ function manifestSource(host: CodeHost, repo: string, manifest: string, note?: s
   };
 }
 
-type Uses = Array<{ dep: RawDependency; entry: PackageEntry }>;
+type Uses = Array<{ dep: RawDependency; entry: PackageEntry; repo?: string }>;
 type Declared = Map<string, Map<string, Uses>>;
 
 function addUse(declared: Declared, from: string, to: string, use: Uses[number]): void {
@@ -431,10 +435,10 @@ async function resolveLocked(edges: Edge[], byId: Map<string, Node>, host: CodeH
   if (!host.listFiles || !host.readFile) return;
   const texts = new Map<string, Promise<string | undefined>>();
   await pMap(edges, 6, async (edge) => {
-    const repo = byId.get(edge.from)?.repos[0]?.toLowerCase();
-    if (!repo) return;
-    const paths = host.listFiles!(repo);
     for (const p of edge.packages ?? []) {
+      const repo = p.repo ?? byId.get(edge.from)?.repos[0]?.toLowerCase();
+      if (!repo) continue;
+      const paths = host.listFiles!(repo);
       const lock = lockfileFor(paths, p.manifest, p.registry);
       if (!lock) continue;
       const key = `${repo}\n${lock}`;
@@ -513,10 +517,10 @@ const LAG_RISK = { behind_major: 0, behind_minor: 1, ahead: 2, up_to_date: 3, un
 /** Collapse a project's declarations of one target into an edge led by the riskiest. */
 function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, latest: Map<string, string>): Edge {
   const packages = new Map<string, DeclaredPackage>();
-  for (const { dep, entry } of uses) {
+  for (const { dep, entry, repo } of uses) {
     const newest = latest.get(packageKey(entry));
     const { lag, acceptsLatest } = computeLag(dep.requirements, newest, dep.manager);
-    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}`;
+    const key = `${dep.manager}|${dep.name}|${dep.requirements}|${dep.scope}|${dep.manifest}|${repo ?? ""}`;
     if (packages.has(key)) continue;
     packages.set(key, {
       registry: dep.manager,
@@ -524,6 +528,7 @@ function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, la
       range: dep.requirements,
       scope: dep.scope,
       manifest: dep.manifest,
+      ...(source.repos.length > 1 && repo ? { repo } : {}),
       ...(newest ? { latest: newest } : {}),
       lag,
       // A retired package can never resolve to its successor, whatever its range says.
@@ -539,7 +544,7 @@ function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, la
   );
   const lead = list[0]!;
   const repo = source.repos[0] ?? source.id;
-  const manifests = [...new Set(list.map((p) => p.manifest))].slice(0, 5);
+  const manifests = [...new Map(list.map((p) => [(p.repo ?? repo) + "\n" + p.manifest, p])).values()].slice(0, 5);
   const curated = new Set(uses.filter((u) => u.dep.curated).map((u) => u.dep.manifest));
   return {
     from: source.id,
@@ -551,9 +556,9 @@ function dependencyEdge(host: CodeHost, source: Node, to: string, uses: Uses, la
     lag: lead.lag,
     ...(lead.accepts_latest !== undefined ? { accepts_latest: lead.accepts_latest } : {}),
     packages: list,
-    sources: manifests.map((m) => ({
-      ...manifestSource(host, repo, m),
-      ...(curated.has(m) ? { kind: "curated", note: "overrides/edges.yaml" } : {}),
+    sources: manifests.map((p) => ({
+      ...manifestSource(host, p.repo ?? repo, p.manifest),
+      ...(curated.has(p.manifest) ? { kind: "curated", note: "overrides/edges.yaml" } : {}),
     })),
     confidence: lead.scope === "service" ? 0.7 : lead.registry === "git" ? 0.85 : 0.95,
   };
@@ -621,8 +626,6 @@ async function placeProjects(
       return;
     }
 
-    const repo = n.repos[0]?.toLowerCase();
-    const read = repo ? contents.get(repo) : undefined;
     const place = (status: LinkageStatus, parent?: string): void => {
       n.linkage = status;
       if (parent) attachTo(n, parent, byId);
@@ -630,22 +633,35 @@ async function placeProjects(
     if (shipped) return place("dependency", shipped.to);
     if (copied) return place("fork", copied.to);
     if (n.primary_parent) return place("dependency"); // curated
-    if (!repo) return place("no_repo");
-    if (!read || read.status === "failed") return place("not_checked");
-    if (read.status === "missing") return place("repo_unavailable");
-
-    const path = await host.findSource(repo, CRYPTO_PATH, HASH_TO_CURVE);
-    if (path) {
-      n.sources.push({
-        kind: "source-scan",
-        ref: path,
-        url: fileUrl(host, repo, path),
-        note: "implements NUT-00 hash-to-curve",
-      });
-      return place("own_implementation", "spec");
+    if (!n.repos.length) return place("no_repo");
+    let checked = false;
+    let incomplete = false;
+    let manifests = 0;
+    for (const name of n.repos) {
+      const repo = name.toLowerCase();
+      const read = contents.get(repo);
+      if (!read || read.status === "failed") {
+        incomplete = true;
+        continue;
+      }
+      if (read.status !== "ok") continue;
+      checked = true;
+      manifests += read.value.manifests;
+      const path = await host.findSource(repo, CRYPTO_PATH, HASH_TO_CURVE);
+      if (path) {
+        n.sources.push({
+          kind: "source-scan",
+          ref: path,
+          url: fileUrl(host, repo, path),
+          note: "implements NUT-00 hash-to-curve",
+        });
+        return place("own_implementation", "spec");
+      }
     }
     if (incidental) return place("dependency", incidental.to);
-    place(read.value.manifests === 0 ? "no_manifest" : "no_cashu_dependency");
+    if (incomplete) return place("not_checked");
+    if (!checked) return place("repo_unavailable");
+    place(manifests === 0 ? "no_manifest" : "no_cashu_dependency");
   });
 }
 
@@ -699,7 +715,7 @@ export function applyPresence(
   read: HostRead<RepoContents> | undefined,
   hints: string[],
 ): void {
-  if (meta.topics?.length) node.topics = meta.topics;
+  if (meta.topics?.length) node.topics = [...new Set([...(node.topics ?? []), ...meta.topics])];
   node.homepage ??= projectHomepage(node.url);
   const site = projectHomepage(meta.homepage);
   if (!node.homepage && site) {

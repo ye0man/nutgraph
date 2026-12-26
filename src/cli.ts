@@ -179,6 +179,9 @@ and release tags but not yet checked by a maintainer.
 
 ## What a project ships, and how much it is used
 
+For projects with multiple repositories, \`packages[].repo\` identifies the repository
+containing each manifest. Contributor counts use the primary repository only.
+
 A range (\`declared_range\`, \`packages[].range\`) says what a fresh install would
 pick. \`resolved_version\` on the edge and \`resolved\` on each package say what the
 project's lockfile pins today (package-lock.json, pnpm-lock.yaml, yarn.lock,
