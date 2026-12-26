@@ -320,6 +320,8 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
   border: 1.5px solid var(--ink); font: inherit; cursor: pointer;
 }
 #time input { width: 240px; max-width: 34vw; accent-color: var(--ink); }
+#time #turn { margin-left: 6px; border-color: var(--hair); color: var(--soft); white-space: nowrap; }
+#time #turn:hover, #time #turn:focus-visible { border-color: var(--ink); color: var(--ink); }
 #time output { color: var(--soft); font-variant-numeric: tabular-nums; }
 
 /* --- the map as a picture for link previews (?card) --- */
