@@ -81,3 +81,15 @@ test("a mint image in a test rig is not something the project ships with", () =>
   assert.equal(deps(["tools/regtest-rig/docker-compose.yml", compose]).length, 0);
   assert.equal(deps(["docker-compose.yml", compose]).length, 1);
 });
+
+test("a vendored binary follows the source tag, not the wrapper release", () => {
+  const requirement = (ref: string) => deps(["Wrapper.podspec", [
+    "s.version = '1.0.0'",
+    "s.source = { :git => 'https://github.com/cashubtc/cdk.git', " + ref + " }",
+    "s.vendored_frameworks = 'CDK.xcframework'",
+  ].join("\n")])[0]?.requirements;
+  assert.equal(requirement(":tag => 'v0.17.0'"), "=0.17.0");
+  assert.equal(requirement(':tag => "v#{s.version}"'), "=1.0.0");
+  assert.equal(requirement(":branch => 'main'"), "git:vendored");
+  assert.equal(requirement(":tag => upstream.version"), "git:vendored");
+});

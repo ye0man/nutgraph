@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildCompat, judge, reportedMints, type Catalogue, type MintSource } from "../src/build/compat.js";
+import { buildCompat, judge, judgeWallet, loadCatalogue, reportedMints, type Catalogue, type MintSource } from "../src/build/compat.js";
 
 const catalogue: Catalogue = {
   implementations: [
@@ -189,4 +189,27 @@ test("a project on two libraries is listed under the one that holds it back", ()
   };
   const c = buildCompat(g, two, [], "2026-01-02T00:00:00Z", "1").changes[0]!;
   assert.deepEqual([c.lacks[0]?.software, c.lacks[0]?.version], ["coco", "1.1.2"]);
+});
+
+test("cashu-ts prereleases have their own quote signature cutoff", async () => {
+  const change = (await loadCatalogue()).changes.find((c) => c.id === "quote-signature-message-wallets")!;
+  const check = (range: string, resolved?: string) => judgeWallet({
+    id: "w", name: "wallet", uses: [{ library: libraries[0]!, registry: "npm", range, resolved }],
+  }, change).verdict;
+  assert.equal(check("^4.7.0", "5.0.0-rc.2"), "lacks");
+  assert.equal(check("5.0.0-rc.2"), "lacks");
+  assert.equal(check("^5.0.0-rc.2"), "unknown");
+  assert.equal(check("5.0.0-rc.3"), "has");
+  assert.equal(check("5.0.0"), "has");
+  assert.equal(check("4.7.0"), "has");
+});
+
+test("every alternative must agree before an unpinned wallet can be judged", () => {
+  const check = (range: string) => judgeWallet({
+    id: "w", name: "wallet", uses: [{ library: libraries[0]!, registry: "npm", range }],
+  }, walletSide.changes[0]!).verdict;
+  assert.equal(check("^3.0.0 || ^4.0.0"), "unknown");
+  assert.equal(check("^4.0.0 || 2.0.0"), "unknown");
+  assert.equal(check("^3.2.0 || ^4.0.0"), "has");
+  assert.equal(check("^2.0.0 || ~3.1.0"), "lacks");
 });

@@ -43,6 +43,8 @@ export interface Implementation {
 export interface Since {
   /** the first release that has it */
   version?: string;
+  /** First compatible prerelease on a later release line that received the change separately. */
+  prerelease?: string;
   /** merged, but in no release yet: everything running this implementation lacks it */
   unreleased?: boolean;
   /** this implementation never had the old behaviour, so there is nothing to wait for */
@@ -254,14 +256,25 @@ function judgeUse(use: LibraryUse, change: CatalogueChange): { verdict: Verdict;
   const since = change.since?.[use.library.id]?.version;
   const first = parseVersion(since);
   if (!since || !first) return { verdict: "unknown", reason: `no release of ${use.library.name} is recorded for this change` };
+  const preview = change.since?.[use.library.id]?.prerelease;
+  const cutoff = parseVersion(preview);
+  const threshold = (v: typeof first) =>
+    cutoff && v.pre.length && v.major === cutoff.major && v.minor === cutoff.minor && v.patch === cutoff.patch
+      ? cutoff : first;
   const pin = parseVersion(use.resolved);
-  if (pin) return { verdict: compareVersions(pin, first) >= 0 ? "has" : "lacks" };
+  if (pin) return { verdict: compareVersions(pin, threshold(pin)) >= 0 ? "has" : "lacks" };
   if (!use.range) return { verdict: "unknown", reason: "declares no version" };
-  const floor = rangeFloor(use.range, use.registry);
-  if (!floor) return { verdict: "unknown", reason: `its version (${use.range}) is not a release` };
-  if (compareVersions(floor, first) >= 0) return { verdict: "has" };
-  // Below the release and unable to reach it: every install lacks it.
-  if (acceptsVersion(use.range, since, use.registry) === false) return { verdict: "lacks" };
+  // An OR range is conclusive only when every alternative gives the same answer.
+  const alternatives = use.range.split("||").map((part): Verdict => {
+    const floor = rangeFloor(part, use.registry);
+    if (!floor) return "unknown";
+    const required = threshold(floor);
+    if (compareVersions(floor, required) >= 0) return "has";
+    return acceptsVersion(part, required === cutoff ? preview : since, use.registry) === false ? "lacks" : "unknown";
+  });
+  if (alternatives.every((v) => v === "has")) return { verdict: "has" };
+  if (alternatives.every((v) => v === "lacks")) return { verdict: "lacks" };
+  if (!rangeFloor(use.range, use.registry)) return { verdict: "unknown", reason: `its version (${use.range}) is not a release` };
   return { verdict: "unknown", reason: `${use.range} allows releases with and without it, and no lockfile says which` };
 }
 
