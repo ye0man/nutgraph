@@ -93,7 +93,9 @@ spec, nut, core_lib, binding, library, mint_software, mint_instance, wallet, app
 
 \`behind_major\` (a breaking release the range does not admit), \`behind_minor\`,
 \`up_to_date\`, \`ahead\` (pre-release or unreleased line), \`unknown\` (not a version
-range, e.g. a git ref). \`accepts_latest\` says whether a fresh install would pick
+range, e.g. a git ref). \`behind_patch\` means an older patch is pinned or the
+declared range excludes the latest patch. A known lockfile pin determines
+standing. Without a pin, standing describes the declared release line. \`accepts_latest\` says whether a fresh install would pick
 up the latest release. Packages that were replaced are measured against their
 successor (\`superseded_by\`).
 
