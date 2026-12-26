@@ -36,7 +36,7 @@ let graph, byId, visible, edgesOf, unplaced;
 let family;
 /** what the current view draws, and the radius its names start at */
 let shown, kids, rim;
-let world, hub, lines, relations, things, zoom;
+let world, turning, hub, lines, relations, things, zoom;
 
 /**
  * `?card` draws the map as a picture for link previews: no controls, always
@@ -86,6 +86,7 @@ fetch("./graph.json")
     });
     $("boot").remove();
     openFromUrl(false);
+    startTurning();
     addEventListener("popstate", () => openFromUrl(true));
     new ResizeObserver(() => state.selected || svg.call(zoom.transform, fit())).observe(svg.node());
   })
@@ -306,6 +307,95 @@ function curve({ from, start, angle, end }) {
 }
 const branch = (n) => curve(lineOf(n));
 
+// ---- slow rotation ---------------------------------------------------------------
+
+/**
+ * The whole map turns slowly clockwise. `spin` is how far it has turned, in
+ * radians. Everything is drawn in the map's own unrotated frame and one group
+ * is rotated, so nothing else in this file has to know, with two exceptions:
+ * a name on the rim reads outward, so it flips when its side of the map changes
+ * (orient), and anything read level (a hub's name, a NUT's number) is turned
+ * back by the same amount (seat).
+ */
+let spin = 0;
+const TURN_SECONDS = 300; // one full turn
+const TURN_STEP_MS = 33; // names move a fraction of a pixel per step; faster buys nothing
+const degrees = (radians) => ((radians * 180) / Math.PI).toFixed(3);
+
+/** Where a project's group goes. Anything but a rim leaf stays level however far the map has turned. */
+function seat(n, angle = n._angle, radius = n._radius, scale = 1) {
+  const level = spin && !(n._leaf && n !== state.root) ? ` rotate(${degrees(-spin)})` : "";
+  const grow = Math.abs(scale - 1) > 1e-3 ? ` scale(${scale.toFixed(4)})` : "";
+  return `translate(${xy(angle, radius)})${level}${grow}`;
+}
+
+/** Turn the map to `angle`, keeping level things level and rim names reading outward. */
+function setSpin(angle) {
+  spin = angle % (2 * Math.PI);
+  turning.attr("transform", spin ? `rotate(${degrees(spin)})` : null);
+  turning.selectAll(".hubname").attr("transform", spin ? `rotate(${degrees(-spin)})` : null);
+  turning.selectAll(".hub .node, .node.inner").each(function (n) {
+    // One in the middle of a move is placed by that move.
+    if (!n._now && n._radius !== undefined) this.setAttribute("transform", seat(n));
+  });
+  turning.selectAll("text.name").each(function (n) {
+    if (!n._now && n._angle !== undefined && Math.cos(n._angle + spin) < -1e-6 !== this._flip) orient(this, n, n._angle);
+  });
+}
+
+/** What stops the turning. `reason` is kept for the tests and for anyone wondering why it is still. */
+const rotation = { on: true, gesture: false, moving: false, restAt: 0, reason: "" };
+function mayTurn(now) {
+  const stop = (reason) => {
+    rotation.reason = reason;
+    return false;
+  };
+  if (!rotation.on) return stop("switched off");
+  if (CARD) return stop("picture");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return stop("reduced motion");
+  if (!matchMedia("(hover: hover)").matches) return stop("no pointer to pause it with");
+  if (document.hidden) return stop("tab hidden");
+  if (!state.root || !isWhole()) return stop("inside a branch");
+  if (state.hover) return stop("pointing at a project");
+  if (state.selected) return stop("a project is open");
+  if (rotation.moving) return stop("view is changing");
+  if (rotation.gesture) return stop("being dragged");
+  if ($("play")?.textContent === "Pause") return stop("time is playing");
+  if (now < rotation.restAt) return stop("resting");
+  rotation.reason = "";
+  return true;
+}
+
+/** Give the reader a moment after they stop interacting before the map moves again. */
+const rest = (ms = 700) => (rotation.restAt = Math.max(rotation.restAt, performance.now() + ms));
+
+function startTurning() {
+  let last = performance.now();
+  d3.timer(() => {
+    const now = performance.now();
+    const passed = now - last;
+    if (passed < TURN_STEP_MS) return;
+    last = now;
+    if (!mayTurn(now)) return;
+    // After a pause the clock has run on: never catch up, just carry on from here.
+    setSpin(spin + (Math.min(passed, 100) / 1000) * ((2 * Math.PI) / TURN_SECONDS));
+  });
+  const button = $("turn");
+  if (!button) return;
+  rotation.on = localStorage.getItem("turn") !== "off";
+  const show = () => {
+    button.setAttribute("aria-pressed", String(rotation.on));
+    button.textContent = rotation.on ? "Stop turning" : "Turn";
+  };
+  show();
+  button.hidden = CARD || !matchMedia("(hover: hover)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  button.addEventListener("click", () => {
+    rotation.on = !rotation.on;
+    localStorage.setItem("turn", rotation.on ? "on" : "off");
+    show();
+  });
+}
+
 // ---- moving between views --------------------------------------------------------
 
 /** The short way round from one angle to another. */
@@ -401,10 +491,12 @@ function shortName(n) {
 
 function setup() {
   world = svg.append("g");
-  hub = world.append("g").attr("class", "hub");
-  lines = world.append("g").attr("class", "lines");
-  relations = world.append("g").attr("class", "relations");
-  things = world.append("g");
+  // The camera moves `world`; the slow rotation turns everything inside it.
+  turning = world.append("g").attr("class", "turning");
+  hub = turning.append("g").attr("class", "hub");
+  lines = turning.append("g").attr("class", "lines");
+  relations = turning.append("g").attr("class", "relations");
+  things = turning.append("g");
 
   // The hub has one lobe per NUT, so the seal changes when the protocol does.
   const nuts = graph.nodes.filter((n) => n.type === "nut");
@@ -426,7 +518,7 @@ function setup() {
     .data([byId.get("spec"), ...nuts], (n) => n.id)
     .join("g")
     .attr("class", (n) => `node ${n.type} ${n.tags.includes("legacy") ? "legacy" : ""}`)
-    .attr("transform", (n) => `translate(${at(n)})`)
+    .attr("transform", (n) => seat(n))
     .call(interactive);
   centre.append("circle").attr("r", (n) => (n.type === "spec" ? 98 : 17)).attr("class", "hit");
   centre
@@ -443,6 +535,14 @@ function setup() {
     .zoom()
     .extent(() => [[0, 0], size])
     .scaleExtent([0.2, 6])
+    .on("start", (ev) => {
+      if (ev.sourceEvent) rotation.gesture = true;
+    })
+    .on("end", (ev) => {
+      if (!ev.sourceEvent) return;
+      rotation.gesture = false;
+      rest(1500);
+    })
     .on("zoom", (ev) => {
       world.attr("transform", ev.transform);
       thin(ev.transform.k);
@@ -465,6 +565,7 @@ function interactive(node) {
     })
     .on("pointermove", (ev, n) => ev.pointerType !== "touch" && showTag(ev, n))
     .on("pointerleave", () => {
+      rest();
       state.hover = null;
       light();
       $("tag")?.remove();
@@ -538,7 +639,18 @@ function draw(was, time) {
 
   // The hover fade would otherwise chase every frame of this move.
   world.classed("moving", true).classed("quiet", false);
+  rotation.moving = true;
+  // A branch is read level: the first family across the top, names above or below
+  // their hubs. So the turn unwinds on the way in, the short way round.
+  const turned = spin > Math.PI ? spin - 2 * Math.PI : spin;
+  if (!whole && turned) {
+    if (still) setSpin(0);
+    else move.tween("unwind", () => (t) => setSpin(turned * (1 - t)));
+  }
   move.on("end.settle", () => {
+    if (!current()) return;
+    rotation.moving = false;
+    rest();
     if (state.root !== root) return;
     world.classed("moving", false);
     // Whatever a timer missed: nothing may stay invisible, or marked as on its way, once the move is over.
@@ -607,7 +719,7 @@ function draw(was, time) {
       // Nothing to watch move when it is switched off: it only has to be in place when it comes back.
       const old = !still && !back && !nodeEnter.includes(this) && !isHiddenKind(n) && was.get(n.id);
       if (!old) {
-        node.interrupt().attr("transform", `translate(${at(n)})`);
+        node.interrupt().attr("transform", seat(n));
         return back || nodeEnter.includes(this) ? arrive(node) : node.attr("opacity", 1);
       }
       const path = travel(n, old);
@@ -624,8 +736,7 @@ function draw(was, time) {
             orient(name, n, now.angle);
             if (now.size) name.setAttribute("font-size", t === 1 ? size : now.size.toFixed(2));
           }
-          const grow = Math.abs(now.scale - 1) > 1e-3 ? ` scale(${now.scale.toFixed(4)})` : "";
-          return `translate(${xy(now.angle, now.radius)})${grow}`;
+          return seat(n, now.angle, now.radius, now.scale);
         });
     });
 
@@ -710,7 +821,7 @@ function drawNode(n) {
  * every frame of a move.
  */
 function orient(text, n, angle) {
-  const flip = Math.cos(angle) < -1e-6;
+  const flip = Math.cos(angle + spin) < -1e-6;
   if (text._flip !== flip) {
     text._flip = flip;
     const name = d3.select(text).attr("x", flip ? -13 : 13).attr("text-anchor", flip ? "end" : "start");
@@ -831,7 +942,7 @@ function reveal(n) {
   // Names in a branch are already readable, so only the whole map needs to move in.
   const close = isWhole() && n._leaf && n._radius !== undefined;
   if (!close) return moveTo(fit(), 900);
-  const [x, y] = at(n);
+  const [x, y] = xy(n._angle + spin, n._radius);
   moveTo(frame({ x: x - 190, y: y - 190, width: 380, height: 380 }, 1.6));
 }
 
