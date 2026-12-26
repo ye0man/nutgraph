@@ -6,7 +6,11 @@ import { Graph, SCHEMA_VERSION } from "../src/schema.js";
 const pkg = (lag: string, range: string, latest: string) => ({ lag, range, latest, registry: "npm" }) as Parameters<typeof standing>[0];
 
 test("a badge says how far behind in the impact page's words", () => {
-  assert.deepEqual(standing(pkg("up_to_date", "^4.11.0", "4.15.0")), { message: "current", tone: "good" });
+  assert.deepEqual(standing(pkg("up_to_date", "^4.11.0", "4.15.0")), { message: "current line", tone: "good" });
+  assert.deepEqual(standing({ ...pkg("up_to_date", "^4.15.0", "4.15.0"), resolved: "4.15.0" }), { message: "current", tone: "good" });
+  assert.equal(standing({ ...pkg("up_to_date", "=0.18.2", "0.18.8"), accepts_latest: false }).message, "excludes latest");
+  assert.equal(standing(pkg("behind_patch", "=0.18.2", "0.18.8")).message, "patch behind");
+  assert.equal(standing({ ...pkg("up_to_date", "^1", "1.0.0"), superseded_by: "new" }).message, "package replaced");
   assert.deepEqual(standing(pkg("behind_minor", "~4.10.0", "4.15.0")), { message: "minor behind", tone: "plain" });
   assert.deepEqual(standing(pkg("behind_major", "^3.6.1", "4.15.0")), { message: "1 major behind", tone: "bad" });
   assert.deepEqual(standing(pkg("behind_major", "^2.1", "4.15.0")), { message: "2 majors behind", tone: "bad" });
@@ -32,8 +36,8 @@ test("every project gets a badge for what it is built on, at a path made from it
     edges: [dep("me/my wallet", "o/sdk", "primary", "^4.15.0", "up_to_date"), dep("me/my wallet", "o/cashu-ts", "secondary", "^3.0.0", "behind_major")],
   });
   assert.deepEqual(buildBadges(graph), [
-    { file: "me/my-wallet/o/sdk.svg", label: "SDK", message: "current", tone: "good" },
-    { file: "me/my-wallet.svg", label: "SDK", message: "current", tone: "good" },
+    { file: "me/my-wallet/o/sdk.svg", label: "SDK", message: "current line", tone: "good" },
+    { file: "me/my-wallet.svg", label: "SDK", message: "current line", tone: "good" },
     { file: "me/my-wallet/o/cashu-ts.svg", label: "cashu-ts", message: "1 major behind", tone: "bad" },
   ]);
   graph.nodes.push({ ...graph.nodes[0]!, id: "other/sdk" });

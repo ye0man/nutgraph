@@ -47,7 +47,7 @@ evidence behind them is. Check the second one.
 
 Every project with a dependency on something in the graph has a status page and
 a badge that says where it stands against the library it is built on:
-"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly.
+"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly. A “current” badge requires a matching lockfile pin. “Current line” describes the declared range when the installed version is unknown.
 
 ```markdown
 [![cashu-ts status](https://ye0man.github.io/nutgraph/badge/OWNER/REPO.svg)](https://ye0man.github.io/nutgraph/project.html?id=OWNER/REPO)
