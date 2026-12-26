@@ -1,4 +1,4 @@
-import { compareVersions, parseVersion } from "../../site/range.js";
+import { acceptsVersion, compareVersions, parseVersion, rangeFloor } from "../../site/range.js";
 import { parseMintVersion } from "../ingest/mints/probe.js";
 import { path, readYaml } from "../util.js";
 
@@ -10,7 +10,26 @@ import { path, readYaml } from "../util.js";
  * Every mint counts once. A mint is judged from the version it reports, never
  * probed for the feature: asking for a quote to see its fields would create an
  * invoice on someone else's server every night.
+ *
+ * A change can wait on the other side instead (`waits_on: wallets`): a mint
+ * keeping an old path alive for wallets that have not upgraded. Then the count
+ * is of active projects, each judged by the release of a wallet library it
+ * ships: the version its lockfile pins, else what its declared range allows.
+ * And some old code waits on data nobody can count (`waits_on: data`: tokens
+ * already issued, keysets still in service). Those are listed, never scored.
  */
+
+export type WaitsOn = "mints" | "wallets" | "data";
+
+/** A wallet library projects build on, for changes that wait on wallets. */
+export interface Library {
+  id: string;
+  name: string;
+  /** its node in the graph */
+  node: string;
+  /** whose version syntax its ranges use: npm | crates | pypi */
+  registry?: string;
+}
 
 export interface Implementation {
   id: string;
@@ -30,10 +49,15 @@ export interface CatalogueChange {
   spec?: string;
   since?: Record<string, { version: string; evidence?: string }>;
   confirmed?: boolean;
+  /** who has to catch up before the old path can go; mints when absent */
+  waits_on?: WaitsOn;
+  /** for `waits_on: data`: why no share can be computed */
+  not_measurable?: string;
 }
 
 export interface Catalogue {
   implementations: Implementation[];
+  libraries?: Library[];
   guideline: { share: number; days: number };
   changes: CatalogueChange[];
 }
@@ -48,8 +72,17 @@ export interface MintSource {
     sources?: Array<{ kind: string }>;
     software?: string;
     software_version?: string;
+    status?: string;
   }>;
-  edges: Array<{ from: string; type: string; sources?: Array<{ ref?: string; kind?: string }> }>;
+  edges: Array<{
+    from: string;
+    to?: string;
+    type: string;
+    declared_range?: string;
+    resolved_version?: string;
+    packages?: Array<{ name?: string; scope?: string }>;
+    sources?: Array<{ ref?: string; kind?: string }>;
+  }>;
 }
 
 export type Verdict = "has" | "lacks" | "unknown";
@@ -84,7 +117,10 @@ export interface CompatReport {
   generated_at: string;
   guideline: Catalogue["guideline"];
   implementations: Implementation[];
+  libraries: Library[];
   mints: number;
+  /** active projects that ship with a tracked wallet library */
+  wallets: number;
   changes: ChangeCoverage[];
 }
 
@@ -95,6 +131,7 @@ export async function loadCatalogue(): Promise<Catalogue> {
       ...i,
       reports: (i.reports ?? []).map((r) => r.toLowerCase()),
     })),
+    libraries: file.libraries ?? [],
     guideline: { share: file.guideline?.share ?? 0.95, days: file.guideline?.days ?? 30 },
     changes: file.changes ?? [],
   };
@@ -153,17 +190,87 @@ export function judge(
   return { verdict: compareVersions(running, first) >= 0 ? "has" : "lacks" };
 }
 
-function tally(mints: ReportedMint[], change: CatalogueChange, implementations: Implementation[]) {
+/** One library a project ships with: what its lockfile pins, else the range it declares. */
+export interface LibraryUse {
+  library: Library;
+  resolved?: string;
+  range?: string;
+}
+export interface ReportedWallet {
+  id: string;
+  name: string;
+  uses: LibraryUse[];
+}
+
+/** Kinds of project that talk to a mint through a wallet library. */
+const WALLET_SIDE = new Set(["wallet", "app", "tool"]);
+
+/** Active projects that ship with a tracked wallet library, and at which version. */
+export function reportedWallets(graph: MintSource, libraries: Library[]): ReportedWallet[] {
+  const byNode = new Map(libraries.map((l) => [l.node.toLowerCase(), l]));
+  const uses = new Map<string, LibraryUse[]>();
+  for (const e of graph.edges) {
+    const library = e.type === "depends_on" && e.to ? byNode.get(e.to.toLowerCase()) : undefined;
+    if (!library) continue;
+    // Snapshots from before the scope was kept cannot tell a test dependency apart; they count.
+    const scope = e.packages?.[0]?.scope;
+    if (scope && scope !== "runtime") continue;
+    const list = uses.get(e.from) ?? uses.set(e.from, []).get(e.from)!;
+    list.push({ library, ...(e.resolved_version ? { resolved: e.resolved_version } : {}), ...(e.declared_range ? { range: e.declared_range } : {}) });
+  }
+  return graph.nodes
+    .filter((n) => WALLET_SIDE.has(n.type) && (n.status ?? "active") === "active" && uses.has(n.id))
+    .map((n) => ({ id: n.id, name: n.name, uses: uses.get(n.id)! }));
+}
+
+/** Does the release of this library that a project ships include the change? */
+function judgeUse(use: LibraryUse, change: CatalogueChange): { verdict: Verdict; reason?: string } {
+  const since = change.since?.[use.library.id]?.version;
+  const first = parseVersion(since);
+  if (!since || !first) return { verdict: "unknown", reason: `no release of ${use.library.name} is recorded for this change` };
+  const pin = parseVersion(use.resolved);
+  if (pin) return { verdict: compareVersions(pin, first) >= 0 ? "has" : "lacks" };
+  if (!use.range) return { verdict: "unknown", reason: "declares no version" };
+  const floor = rangeFloor(use.range, use.library.registry);
+  if (!floor) return { verdict: "unknown", reason: `its version (${use.range}) is not a release` };
+  if (compareVersions(floor, first) >= 0) return { verdict: "has" };
+  // Below the release and unable to reach it: every install lacks it.
+  if (acceptsVersion(use.range, since, use.library.registry) === false) return { verdict: "lacks" };
+  return { verdict: "unknown", reason: `${use.range} allows releases with and without it, and no lockfile says which` };
+}
+
+/** A project that ships with several tracked libraries has the change only if all of them do. */
+export function judgeWallet(wallet: ReportedWallet, change: CatalogueChange): { verdict: Verdict; reason?: string } {
+  const verdicts = wallet.uses.map((u) => judgeUse(u, change));
+  return verdicts.find((v) => v.verdict === "lacks") ?? verdicts.find((v) => v.verdict === "unknown") ?? { verdict: "has" };
+}
+
+/** The people a change waits on, each in the shape the report lists them. */
+interface Population {
+  mints: ReportedMint[];
+  wallets: ReportedWallet[];
+}
+
+function tally(population: Population, change: CatalogueChange, catalogue: Catalogue) {
   const lacks: MintVerdict[] = [];
   const unknown: MintVerdict[] = [];
   let has = 0;
-  for (const m of mints) {
-    const { verdict, reason } = judge(m, change, implementations);
+  let total = 0;
+  const count = (subject: MintVerdict, { verdict, reason }: { verdict: Verdict; reason?: string }): void => {
+    total++;
     if (verdict === "has") has++;
-    else (verdict === "lacks" ? lacks : unknown).push({ ...m, ...(reason ? { reason } : {}) });
+    else (verdict === "lacks" ? lacks : unknown).push({ ...subject, ...(reason ? { reason } : {}) });
+  };
+  if (change.waits_on === "wallets") {
+    for (const w of population.wallets) {
+      const lead = w.uses[0]!;
+      count({ id: w.id, name: w.name, software: lead.library.name, version: lead.resolved ?? lead.range }, judgeWallet(w, change));
+    }
+  } else if (change.waits_on !== "data") {
+    for (const m of population.mints) count(m, judge(m, change, catalogue.implementations));
   }
   const byName = (a: MintVerdict, b: MintVerdict): number => a.name.localeCompare(b.name);
-  return { has, lacks: lacks.sort(byName), unknown: unknown.sort(byName) };
+  return { has, total, lacks: lacks.sort(byName), unknown: unknown.sort(byName) };
 }
 
 const DAY = 86_400_000;
@@ -180,18 +287,20 @@ export function buildCompat(
   schemaVersion: string,
 ): CompatReport {
   const today = generatedAt.slice(0, 10);
-  const mints = reportedMints(graph);
+  const libraries = catalogue.libraries ?? [];
+  const people = (g: MintSource): Population => ({ mints: reportedMints(g), wallets: reportedWallets(g, libraries) });
+  const current = people(graph);
   const earlier = snapshots
     .filter((s) => s.date < today)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((s) => ({ date: s.date, mints: reportedMints(s) }));
+    .map((s) => ({ date: s.date, ...people(s) }));
 
   const changes = catalogue.changes.map((change): ChangeCoverage => {
-    const now = tally(mints, change, catalogue.implementations);
+    const now = tally(current, change, catalogue);
     const judged = now.has + now.lacks.length;
-    const history = [
+    const history = change.waits_on === "data" ? [] : [
       ...earlier.map((s) => {
-        const t = tally(s.mints, change, catalogue.implementations);
+        const t = tally(s, change, catalogue);
         return { date: s.date, has: t.has, judged: t.has + t.lacks.length };
       }),
       { date: today, has: now.has, judged },
@@ -210,7 +319,8 @@ export function buildCompat(
 
     return {
       ...change,
-      counts: { has: now.has, lacks: now.lacks.length, unknown: now.unknown.length, total: mints.length },
+      waits_on: change.waits_on ?? "mints",
+      counts: { has: now.has, lacks: now.lacks.length, unknown: now.unknown.length, total: now.total },
       ...(judged ? { share: Math.round((now.has / judged) * 1000) / 1000 } : {}),
       lacks: now.lacks,
       unknown: now.unknown,
@@ -226,7 +336,9 @@ export function buildCompat(
     generated_at: generatedAt,
     guideline: catalogue.guideline,
     implementations: catalogue.implementations,
-    mints: mints.length,
+    libraries,
+    mints: current.mints.length,
+    wallets: current.wallets.length,
     changes,
   };
 }

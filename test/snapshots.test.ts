@@ -111,3 +111,14 @@ test("a snapshot retains the distinction between a live mint and a directory ver
   assert.equal(reportedMints(snapshot)[0]?.version, undefined);
   assert.equal(reportedMints(snapshot)[1]?.version, "0.20.0");
 });
+
+test("a snapshot keeps what each project's lockfile pins and whether it ships with the dependency", () => {
+  const full = {
+    schema_version: "1.3.0",
+    nodes: [{ id: "a", type: "wallet", name: "A" }, { id: "lib", type: "core_lib", name: "Lib" }],
+    edges: [{ from: "a", to: "lib", type: "depends_on", declared_range: "^3.0.0", resolved_version: "3.4.1", packages: [{ name: "lib", scope: "runtime" }] }],
+  };
+  const back = decode("2026-01-01", JSON.parse(encode(slim(full))))!;
+  assert.equal(back.edges[0]!.resolved_version, "3.4.1");
+  assert.equal(back.edges[0]!.packages?.[0]?.scope, "runtime");
+});

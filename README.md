@@ -47,7 +47,7 @@ evidence behind them is. Check the second one.
 
 Every project with a dependency on something in the graph has a status page and
 a badge that says where it stands against the library it is built on:
-"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly. A “current” badge requires a matching lockfile pin. “Current line” describes the declared range when the installed version is unknown.
+"cashu-ts: current", "cashu-ts: 2 majors behind". Both are regenerated nightly. A "current" badge requires a matching lockfile pin. "Current line" describes the declared range when the installed version is unknown.
 
 ```markdown
 [![cashu-ts status](https://ye0man.github.io/nutgraph/badge/OWNER/REPO.svg)](https://ye0man.github.io/nutgraph/project.html?id=OWNER/REPO)
@@ -139,9 +139,24 @@ many live mints report a release at or past it.
   and 95% of judged mints have had it for 30 consecutive days. A missing build
   breaks the streak. The report exposes coverage alone as `threshold_met`.
 
-To add a change, find the pull request that implemented it in each mint
-implementation and the first release tag containing that merge, and add an
-entry with both links. Leave `confirmed: false` until a maintainer of the
+Old code waits on one of three things, and an entry says which (`waits_on`):
+
+- **`mints`** (the default): a wallet keeps an old path until mints upgrade.
+  Counted as above.
+- **`wallets`**: a mint keeps an old path until wallets upgrade. Counted over
+  active wallets, apps and tools that ship with a tracked wallet library
+  (`libraries` in the catalogue). A project is judged by the version its
+  lockfile pins. Without a lockfile it has the change only if the lowest
+  release its range allows does, lacks it only if the range cannot reach the
+  release, and is "can't tell" in between. Every project counts once.
+- **`data`**: the old path serves tokens already issued or keysets still in
+  service. No software version says when those are gone, so the entry is listed
+  with the reason (`not_measurable`) and never scored.
+
+To add a change, find the pull request that implemented it in each
+implementation (mint implementations for `mints`, wallet libraries for
+`wallets`) and the first release tag containing that merge, and add an entry
+with both links. Leave `confirmed: false` until a maintainer of the
 implementations has checked it.
 
 ## The curation line
