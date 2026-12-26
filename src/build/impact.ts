@@ -60,6 +60,7 @@ const ACTIVE_DAYS = 365;
 const RISK: Record<SemverLag, number> = {
   behind_major: 0,
   behind_minor: 1,
+  behind_patch: 1.5,
   unknown: 2,
   ahead: 3,
   up_to_date: 4,
@@ -154,6 +155,7 @@ export function buildImpact(graph: Graph): ImpactReport {
         forks: forks.length,
         behind_major: lag("behind_major"),
         behind_minor: lag("behind_minor"),
+        behind_patch: lag("behind_patch"),
         up_to_date: lag("up_to_date"),
         ahead: lag("ahead"),
         unknown: lag("unknown"),
