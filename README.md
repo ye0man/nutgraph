@@ -68,8 +68,10 @@ Before anything is written, [`src/check.ts`](./src/check.ts) compares the new
 graph with the live one. The build fails, and the last good version stays
 published, if the schema is invalid, edges dangle, the awesome-cashu list could
 not be read, no tracked project has a commit in the last 5 days, under 90% of
-repos were readable, a source has been stale for over 3 days, or any node or edge
-type shrank by more than 20%. Rejected output goes to `dist/`. If a large drop is
+repos were readable, a source has been stale for over 3 days, more than 20% of the
+nodes of one type disappeared, or any edge type shrank by more than 20%. A
+project that is still in the graph under a different type has been reclassified,
+not lost, and does not count. Rejected output goes to `dist/`. If a large drop is
 real, rebuild with `npm run build -- --force`.
 
 ### What changed
