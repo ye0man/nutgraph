@@ -2,6 +2,7 @@ import { branchTween, mix, placeBranch, sweep, turningPreference, takeFrame } fr
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
+import { isOff } from "./filter.js";
 import { rosette, seal } from "./guilloche.js";
 
 /** Kinds drawn on the rim, in key order. The key doubles as a filter. */
@@ -187,8 +188,8 @@ const rankOf = (n) => n.scores?.rank ?? (n.type === "mint_instance" ? 0.3 : 0.1)
 let grow = 1;
 const MAX_GROW = 1.8;
 const labelSize = (n) => (isWhole() ? 12 + 14 * rankOf(n) ** 2 : 14 + 8 * rankOf(n) ** 2) * grow;
-/** Switched off under "Marks" in the key: still part of the view, but takes no room and is not drawn. */
-const isHiddenKind = (n) => n._leaf && n !== state.root && state.hidden.has(n.type);
+/** Switched off in the key, by its mark or its line: still part of the view, but takes no room and is not drawn. */
+const isHiddenKind = (n) => n !== state.root && isOff(n, state.hidden, kids);
 const dependents = (n) =>
   edgesOf.get(n.id).filter((e) => e.to === n.id && ["depends_on", "runs"].includes(e.type)).length;
 const INK_ORDER = { plain: 0, current: 1, unknown: 2, behind: 3, mint: 4 };
@@ -208,10 +209,11 @@ function layout() {
   let everything = false;
   const weigh = (n, depth) => {
     const below = kids.get(n.id);
-    if (!below && !everything && isHiddenKind(n)) return (n._weight = 0);
-    if (!below) return (n._weight = labelSize(n) * (whole ? 1.18 : 1.3));
+    const off = !everything && isHiddenKind(n);
+    if (!below) return (n._weight = off ? 0 : labelSize(n) * (whole ? 1.18 : 1.3));
     n._reach = reach(n, depth);
     const children = below.reduce((s, k) => s + weigh(k, depth + 1), 14);
+    if (off) return (n._weight = 0);
     // Room for its own rosette and name, measured where it sits rather than at the rim.
     return (n._weight = Math.max(children, (2 * rosetteRadius(n) + 36) / n._reach));
   };
@@ -967,7 +969,7 @@ function light() {
   for (const e of active.type === "spec" ? [] : edgesOf.get(active.id)) {
     const other = byId.get(e.from === active.id ? e.to : e.from);
     if (!linkAlive(active, other, state.until)) continue;
-    if (other._radius === undefined || active._parent === other.id || other._parent === active.id) continue;
+    if (other._radius === undefined || isHiddenKind(other) || active._parent === other.id || other._parent === active.id) continue;
     lit.add(other.id);
     others.push({ e, other });
   }
@@ -1199,10 +1201,11 @@ function usage(e, other) {
 // ---- stub ----------------------------------------------------------------------
 
 function buildKey() {
+  // Every live mint has the mint line and nothing else does, so its line and its mark are one switch.
   const line = (ink, text) =>
-    `<li><svg viewBox="0 0 34 12" aria-hidden="true"><path class="branch ${ink}" d="M1 10C12 10 18 2 33 2" /></svg>${text}<span data-ink="${ink}"></span></li>`;
+    `<li><button type="button" aria-pressed="true" data-ink="${ink}" data-hides="${ink === "mint" ? "mint_instance" : ink}" title="Show or hide"><svg class="line" viewBox="0 0 34 12" aria-hidden="true"><path class="branch ${ink}" d="M1 10C12 10 18 2 33 2" /></svg>${text}<span></span></button></li>`;
   const kind = (t) =>
-    `<li><button type="button" aria-pressed="true" data-kind="${t}" title="Show or hide"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${mark(t, 5.5)}" /></svg>${KINDS[t]}<span></span></button></li>`;
+    `<li><button type="button" aria-pressed="true" data-kind="${t}" data-hides="${t}" title="Show or hide"><svg viewBox="-8 -8 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${mark(t, 5.5)}" /></svg>${KINDS[t]}<span></span></button></li>`;
   // On a phone the key is folded away until asked for; beside the map it is always open.
   const phone = matchMedia("(max-width: 800px)");
   $("key").innerHTML =
@@ -1212,12 +1215,12 @@ function buildKey() {
     `<p>Larger names are more popular and more active. Click a rosette to step inside it.</p>` +
     `<p id="zoomhint" hidden>Smaller names appear as you zoom in.</p></details>`;
   phone.addEventListener("change", () => ($("key").querySelector("details").open = !phone.matches));
-  for (const b of $("key").querySelectorAll("button")) {
+  const buttons = [...$("key").querySelectorAll("button")];
+  for (const b of buttons) {
     b.addEventListener("click", () => {
-      const hide = !state.hidden.has(b.dataset.kind);
-      if (hide) state.hidden.add(b.dataset.kind);
-      else state.hidden.delete(b.dataset.kind);
-      b.setAttribute("aria-pressed", String(!hide));
+      const what = b.dataset.hides;
+      if (!state.hidden.delete(what)) state.hidden.add(what);
+      for (const x of buttons) x.setAttribute("aria-pressed", String(!state.hidden.has(x.dataset.hides)));
       refilter();
     });
   }
@@ -1250,7 +1253,7 @@ function applyTime() {
   const out = $("asof");
   if (!out) return;
   const projects = state.root && !isWhole() ? [state.root, ...shown] : shown;
-  const count = projectCount(projects, state.until, state.hidden);
+  const count = projectCount(projects, state.until, isHiddenKind);
   const when = state.until
     ? new Date(`${state.until}-15T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
     : "Today";
@@ -1261,7 +1264,7 @@ function applyFilter() {
   world.selectAll(".node, .branch").classed("gone", isHiddenKind);
 }
 
-/** A kind was switched on or off: give its room to the others, or take it back, in one move. */
+/** A kind or a line type was switched on or off: give its room to the others, or take it back, in one move. */
 function refilter() {
   if (!state.root) return;
   const was = pose();
@@ -1273,11 +1276,9 @@ const FILTER_MS = 700;
 
 /** The key counts what is in view, so it describes the branch you are in. */
 function refreshKey() {
-  for (const el of $("key").querySelectorAll("[data-ink]")) {
-    el.textContent = shown.filter((n) => n._ink === el.dataset.ink).length;
-  }
-  for (const b of $("key").querySelectorAll("[data-kind]")) {
-    const count = shown.filter((n) => n._leaf && n.type === b.dataset.kind).length;
+  for (const b of $("key").querySelectorAll("[data-hides]")) {
+    const { ink, kind } = b.dataset;
+    const count = shown.filter((n) => (ink ? n._ink === ink : n._leaf && n.type === kind)).length;
     b.querySelector("span").textContent = count;
     b.parentElement.hidden = !count;
   }

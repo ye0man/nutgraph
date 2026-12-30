@@ -18,9 +18,9 @@ export function linkAlive(child, parent, until) {
   return Boolean(child && parent && alive(child, until) && alive(parent, until));
 }
 
-export function projectCount(nodes, until, hidden) {
+export function projectCount(nodes, until, isHidden) {
   return nodes.filter((n) => !["mint_instance", "spec", "nut", "org"].includes(n.type) &&
-    !(n._leaf && hidden.has(n.type)) && alive(n, until)).length;
+    !isHidden(n) && alive(n, until)).length;
 }
 
 export function wireTime($, change) {

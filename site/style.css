@@ -181,14 +181,15 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #key h2 { font-size: 15px; font-weight: 700; margin: 20px 0 5px; }
 #key ul { list-style: none; margin: 0; padding: 0; }
 #key li, #key button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 27px; }
-#key li > span, #key button > span { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
-#key li > svg { width: 30px; flex: none; overflow: visible; }
+#key button > span { margin-left: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
 #key .branch { stroke-width: 1.8; }
 #key button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 #key button svg { width: 18px; margin: 0 6px; flex: none; fill: var(--ink); overflow: visible; }
+#key button svg.line { width: 30px; margin: 0; }
 #key button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 #key button[aria-pressed="false"] { color: var(--soft); text-decoration: line-through; }
 #key button[aria-pressed="false"] svg { fill: var(--grey); }
+#key button[aria-pressed="false"] .branch { stroke: var(--grey); }
 #key p { color: var(--soft); font-size: 13px; margin: 14px 0; }
 #unplaced, #panel .close {
   background: none; border: 0; text-align: left; cursor: pointer;
@@ -502,9 +503,9 @@ body.card main { position: absolute; inset: 0 0 0 430px; height: auto; }
   #key summary { display: block; margin-top: 8px; font-size: 13px; color: var(--soft); cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
   #key ul { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 8px; font-size: 13px; }
   #key li, #key button { width: auto; gap: 6px; min-height: 26px; }
-  #key li > svg { width: 20px; }
-  #key li > span, #key button > span { margin-left: 0; }
+  #key button > span { margin-left: 0; }
   #key button svg { margin: 0 2px; }
+  #key button svg.line { width: 20px; }
   #key #zoomhint { margin: 6px 0 0; }
   #unplaced { margin: 0; padding: 4px 0 0; font-size: 13px; }
   #tabs { padding: 8px 16px 4px; }
