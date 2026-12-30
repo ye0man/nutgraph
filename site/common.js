@@ -22,6 +22,9 @@ export function esc(s) {
   );
 }
 
+/** Only web addresses from the data may become links. Returns "" for anything else. */
+export const webUrl = (s) => (/^https?:\/\//i.test(s) ? s : "");
+
 export function ago(iso) {
   const d = (Date.now() - Date.parse(iso)) / 86400000;
   if (d < 1) return "today";

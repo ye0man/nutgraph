@@ -1,4 +1,5 @@
-import { KINDS, esc, showFreshness } from "./common.js";
+import { KINDS, esc, showFreshness, webUrl } from "./common.js";
+import { link, load, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,7 +21,7 @@ const state = {
   sort: params.get("sort") ?? "rank",
 };
 
-fetch("./graph.json")
+load.graph()
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
     return r.json();
@@ -35,7 +36,7 @@ fetch("./graph.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load the graph: ${err.message}. If you are running locally, run npm run build first.`;
+    $("boot").textContent = `Could not load the graph: ${err.message}. ${retry("build")}`;
   });
 
 function index(graph) {
@@ -102,7 +103,7 @@ function render() {
     kinds.map((k) => `<option value="${esc(k)}"${k === state.kind ? " selected" : ""}>${esc(mints ? k : KINDS[k])}</option>`).join("");
   $("sort").innerHTML =
     Object.entries(SORTS).map(([k, l]) => `<option value="${k}"${k === state.sort ? " selected" : ""}>${l}</option>`).join("") +
-    nuts.map((n) => `<option value="${n.id}"${n.id === state.sort ? " selected" : ""}>Has ${n.id}</option>`).join("");
+    nuts.map((n) => `<option value="${esc(n.id)}"${n.id === state.sort ? " selected" : ""}>Has ${esc(n.id)}</option>`).join("");
 
   const rank = (r) => (mints ? (r.node.metrics?.recommenders ?? 0) : (r.node.scores?.rank ?? 0));
   const by = {
@@ -121,7 +122,7 @@ function render() {
   const head = nuts
     .map(
       (n) =>
-        `<th scope="col" data-nut="${n.id}" class="${legacy(n) ? "legacy" : mandatory(n) ? "mandatory" : ""}" aria-sort="${state.sort === n.id ? "descending" : "none"}" title="${esc(n.name)}. Click to bring projects with it to the top."><button type="button">${n.id.slice(4)}</button></th>`,
+        `<th scope="col" data-nut="${esc(n.id)}" class="${legacy(n) ? "legacy" : mandatory(n) ? "mandatory" : ""}" aria-sort="${state.sort === n.id ? "descending" : "none"}" title="${esc(n.name)}. Click to bring projects with it to the top."><button type="button">${esc(n.id.slice(4))}</button></th>`,
     )
     .join("");
   const totals = nuts.map((n) => `<td>${shown.filter((r) => r.claims.has(n.id)).length || ""}</td>`).join("");
@@ -140,7 +141,7 @@ function line(r, mints) {
       const e = r.claims.get(nut.id);
       // Nobody lists the mandatory NUTs: an implementation that lacked one would not work at all.
       if (!e && mandatory(nut)) {
-        return `<td class="implied" title="${nut.id} is mandatory: every implementation has to support it"><i></i><span class="sr">mandatory, not listed separately</span></td>`;
+        return `<td class="implied" title="${esc(nut.id)} is mandatory: every implementation has to support it"><i></i><span class="sr">mandatory, not listed separately</span></td>`;
       }
       if (!e) return `<td><span class="sr">not claimed</span></td>`;
       const src = e.source ?? {};
@@ -149,8 +150,8 @@ function line(r, mints) {
       const roles = (e.scope ?? []).join(" and ");
       const label = `${nut.id}${roles ? ` as ${roles}` : ""}, ${SOURCES[src.kind] ?? src.kind ?? "claimed"}`;
       const mark = `<i class="${esc(src.kind ?? "")}"></i><span class="sr">${esc(label)}</span>`;
-      return `<td class="yes" title="${esc(label)}">${/^https?:\/\//i.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${mark}</a>` : mark}</td>`;
+      return `<td class="yes" title="${esc(label)}">${webUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${mark}</a>` : mark}</td>`;
     })
     .join("");
-  return `<tr><th scope="row" class="name"><a href="./?node=${encodeURIComponent(n.id)}">${esc(n.name)}</a><small>${esc(detail ?? "")}</small></th><td class="n">${r.claims.size}</td>${cells}</tr>`;
+  return `<tr><th scope="row" class="name"><a href="${link.map(n.id)}">${esc(n.name)}</a><small>${esc(detail ?? "")}</small></th><td class="n">${r.claims.size}</td>${cells}</tr>`;
 }

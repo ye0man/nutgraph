@@ -1,12 +1,13 @@
-import { esc, showFreshness } from "./common.js";
+import { esc, showFreshness, webUrl } from "./common.js";
+import { link, load, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 /** Catalogue text marks code with backticks. */
 const prose = (text) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 const pct = (share) => `${Math.round(share * 100)}%`;
-const mintLink = (m) => `<a href="./?node=${encodeURIComponent(m.id)}">${esc(m.name)}</a>`;
+const mintLink = (m) => `<a href="${link.map(m.id)}">${esc(m.name)}</a>`;
 
-fetch("./data/compat.json")
+load.compat()
   .then((r) => {
     if (!r.ok) throw new Error(`compat.json ${r.status}`);
     return r.json();
@@ -25,7 +26,7 @@ fetch("./data/compat.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load coverage: ${err.message}. If you are running locally, run npm run changes first.`;
+    $("boot").textContent = `Could not load coverage: ${err.message}. ${retry("changes")}`;
   });
 
 function render(report) {
@@ -57,7 +58,7 @@ function row(c, report) {
   const since = Object.entries(c.since ?? {}).map(([id, s]) => {
     const text = `${esc(impl(id))} ${s.not_affected ? "not affected" : s.unreleased ? "not released yet" : esc(s.version ?? "")}`;
     const label = s.prerelease ? `${text} (prerelease line from ${esc(s.prerelease)})` : text;
-    return s.evidence ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${label}</a>` : label;
+    return webUrl(s.evidence) ? `<a href="${esc(s.evidence)}" target="_blank" rel="noopener">${label}</a>` : label;
   });
   if (waits === "data") {
     return `<details id="${esc(c.id)}" class="unscored">
@@ -71,7 +72,7 @@ function row(c, report) {
       ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
       ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
       ${c.not_measurable ? `<p><b>Why there is no number:</b> ${prose(c.not_measurable)}</p>` : ""}
-      ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
+      ${webUrl(c.spec) ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
     </div>
   </details>`;
   }
@@ -88,7 +89,7 @@ function row(c, report) {
       ${c.summary ? `<p>${prose(c.summary)}</p>` : ""}
       ${c.lets_you_drop ? `<p><b>What you could drop:</b> ${prose(c.lets_you_drop)}</p>` : ""}
       ${c.confirmed ? "" : `<p class="aside">The versions were read from the pull requests and release tags linked above. No maintainer has confirmed them yet.</p>`}
-      ${c.spec ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
+      ${webUrl(c.spec) ? `<p><a href="${esc(c.spec)}" target="_blank" rel="noopener">Spec change</a></p>` : ""}
       ${trend(c, report.guideline)}
       ${mints(`${c.counts.lacks} ${c.counts.lacks === 1 ? `${one} does` : `${many} do`} not have it yet`, c.lacks, (m) => `${esc(m.software ?? "")} ${esc(m.version ?? "")}`)}
       ${mints(`${c.counts.unknown} can't be judged`, c.unknown, (m) => esc(m.reason ?? ""))}

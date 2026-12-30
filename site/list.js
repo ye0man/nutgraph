@@ -1,4 +1,5 @@
-import { KINDS, PLATFORMS, ago, esc, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, showFreshness, webUrl } from "./common.js";
+import { link, load, retry } from "./host.js";
 import { compareVersions, parseVersion } from "./range.js";
 
 const $ = (id) => document.getElementById(id);
@@ -47,7 +48,7 @@ const state = {
   dir: Number(params.get("dir")) || -1,
 };
 
-fetch("./graph.json")
+load.graph()
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
     return r.json();
@@ -62,7 +63,7 @@ fetch("./graph.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load the graph: ${err.message}. If you are running locally, run npm run build first.`;
+    $("boot").textContent = `Could not load the graph: ${err.message}. ${retry("build")}`;
   });
 
 function isInactive(n) {
@@ -199,15 +200,15 @@ function row(r) {
   const runsOn = (n.platforms ?? []).map((p) => PLATFORMS[p] ?? p).join(", ");
   const facts = [n.language, runsOn, r.inactive ? (n.status === "archived" ? "archived" : "inactive") : ""].filter(Boolean).join(", ");
   const on = r.parent
-    ? `<a href="./?node=${encodeURIComponent(r.parent.id)}">${esc(r.parent.name)}</a>${r.range ? `<small><code>${esc(r.range)}</code></small>` : ""}`
+    ? `<a href="${link.map(r.parent.id)}">${esc(r.parent.name)}</a>${r.range ? `<small><code>${esc(r.range)}</code></small>` : ""}`
     : `<span class="alone">${ALONE[n.linkage] ?? (n.type === "mint_instance" ? "unknown software" : "the spec")}</span>`;
-  const version = n.type === "mint_instance" ? esc(n.software_version ?? "") : r.lag ? `<span class="lag ${r.lag}">${LAG[r.lag]}</span>` : "";
+  const version = n.type === "mint_instance" ? esc(n.software_version ?? "") : r.lag ? `<span class="lag ${esc(r.lag)}">${LAG[r.lag]}</span>` : "";
   return `<tr${r.inactive ? ' class="inactive"' : ""}>
-    <td><a href="./?node=${encodeURIComponent(n.id)}">${esc(n.name)}</a>${n.homepage ? ` <a class="out" href="${esc(n.homepage)}" target="_blank" rel="noopener" title="Open ${esc(n.name)}">try it</a>` : ""}${n.description ? `<small>${esc(n.description)}</small>` : ""}</td>
+    <td><a href="${link.map(n.id)}">${esc(n.name)}</a>${webUrl(n.homepage) ? ` <a class="out" href="${esc(n.homepage)}" target="_blank" rel="noopener" title="Open ${esc(n.name)}">try it</a>` : ""}${n.description ? `<small>${esc(n.description)}</small>` : ""}</td>
     <td>${KINDS[n.type]}${facts ? `<small>${esc(facts)}</small>` : ""}</td>
     <td>${on}</td>
     <td>${version}</td>
-    <td class="num">${m.stars ?? ""}</td>
+    <td class="num">${esc(m.stars)}</td>
     <td>${m.last_commit ? ago(m.last_commit) : ""}</td>
   </tr>`;
 }

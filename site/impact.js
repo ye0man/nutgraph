@@ -1,5 +1,6 @@
 import { acceptsVersion, isBreaking, parseVersion, rangeFloor } from "./range.js";
-import { ago, esc, showFreshness } from "./common.js";
+import { ago, esc, showFreshness, webUrl } from "./common.js";
+import { link, load, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,7 +25,7 @@ const LAG_LABEL = {
 let report;
 const state = { library: null, version: "", inactive: false, outcome: null };
 
-fetch("./data/impact.json")
+load.impact()
   .then((r) => {
     if (!r.ok) throw new Error(`impact.json ${r.status}`);
     return r.json();
@@ -37,7 +38,7 @@ fetch("./data/impact.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load release data: ${err.message}. If you are running locally, run npm run build first.`;
+    $("boot").textContent = `Could not load release data: ${err.message}. ${retry("build")}`;
   });
 
 function start() {
@@ -188,10 +189,10 @@ function row(d) {
   const detail = [d.type.replace("_", " "), d.stars ? `${d.stars} star${d.stars === 1 ? "" : "s"}` : "", scope].filter(Boolean).join(", ");
   const range = !floor && d.range.startsWith("git:") ? d.range.replace("git:", "git ") : d.range;
   return `<tr${d.active ? "" : ' class="inactive"'}>
-    <td><a href="./?node=${encodeURIComponent(d.id)}">${esc(d.name)}</a><small>${esc(detail)}</small></td>
+    <td><a href="${link.map(d.id)}">${esc(d.name)}</a><small>${esc(detail)}</small></td>
     <td><span class="outcome ${d.outcome}">${OUTCOMES[d.outcome].label}</span>${d.outcome === "held" && d.distance.text ? `<small>${d.distance.text}</small>` : ""}</td>
-    <td>${d.manifest_url ? `<a href="${esc(d.manifest_url)}" target="_blank" rel="noopener"><code>${esc(range)}</code></a>` : `<code>${esc(range)}</code>`}<small>${esc(d.package)}${d.resolved ? `, ships ${esc(d.resolved)}` : ""}</small></td>
-    <td><span class="lag ${d.lag}">${LAG_LABEL[d.lag]}</span>${d.superseded_by ? `<small>now ${esc(d.superseded_by)} ${esc(d.latest ?? "")}</small>` : ""}</td>
+    <td>${webUrl(d.manifest_url) ? `<a href="${esc(d.manifest_url)}" target="_blank" rel="noopener"><code>${esc(range)}</code></a>` : `<code>${esc(range)}</code>`}<small>${esc(d.package)}${d.resolved ? `, ships ${esc(d.resolved)}` : ""}</small></td>
+    <td><span class="lag ${esc(d.lag)}">${LAG_LABEL[d.lag]}</span>${d.superseded_by ? `<small>now ${esc(d.superseded_by)} ${esc(d.latest ?? "")}</small>` : ""}</td>
     <td>${d.last_commit ? ago(d.last_commit) : "unknown"}</td>
   </tr>`;
 }
@@ -208,7 +209,7 @@ function indirect(library) {
     <p>These don't depend on ${esc(library.name)} directly. They get a release once the project in between adopts it.</p>
     <ul class="paths">${[...groups]
       .sort((a, b) => b[1].length - a[1].length)
-      .map(([via, ds]) => `<li><b>via ${esc(via)}</b> ${ds.map(link).join(", ")}</li>`)
+      .map(([via, ds]) => `<li><b>via ${esc(via)}</b> ${ds.map(onMap).join(", ")}</li>`)
       .join("")}</ul>`;
 }
 
@@ -217,7 +218,7 @@ function forks(library) {
   if (!list.length) return "";
   return `<h2>Forks and copied codebases (${list.length})</h2>
     <p>These carry their own copy of the code, so fixes have to be merged in by hand.</p>
-    <p>${list.map((d) => link(d) + (d.version ? ` <small>at ${esc(d.version)}</small>` : "")).join(", ")}</p>`;
+    <p>${list.map((d) => onMap(d) + (d.version ? ` <small>at ${esc(d.version)}</small>` : "")).join(", ")}</p>`;
 }
 
-const link = (d) => `<a href="./?node=${encodeURIComponent(d.id)}">${esc(d.name)}</a>`;
+const onMap = (d) => `<a href="${link.map(d.id)}">${esc(d.name)}</a>`;

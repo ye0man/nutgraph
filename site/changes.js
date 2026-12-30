@@ -1,4 +1,5 @@
 import { esc, showFreshness } from "./common.js";
+import { link, load, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,7 +17,7 @@ const groupOf = (kind) => Object.keys(GROUPS).find((g) => GROUPS[g].kinds.includ
 let log;
 const state = { group: null };
 
-fetch("./data/changes.json")
+load.changes()
   .then((r) => {
     if (!r.ok) throw new Error(`changes.json ${r.status}`);
     return r.json();
@@ -32,7 +33,7 @@ fetch("./data/changes.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load changes: ${err.message}. If you are running locally, run npm run changes first.`;
+    $("boot").textContent = `Could not load changes: ${err.message}. ${retry("changes")}`;
   });
 
 /** A folded line stands for many changes. */
@@ -79,7 +80,7 @@ function item(e) {
   const g = groupOf(e.kind);
   // A removed project has nowhere to link to; a folded line is about many.
   const linked = e.id && e.kind !== "project_removed";
-  const text = linked ? `<a href="./?node=${encodeURIComponent(e.id)}">${esc(e.text)}</a>` : esc(e.text);
+  const text = linked ? `<a href="${link.map(e.id)}">${esc(e.text)}</a>` : esc(e.text);
   return `<li class="${g}"><span class="tag">${GROUPS[g].one}</span><span>${text}</span></li>`;
 }
 

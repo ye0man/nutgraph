@@ -22,6 +22,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./views.css" />
     <script src="./theme.js"></script>
   </head>
   <body class="page">
@@ -41,7 +42,7 @@
         <label>Show <select id="kind"></select></label>
         <label>Sort by <select id="sort"></select></label>
       </form>
-      <div class="scroll"><table id="grid"></table></div>
+      <div class="scroll"><table id="grid" class="grid"></table></div>
       <p class="note">
         A mark means the support is claimed: by the spec's own list of implementations, by a <code>nut-support.yaml</code> in the project's repo, or by a live mint's <code>/v1/info</code>.
         An empty cell means not claimed, which is not the same as not supported. A hollow ring marks a mandatory NUT, which every implementation has to support and nobody lists. Projects can <a href="https://github.com/ye0man/nutgraph#declare-your-projects-nut-support">declare their own</a>.

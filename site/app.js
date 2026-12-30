@@ -1,9 +1,10 @@
 import { branchTween, mix, placeBranch, play, sweep, turningPreference, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
-import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness, webUrl } from "./common.js";
 import { isOff } from "./filter.js";
 import { rosette, seal } from "./guilloche.js";
+import { MAP_IN_PAGE, link, load, retry } from "./host.js";
 
 /** Kinds drawn on the rim, in key order. The key doubles as a filter. */
 const RIM_KINDS = ["wallet", "app", "mint_instance", "mint_software", "library", "binding", "tool"];
@@ -45,7 +46,7 @@ let world, turning, hub, lines, relations, things, zoom;
  * dark, with the name and the numbers beside it. The nightly job photographs
  * this at 1200x630 as og.png.
  */
-const CARD = new URLSearchParams(location.search).has("card");
+const CARD = !MAP_IN_PAGE && new URLSearchParams(location.search).has("card");
 if (CARD) {
   document.documentElement.dataset.theme = "dark";
   document.body.classList.add("card");
@@ -64,7 +65,7 @@ function drawCard(g) {
   document.body.dataset.ready = "true";
 }
 
-fetch("./graph.json")
+load.graph()
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
     return r.json();
@@ -94,7 +95,7 @@ fetch("./graph.json")
   })
   .catch((err) => {
     $("boot").className = "error";
-    $("boot").textContent = `Could not load the graph: ${err.message}. If you are running locally, run npm run build first.`;
+    $("boot").textContent = `Could not load the graph: ${err.message}. ${retry("build")}`;
   });
 
 // ---- data --------------------------------------------------------------------
@@ -555,12 +556,69 @@ function setup() {
       world.attr("transform", ev.transform);
       thin(ev.transform.k);
     });
+  if (MAP_IN_PAGE) sharePage();
   svg.call(zoom).on("click", () => select(null));
+  wireZoom();
   addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape") return;
     if (!$("panel").hidden) select(null);
     else if (!isWhole()) enter(byId.get(state.root._home));
   });
+}
+
+/**
+ * On a page that scrolls, the wheel and one finger belong to the page. Zooming
+ * takes Ctrl or Command, which is also what a trackpad pinch reports, and moving
+ * the map by touch takes two fingers. Someone who tries without is told.
+ */
+function sharePage() {
+  const held = (ev) => ev.ctrlKey || ev.metaKey;
+  zoom
+    .filter((ev) => {
+      if (ev.type === "wheel") return held(ev);
+      if (ev.type === "touchstart") return ev.touches.length > 1;
+      return !ev.ctrlKey && !ev.button;
+    })
+    // A pinch comes in many small steps and a wheel in few large ones, so d3's boost for Ctrl is capped.
+    .wheelDelta((ev) => Math.max(-0.3, Math.min(0.3, -ev.deltaY * (ev.deltaMode === 1 ? 0.5 : ev.deltaMode ? 1 : 0.02))));
+  let timer;
+  const say = (text) => {
+    const hint = $("gesture");
+    if (!hint) return;
+    hint.textContent = text;
+    hint.classList.add("on");
+    clearTimeout(timer);
+    timer = setTimeout(() => hint.classList.remove("on"), 1400);
+  };
+  const key = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl";
+  svg
+    // Without this the browser zooms the whole page once the map can go no further.
+    .on("wheel.page", (ev) => {
+      if (held(ev)) ev.preventDefault();
+      else if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) say(`Hold ${key} and scroll to zoom the map`);
+    }, { passive: false })
+    .on("touchmove.page", (ev) => ev.touches.length === 1 && !rotation.gesture && say("Use two fingers to move the map"), { passive: true });
+}
+
+/** Buttons for the camera, on a site that has them. */
+function wireZoom() {
+  let aim = null;
+  const by = (factor) => () => {
+    // Pressed again on the way, it goes on from where it was heading.
+    const from = aim ?? d3.zoomTransform(svg.node());
+    const [least, most] = zoom.scaleExtent();
+    const k = Math.max(least, Math.min(most, from.k * factor));
+    const { w, h, top } = uncovered();
+    const middle = [w / 2, top + (h - top) / 2];
+    const [x, y] = from.invert(middle);
+    const to = (aim = d3.zoomIdentity.translate(middle[0] - x * k, middle[1] - y * k).scale(k));
+    rest(1500);
+    moveTo(to, 260);
+    setTimeout(() => aim === to && (aim = null), 280);
+  };
+  $("zoomin")?.addEventListener("click", by(1.5));
+  $("zoomout")?.addEventListener("click", by(1 / 1.5));
+  $("zoomreset")?.addEventListener("click", () => moveTo(fit()));
 }
 
 function interactive(node) {
@@ -1002,13 +1060,21 @@ function thin(k = scaleNow, force = false) {
 
 // ---- framing -------------------------------------------------------------------
 
-/** Centre a box of the map in the part of the stage the panel leaves uncovered. */
-function frame(box, maxScale = Infinity) {
+/** The part of the stage the panel leaves uncovered, and how much of its top the tabs take. */
+function uncovered() {
   let { clientWidth: w, clientHeight: h } = svg.node();
   const top = isWhole() && w > 800 ? 0 : $("tabs").offsetHeight; // the whole map clears the tabs by itself
   const panel = $("panel").getBoundingClientRect(); // all zeros while hidden
   if (panel.width < w) w -= panel.width; // beside the map
-  else h -= panel.height; // over the bottom of it, on a phone
+  else if (!MAP_IN_PAGE) h -= panel.height; // over the bottom of it, on a phone
+  // In a page the panel covers the foot of the window, and the map is brought to its head (openPanel).
+  else h = Math.max(top + 120, Math.min(h, innerHeight - panel.height));
+  return { w, h, top };
+}
+
+/** Centre a box of the map in that part. */
+function frame(box, maxScale = Infinity) {
+  const { w, h, top } = uncovered();
   const k = Math.min((w - 24) / box.width, (h - top - 20) / box.height, maxScale);
   return d3.zoomIdentity
     .translate(w / 2, top + (h - top) / 2)
@@ -1207,6 +1273,7 @@ function openPanel(html) {
   panel.innerHTML = `<button type="button" class="close">Close</button>${html}`;
   panel.hidden = false;
   panel.scrollTop = 0;
+  if (MAP_IN_PAGE) bringIntoView();
   panel.querySelector(".close").addEventListener("click", () => select(null));
   for (const a of panel.querySelectorAll("[data-node]")) {
     a.addEventListener("click", (ev) => {
@@ -1214,6 +1281,15 @@ function openPanel(html) {
       select(byId.get(a.dataset.node), { focus: true });
     });
   }
+}
+
+/** The page may have been scrolled past the start of the panel or, on a phone, past the map it covers. */
+function bringIntoView() {
+  const el = narrow() ? svg.node() : $("panel");
+  const top = el.getBoundingClientRect().top;
+  if (narrow() ? Math.abs(top) < 2 : top >= 0) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
 }
 
 const nodeLink = (n) =>
@@ -1227,14 +1303,14 @@ function describe(n) {
     `<h1>${esc(n.name)}</h1>`,
     `<p class="kind">${KINDS[n.type]}${n.language ? `, ${esc(n.language)}` : ""}${["archived", "unmaintained"].includes(n.status) ? `, ${n.status}` : ""}</p>`,
   ];
-  if (n.homepage && n.homepage !== n.url) {
+  if (webUrl(n.homepage) && n.homepage !== n.url) {
     out.push(`<p class="try"><a href="${esc(n.homepage)}" target="_blank" rel="noopener">Try it: ${esc(n.homepage.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></p>`);
   }
-  if (n.url) {
+  if (webUrl(n.url)) {
     out.push(`<p><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.url.replace(/^https?:\/\//, ""))}</a></p>`);
   }
   if (!["nut", "spec", "org", "mint_instance"].includes(n.type)) {
-    out.push(`<p><a href="./project.html?id=${encodeURIComponent(n.id)}">Status page and badge</a></p>`);
+    out.push(`<p><a href="${link.project(n.id)}">Status page and badge</a></p>`);
   }
   if (n.platforms?.length) {
     out.push(`<p class="tags">${n.platforms.map((p) => `<span>${PLATFORMS[p] ?? esc(p)}</span>`).join("")}</p>`);
@@ -1244,7 +1320,7 @@ function describe(n) {
   const scan = (n.sources ?? []).find((s) => s.kind === "source-scan");
   const fork = edges.find((e) => e.type === "fork_of" && e.from === n.id);
   if (n.linkage === "own_implementation") {
-    const where = scan ? `, in <a href="${esc(scan.url)}" target="_blank" rel="noopener">${esc(scan.ref)}</a>` : "";
+    const where = webUrl(scan?.url) ? `, in <a href="${esc(scan.url)}" target="_blank" rel="noopener">${esc(scan.ref)}</a>` : "";
     out.push(`<p class="why">Implements Cashu itself${where}, so it connects straight to the spec.</p>`);
   } else if (n.linkage in UNPLACED) {
     const [label, why] = UNPLACED[n.linkage];
@@ -1262,12 +1338,12 @@ function describe(n) {
     ["Last commit", m.last_commit && ago(m.last_commit)],
     ["Last release", m.last_release && ago(m.last_release)],
     ["Recommended on Nostr by", m.recommenders],
-    ["Network", n.network && esc(n.network)],
-    ["Units", n.units?.length && esc(n.units.join(", "))],
+    ["Network", n.network],
+    ["Units", n.units?.length && n.units.join(", ")],
     ["Online, last 30 days", m.uptime !== undefined && `${Math.round(m.uptime * 1000) / 10}%`],
   ].filter(([, v]) => v);
   if (facts.length) {
-    out.push(`<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`);
+    out.push(`<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`);
   }
 
   const uses = edges.filter((e) => e.type === "depends_on" && e.from === n.id);
@@ -1283,7 +1359,7 @@ function describe(n) {
   if (nuts.length) {
     nuts.sort((a, b) => a.id.localeCompare(b.id));
     const numerals = nuts.map(
-      (t) => `<a href="?node=${t.id}" data-node="${t.id}" title="${esc(t.name)}">${t.id.slice(4)}</a>`,
+      (t) => `<a href="?node=${encodeURIComponent(t.id)}" data-node="${esc(t.id)}" title="${esc(t.name)}">${esc(t.id.slice(4))}</a>`,
     );
     out.push(`<h2>Implements ${nuts.length} NUT${nuts.length > 1 ? "s" : ""}</h2><p class="nuts">${numerals.join(" ")}</p>`);
   }
@@ -1295,7 +1371,7 @@ function describe(n) {
     by.sort((a, b) => Number(visible.has(b.from)) - Number(visible.has(a.from)) || risk[a.lag] - risk[b.lag]);
     out.push(
       `<h2>${by.length === 1 ? "1 project depends" : `${by.length} projects depend`} on it</h2>`,
-      `<p>${behind ? `${behind} of them ${behind > 1 ? "are" : "is"} a breaking release behind. ` : ""}<a href="./impact.html?lib=${encodeURIComponent(n.id)}">See who a release would reach</a></p>`,
+      `<p>${behind ? `${behind} of them ${behind > 1 ? "are" : "is"} a breaking release behind. ` : ""}<a href="${link.impact(n.id)}">See who a release would reach</a></p>`,
       `<ul>${by.slice(0, 40).map((e) => usage(e, byId.get(e.from))).join("")}</ul>`,
     );
     if (by.length > 40) out.push(`<p>The other ${by.length - 40} are on the release impact page.</p>`);

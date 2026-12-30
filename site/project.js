@@ -1,6 +1,8 @@
-import { KINDS, PLATFORMS, ago, esc, showFreshness } from "./common.js";
+import { KINDS, PLATFORMS, ago, esc, showFreshness, webUrl } from "./common.js";
+import { BADGE_LEADS, PROJECT_ADDRESS, file, link, load, pageTitle, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
+/** Badges and the links they carry always use the published address, whichever site shows this page. */
 const SITE = "https://ye0man.github.io/nutgraph/";
 const REPO = "https://github.com/ye0man/nutgraph";
 
@@ -30,7 +32,7 @@ const SOURCES = { spec: "the spec's list of implementations", "repo-declared": "
 
 const id = new URLSearchParams(location.search).get("id") ?? "";
 
-fetch("./graph.json")
+load.graph()
   .then((r) => {
     if (!r.ok) throw new Error(`graph.json ${r.status}`);
     return r.json();
@@ -40,7 +42,7 @@ fetch("./graph.json")
     const byId = new Map(graph.nodes.map((n) => [n.id, n]));
     const node = byId.get(id.toLowerCase()) ?? graph.nodes.find((n) => (n.aliases ?? []).some((a) => a.toLowerCase() === id.toLowerCase()));
     $("project").innerHTML = node ? page(node, graph, byId) : missing();
-    if (node) document.title = `nutgraph: ${node.name}`;
+    if (node) document.title = pageTitle(node.name);
     for (const b of document.querySelectorAll("[data-copy]")) {
       b.addEventListener("click", async () => {
         await navigator.clipboard?.writeText(b.dataset.copy);
@@ -52,16 +54,16 @@ fetch("./graph.json")
   })
   .catch((err) => {
     $("boot").classList.add("error");
-    $("boot").textContent = `Could not load the graph: ${err.message}. If you are running locally, run npm run build first.`;
+    $("boot").textContent = `Could not load the graph: ${err.message}. ${retry("build")}`;
   });
 
 function missing() {
   return `<h1>No such project</h1>
-    <p>${id ? `nutgraph has nothing under <code>${esc(id)}</code>.` : "This page needs a project: <code>project.html?id=owner/repo</code>."}
-    Find it in the <a href="./list.html">list</a>, or add it to <a href="https://github.com/cashubtc/awesome-cashu">awesome-cashu</a>.</p>`;
+    <p>${id ? `nutgraph has nothing under <code>${esc(id)}</code>.` : `This page needs a project: <code>${PROJECT_ADDRESS}</code>.`}
+    Find it in the <a href="${link.list()}">list</a>, or add it to <a href="https://github.com/cashubtc/awesome-cashu">awesome-cashu</a>.</p>`;
 }
 
-const link = (n) => `<a href="./project.html?id=${encodeURIComponent(n.id)}">${esc(n.name)}</a>`;
+const toProject = (n) => `<a href="${link.project(n.id)}">${esc(n.name)}</a>`;
 const out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`;
 /** Same rule as the badge builder (src/build/badges.ts): one path segment per id segment. */
 const badgePath = (nodeId) =>
@@ -87,9 +89,9 @@ function page(n, graph, byId) {
   parts.push(`<h1>${esc(n.name)}</h1><p class="facts">${facts.map(esc).join(" · ")}</p>`);
   if (n.description) parts.push(`<p>${esc(n.description)}</p>`);
   const links = [
-    n.homepage && n.homepage !== n.url ? out(n.homepage, "Try it") : "",
-    n.url ? out(n.url, n.url.replace(/^https?:\/\//, "")) : "",
-    `<a href="./?node=${encodeURIComponent(n.id)}">On the map</a>`,
+    webUrl(n.homepage) && n.homepage !== n.url ? out(n.homepage, "Try it") : "",
+    webUrl(n.url) ? out(n.url, n.url.replace(/^https?:\/\//, "")) : "",
+    `<a href="${link.map(n.id)}">On the map</a>`,
   ].filter(Boolean);
   parts.push(`<p class="links">${links.join("")}</p>`);
 
@@ -112,9 +114,9 @@ function page(n, graph, byId) {
           if (lead.superseded_by) [words, ink] = ["package replaced", "behind"];
           else if (e.lag === "up_to_date" && e.accepts_latest === false) [words, ink] = ["excludes latest", ""];
           else if (e.lag === "up_to_date" && e.resolved_version) words = "on the current release";
-          const manifest = e.sources?.[0]?.url;
+          const manifest = webUrl(e.sources?.[0]?.url);
           const range = `<code>${esc(e.declared_range ?? "")}</code>`;
-          return `<tr><td>${link(lib)}${lead.scope && lead.scope !== "runtime" ? `<small>${lead.scope === "dev" ? "dev or test only" : "runs it as a container"}</small>` : ""}</td>
+          return `<tr><td>${toProject(lib)}${lead.scope && lead.scope !== "runtime" ? `<small>${lead.scope === "dev" ? "dev or test only" : "runs it as a container"}</small>` : ""}</td>
             <td>${manifest ? `<a href="${esc(manifest)}" target="_blank" rel="noopener">${range}</a>` : range}</td>
             <td><code>${esc(e.resolved_version ?? "")}</code></td>
             <td><code>${esc(e.latest_at_build ?? "")}</code></td>
@@ -136,7 +138,7 @@ function page(n, graph, byId) {
         .map((e) => {
           const src = e.sources?.[0] ?? {};
           const where = SOURCES[src.kind] ?? src.kind ?? "";
-          return `<li><span>${esc(e.to)}${e.scope?.length ? ` as ${esc(e.scope.join(" and "))}` : ""}</span><span>${src.url ? out(src.url, where) : esc(where)}</span></li>`;
+          return `<li><span>${esc(e.to)}${e.scope?.length ? ` as ${esc(e.scope.join(" and "))}` : ""}</span><span>${webUrl(src.url) ? out(src.url, where) : esc(where)}</span></li>`;
         })
         .join("")}</ul>`,
     );
@@ -151,7 +153,7 @@ function page(n, graph, byId) {
   if (usedBy.length) {
     parts.push(
       `<h2>${usedBy.length} project${usedBy.length > 1 ? "s" : ""} built on it</h2>`,
-      `<p><a href="./impact.html?lib=${encodeURIComponent(n.id)}">See who a release would reach</a></p>`,
+      `<p><a href="${link.impact(n.id)}">See who a release would reach</a></p>`,
     );
   }
 
@@ -162,8 +164,8 @@ function page(n, graph, byId) {
     const md = `[![${primary.name} status](${src})](${SITE}project.html?id=${encodeURIComponent(n.id)})`;
     parts.push(
       `<h2>Badge</h2>`,
-      `<p><img src="./badge/${badgePath(n.id)}.svg" alt="${esc(primary.name)} status badge" height="20" /></p>`,
-      `<p>For the README. It is regenerated every night and links back here.</p>`,
+      `<p><img src="${file(`badge/${badgePath(n.id)}.svg`)}" alt="${esc(primary.name)} status badge" height="20" /></p>`,
+      `<p>For the README. It is regenerated every night and links back ${BADGE_LEADS}.</p>`,
       `<pre><code>${esc(md)}</code></pre><p><button type="button" data-copy="${esc(md)}">Copy Markdown</button></p>`,
     );
   }
