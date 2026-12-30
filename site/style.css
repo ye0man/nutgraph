@@ -85,7 +85,8 @@ body.map { display: grid; grid-template-columns: 276px minmax(0, 1fr); overflow:
 body.map main { position: relative; min-width: 0; height: 100dvh; }
 #stage { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #stage:active { cursor: grabbing; }
-#stage text { fill: var(--ink); user-select: none; }
+/* geometricPrecision: otherwise the browser sets every name again each time the camera's scale changes. */
+#stage text { fill: var(--ink); user-select: none; text-rendering: geometricPrecision; }
 
 #tabs {
   position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: baseline; gap: 4px 20px;
@@ -135,6 +136,9 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 #stage .arriving { opacity: 0; }
 #stage .moving .arrived { transition: opacity 0.55s ease-out; }
 #stage .moving .leaving { opacity: 0; transition: opacity 0.28s ease-out; pointer-events: none; }
+/* A group made for the purpose has no earlier style for a transition to start from. */
+#stage .leaving.fresh { animation: leave 0.28s ease-out; }
+@keyframes leave { from { opacity: 1; } }
 .quiet .node:not(.lit) { opacity: 0.16; }
 .quiet .branch:not(.lit) { opacity: 0.07; }
 .quiet .branch.lit { stroke-opacity: 1; }

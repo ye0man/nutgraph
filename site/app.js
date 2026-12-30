@@ -603,6 +603,8 @@ function enter(root, { animate = true, record = true, focusTab = false } = {}) {
 const MOVE_MS = 900;
 /** Counts view changes, so work queued for one stops when the next begins. */
 let drawing = 0;
+/** Move an element under `group`, leaving it alone if it is there: moving it makes the browser lay it out again. */
+const moveInto = (group, el) => el.parentNode === group.node() || group.node().append(el);
 
 /**
  * Draw the staged view, moving whatever was already on screen (`was`, from
@@ -618,22 +620,48 @@ function draw(was, time) {
   const whole = isWhole();
   const turn = ++drawing;
   const current = () => drawing === turn;
-  // Arrivals and departures fade in CSS: one style change each, where a transition
-  // per element would mean several hundred of them running every frame of the move.
+  // Arrivals and departures fade in CSS as a group. Faded one by one, each project and
+  // each line becomes a layer of its own for the browser to combine on every frame: some 500.
   // New arrivals wait for the ones already here to get under way, so the eye follows those.
   const arriving = [];
-  const arrive = (sel) => {
-    sel.interrupt().attr("opacity", 1);
-    if (still) return sel;
-    sel.classed("arriving", true).each(function () { arriving.push(this); });
-    return sel;
+  const arrivalsIn = (layer) => {
+    if (still) return layer;
+    const group = layer.insert("g", ":first-child").attr("class", "passing arriving");
+    arriving.push(group.node());
+    return group;
   };
-  const leave = (sel) => {
-    if (still) return sel.remove();
-    sel.interrupt().classed("leaving", true);
-    // Something brought back by the next view before it has gone is no longer leaving.
-    setTimeout(() => sel.filter(".leaving").remove(), time / 3);
-    return sel;
+  const newLines = arrivalsIn(lines);
+  const newThings = arrivalsIn(things);
+  const arrive = (sel, group) => {
+    sel.interrupt().attr("opacity", 1);
+    return still ? sel : sel.each(function () { moveInto(group, this); });
+  };
+  /**
+   * Match a layer to `data`: take what stays out of the groups earlier views left
+   * it in, fade out what goes, and add what is new. Returns all, in order, and the new.
+   */
+  const match = (layer, group, selector, data, tag) => {
+    const old = layer.selectAll(selector).data(data, (n) => n.id);
+    const gone = old.exit().interrupt();
+    old.each(function () { moveInto(layer, this); }).order();
+    if (still) gone.remove();
+    else {
+      const loose = gone.filter(function () { return this.parentNode === layer.node(); });
+      if (!loose.empty()) {
+        const leaving = layer.insert("g", ":first-child").attr("class", "passing leaving fresh");
+        loose.each(function () { moveInto(leaving, this); });
+      }
+    }
+    layer.selectAll(".passing").filter(function () { return !arriving.includes(this); }).each(function () {
+      if (!this.childElementCount) return this.remove();
+      // An earlier view's arrivals, perhaps still half faded in, leave from the shade they had reached.
+      this.classList.remove("arriving", "arrived");
+      this.classList.add("leaving");
+      setTimeout(() => this.remove(), time / 3);
+    });
+    const added = group.selectAll(null).data(old.enter().data()).enter().append(tag).nodes();
+    const el = new Map([...old.nodes(), ...added].map((e) => [e.__data__.id, e]));
+    return { all: d3.selectAll(data.map((n) => el.get(n.id))), added };
   };
 
   // The hover fade would otherwise chase every frame of this move.
@@ -654,6 +682,9 @@ function draw(was, time) {
     world.classed("moving", false);
     // Whatever a timer missed: nothing may stay invisible, or marked as on its way, once the move is over.
     world.selectAll(".arriving, .arrived").classed("arriving", false).classed("arrived", false);
+    // Lines cross, so which lies on top shows. Projects do not, and moving one could lose a click on it.
+    allLines.each(function () { moveInto(lines, this); }).order();
+    lines.selectAll(".passing").remove();
     thin(scaleNow, true);
   });
   relations.selectAll("path").remove();
@@ -661,15 +692,9 @@ function draw(was, time) {
     if (!isWhole()) hub.style("display", "none");
   });
 
-  const lineEnter = [];
-  lines
-    .selectAll(".branch")
-    .data(shown, (n) => n.id)
-    .join(
-      (add) => add.append("path").attr("d", branch).each(function () { lineEnter.push(this); }),
-      (keep) => keep,
-      leave,
-    )
+  const { all: allLines, added: lineEnter } = match(lines, newLines, ".branch", shown, "path");
+  if (still) allLines.order();
+  allLines
     .each(function () { this._back = this.classList.contains("gone"); })
     .attr("class", (n) => `branch ${n._ink}`)
     .attr("stroke-width", (n) => (n._leaf ? 0.7 + rankOf(n) * 0.9 : 1.6) * (whole ? 1 : 1.25))
@@ -680,26 +705,18 @@ function draw(was, time) {
       const old = !still && !lineEnter.includes(this) && !isHiddenKind(n) && was.get(n.id)?.line;
       // A line to a different parent is a different line: morphing one into the other drags it across the map.
       if (!old || old.parent !== n._parent) {
-        return placeBranch(line, branch(n), old || lineEnter.includes(this) ? arrive : null);
+        return placeBranch(line, branch(n), old || lineEnter.includes(this) ? (l) => arrive(l, newLines) : null);
       }
       const path = branchTween(n, old, lineOf(n));
       line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
     });
 
-  const nodeEnter = [];
-  things
-    .selectAll(".node")
-    .data(whole ? shown : [root, ...shown], (n) => n.id)
-    .join(
-      (add) =>
-        add
-          .append("g")
-          .each(function () { nodeEnter.push(this); })
-          .call(interactive),
-      (keep) => keep,
-      leave,
-    )
-    .order() // the centre lies under the names around it
+  const { all: allNodes, added: nodeEnter } = match(things, newThings, ".node", whole ? shown : [root, ...shown], "g");
+  d3.selectAll(nodeEnter).call(interactive);
+  // The centre lies under the names around it.
+  if (still) allNodes.order();
+  else if (!whole && !nodeEnter.includes(allNodes.node())) things.node().prepend(allNodes.node());
+  allNodes
     .each(function () { this._back = this.classList.contains("gone"); })
     .attr("class", (n) => `node ${n._ink ?? ""} ${n.type} ${n._leaf && n !== root ? "" : "inner"}`)
     .each(function (n) {
@@ -713,11 +730,10 @@ function draw(was, time) {
       const old = !still && !back && !nodeEnter.includes(this) && !isHiddenKind(n) && was.get(n.id);
       if (!old) {
         node.interrupt().attr("transform", seat(n));
-        return back || nodeEnter.includes(this) ? arrive(node) : node.attr("opacity", 1);
+        return back || nodeEnter.includes(this) ? arrive(node, newThings) : node.attr("opacity", 1);
       }
       const path = travel(n, old);
       const name = this.querySelector("text.name");
-      const size = name && Number(name.dataset.size);
       node
         .transition(move)
         .attr("opacity", 1)
@@ -725,10 +741,8 @@ function draw(was, time) {
           const now = path(t);
           // A move interrupted by the next one starts from where things are, not where they were going.
           n._now = t < 1 ? now : undefined;
-          if (name) {
-            orient(name, n, now.angle);
-            if (now.size) name.setAttribute("font-size", t === 1 ? size : now.size.toFixed(2));
-          }
+          // Growing a name by its font size would make the browser set the type again on every frame.
+          if (name) orient(name, n, now.angle, now.size ? now.size / labelSize(n) : 1);
           return seat(n, now.angle, now.radius, now.scale);
         });
     });
@@ -816,7 +830,7 @@ function drawNode(n) {
  * way round; otherwise only its rotation changes, so this is cheap to call on
  * every frame of a move.
  */
-function orient(text, n, angle) {
+function orient(text, n, angle, scale = 1) {
   const flip = Math.cos(angle + spin) < -1e-6;
   if (text._flip !== flip) {
     text._flip = flip;
@@ -835,7 +849,9 @@ function orient(text, n, angle) {
       detail().attr("dx", 8);
     }
   }
-  text.setAttribute("transform", `rotate(${((angle * 180) / Math.PI + (flip ? 180 : 0)).toFixed(2)})`);
+  // Scaled about the end nearest its mark, so the gap between the two stays as it is.
+  const sized = Math.abs(scale - 1) > 1e-3 ? ` translate(${((flip ? -13 : 13) * (1 - scale)).toFixed(2)}) scale(${scale.toFixed(4)})` : "";
+  text.setAttribute("transform", `rotate(${((angle * 180) / Math.PI + (flip ? 180 : 0)).toFixed(2)})${sized}`);
 }
 
 // ---- level of detail -----------------------------------------------------------
@@ -864,7 +880,8 @@ function thin(k = scaleNow, force = false) {
   // On a small window almost nothing clears the bar, and a map with no names says
   // nothing: the best-known projects stay down to a smaller size.
   // Kinds switched off under Marks are not competing for attention.
-  const names = world.selectAll(".node:not(.gone) text.name");
+  // One on its way out stays as it was: showing it now would mean setting its type only to remove it.
+  const names = world.selectAll(".node:not(.gone):not(.leaving *) text.name");
   const sizes = names.nodes().map((t) => Number(t.dataset.size)).sort((a, b) => b - a);
   const leading = sizes[Math.min(KEEP_NAMES, sizes.length) - 1] ?? Infinity;
   names.each(function () {
