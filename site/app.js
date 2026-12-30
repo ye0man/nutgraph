@@ -56,7 +56,7 @@ function drawCard(g) {
   const el = document.createElement("div");
   el.id = "cardmark";
   el.innerHTML =
-    `<b>nutgraph</b><p>The Cashu ecosystem, drawn by who depends on whom.</p>` +
+    `<b>nutgraph</b><p>Cashu, in a nutshell ;)</p>` +
     `<dl><div><dt>${projects}</dt><dd>projects</dd></div><div><dt>${liveMintCount(g.nodes)}</dt><dd>live mints</dd></div><div><dt>${count("nut")}</dt><dd>NUTs</dd></div></dl>`;
   document.body.append(el);
   // Tells the photographer the picture is ready.
