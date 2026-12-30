@@ -345,6 +345,12 @@ page (d3 from CDN) that can be deployed to GitHub Pages. A nightly workflow
 (`.github/workflows/nutgraph.yml`) rebuilds the graph, commits refreshed
 outputs, and deploys the site.
 
+jakedat.com shows the same views on its own pages. It copies the scripts and
+`site/views.css` from here with its own sync script, and brings its own version
+of `site/host.js`, which holds everything that differs between the two sites.
+So a data address or a link to another view belongs in `host.js`, and page
+layout in `style.css` rather than `views.css`.
+
 ## Repo layout
 
 ```
