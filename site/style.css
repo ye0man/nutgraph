@@ -134,11 +134,15 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .moving .node, .moving .branch { transition: none; }
 /* Arrivals and departures of a view change fade here, so the move itself only animates what stays. */
 #stage .arriving { opacity: 0; }
-#stage .moving .arrived { transition: opacity 0.55s ease-out; }
-#stage .moving .leaving { opacity: 0; transition: opacity 0.28s ease-out; pointer-events: none; }
+#stage .moving .arrived { transition: opacity 0.4s ease-out; }
+#stage .moving .leaving { opacity: 0; transition: opacity 0.24s ease-out; pointer-events: none; }
 /* A group made for the purpose has no earlier style for a transition to start from. */
-#stage .leaving.fresh { animation: leave 0.28s ease-out; }
+#stage .leaving.fresh { animation: leave 0.24s ease-out; }
 @keyframes leave { from { opacity: 1; } }
+/* Names and versions a project loses, or gains, on the way to another view. The ink fades rather than
+   the element, which would make each one a layer of its own. */
+#stage .name.going, #stage .name.coming, #stage .unversioned .version { fill-opacity: 0; }
+#stage .moving .name tspan { transition: fill-opacity 0.24s ease-out; }
 .quiet .node:not(.lit) { opacity: 0.16; }
 .quiet .branch:not(.lit) { opacity: 0.07; }
 .quiet .branch.lit { stroke-opacity: 1; }
@@ -153,7 +157,7 @@ body.map main { position: relative; min-width: 0; height: 100dvh; }
 .gone { display: none; }
 /* A kind switched off under Marks fades, then stops being painted; switched on, it fades back. */
 #stage .node.gone, #stage .branch.gone { display: inline; opacity: 0; visibility: hidden; pointer-events: none; }
-#stage .moving .node.gone, #stage .moving .branch.gone { transition: opacity 0.3s ease-out, visibility 0s 0.3s; }
+#stage .moving .node.gone, #stage .moving .branch.gone { transition: opacity 0.24s ease-out, visibility 0s 0.24s; }
 /* Not there yet, at the month the time slider is on. */
 #stage .node.unborn, #stage .branch.unborn { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 #tag {

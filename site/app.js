@@ -1,4 +1,4 @@
-import { branchTween, mix, placeBranch, sweep, turningPreference, takeFrame } from "./motion.js";
+import { branchTween, mix, placeBranch, play, sweep, turningPreference, takeFrame } from "./motion.js";
 import { alive, linkAlive, projectCount, wireTime } from "./timeline.js";
 import * as d3 from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
 import { KINDS, PLATFORMS, ago, esc, liveMintCount, showFreshness } from "./common.js";
@@ -403,15 +403,21 @@ function startTurning() {
 
 /** Where everything on screen is and how large, read before a view changes. */
 function pose() {
-  lines.selectAll(".branch").interrupt();
-  things.selectAll(".node").interrupt();
+  mover?.stop();
+  mover = null;
   const was = new Map();
+  // Put in place for a view that was left before they appeared: to the reader they are still new.
+  const unseen = (layer) => new Set(layer.selectAll(".arriving > *").data().map((n) => n.id));
+  was.newNodes = unseen(things);
+  was.newLines = unseen(lines);
+  was.root = state.root;
   for (const n of state.root ? [state.root, ...shown] : []) {
     if (n._radius === undefined) continue;
     const inner = !n._leaf || n === state.root;
+    const size = inner ? 0 : (n._now?.size ?? labelSize(n));
     was.set(n.id, {
       ...takeFrame(n, lineOf),
-      size: inner ? 0 : labelSize(n),
+      size,
       rosette: inner ? rosetteRadius(n) : 0,
     });
   }
@@ -535,7 +541,10 @@ function setup() {
     .extent(() => [[0, 0], size])
     .scaleExtent([0.2, 6])
     .on("start", (ev) => {
-      if (ev.sourceEvent) rotation.gesture = true;
+      if (!ev.sourceEvent) return;
+      rotation.gesture = true;
+      // The reader has taken the camera: the move goes on without it.
+      if (mover) mover.view = null;
     })
     .on("end", (ev) => {
       if (!ev.sourceEvent) return;
@@ -599,8 +608,18 @@ function enter(root, { animate = true, record = true, focusTab = false } = {}) {
   draw(was, still ? 0 : MOVE_MS);
 }
 
-/** How long a change of view takes. Layout, lines, names and camera all run on this one clock. */
-const MOVE_MS = 900;
+/** How long the move itself takes. Layout, lines, names and camera all run on this one clock. */
+const MOVE_MS = 850;
+/** What leaves fades out first, and the new view is built out of sight meanwhile. As in style.css. */
+const LEAVE_MS = 240;
+const ARRIVE_MS = 400;
+/** How far into the move the arrivals start to appear. */
+const ARRIVE_AT = 0.7;
+/** Work per frame while building, and how long that may take before the rest goes in at once. */
+const BUILD_MS = 8;
+const BUILD_LIMIT_MS = 400;
+/** The change of view under way: what stops it, and where its camera is heading. */
+let mover = null;
 /** Counts view changes, so work queued for one stops when the next begins. */
 let drawing = 0;
 /** Move an element under `group`, leaving it alone if it is there: moving it makes the browser lay it out again. */
@@ -609,6 +628,10 @@ const moveInto = (group, el) => el.parentNode === group.node() || group.node().a
 /**
  * Draw the staged view, moving whatever was already on screen (`was`, from
  * pose()) to its new place over `time` ms and bringing the camera along.
+ *
+ * In three parts, so that nothing competes with the move for the browser's time.
+ * What leaves fades out while everything new is built and laid out unseen; only
+ * then does the move start; and what is new appears as it comes to rest.
  */
 function draw(was, time) {
   // Measure the window before touching the map. Asked afterwards, the browser has
@@ -616,13 +639,19 @@ function draw(was, time) {
   const camera = fit();
   const still = time === 0;
   const root = state.root;
-  const move = d3.transition().duration(time).ease(d3.easeCubicInOut);
+  /** What each frame of the move does, given how far along it is. */
+  const steps = [];
+  /** Projects that stay are redrawn for the new view once what they are losing has faded out. */
+  const redraw = [];
+  headed = camera.k;
+  // Versions belong to a branch, so they go and come with it; a filter leaves them be.
+  const versions = !still && was.root !== root;
+  const legible = legibleAt(headed);
   const whole = isWhole();
   const turn = ++drawing;
   const current = () => drawing === turn;
   // Arrivals and departures fade in CSS as a group. Faded one by one, each project and
   // each line becomes a layer of its own for the browser to combine on every frame: some 500.
-  // New arrivals wait for the ones already here to get under way, so the eye follows those.
   const arriving = [];
   const arrivalsIn = (layer) => {
     if (still) return layer;
@@ -633,7 +662,6 @@ function draw(was, time) {
   const newLines = arrivalsIn(lines);
   const newThings = arrivalsIn(things);
   const arrive = (sel, group) => {
-    sel.interrupt().attr("opacity", 1);
     return still ? sel : sel.each(function () { moveInto(group, this); });
   };
   /**
@@ -642,7 +670,7 @@ function draw(was, time) {
    */
   const match = (layer, group, selector, data, tag) => {
     const old = layer.selectAll(selector).data(data, (n) => n.id);
-    const gone = old.exit().interrupt();
+    const gone = old.exit();
     old.each(function () { moveInto(layer, this); }).order();
     if (still) gone.remove();
     else {
@@ -657,7 +685,6 @@ function draw(was, time) {
       // An earlier view's arrivals, perhaps still half faded in, leave from the shade they had reached.
       this.classList.remove("arriving", "arrived");
       this.classList.add("leaving");
-      setTimeout(() => this.remove(), time / 3);
     });
     const added = group.selectAll(null).data(old.enter().data()).enter().append(tag).nodes();
     const el = new Map([...old.nodes(), ...added].map((e) => [e.__data__.id, e]));
@@ -672,27 +699,29 @@ function draw(was, time) {
   const turned = spin > Math.PI ? spin - 2 * Math.PI : spin;
   if (!whole && turned) {
     if (still) setSpin(0);
-    else move.tween("unwind", () => (t) => current() && setSpin(turned * (1 - t)));
+    else steps.push((t) => setSpin(turned * (1 - t)));
   }
-  move.on("end.settle", () => {
+  const settle = () => {
     if (!current()) return;
+    mover = null;
     rotation.moving = false;
     rest();
     if (state.root !== root) return;
     world.classed("moving", false);
-    // Whatever a timer missed: nothing may stay invisible, or marked as on its way, once the move is over.
     world.selectAll(".arriving, .arrived").classed("arriving", false).classed("arrived", false);
     // Lines cross, so which lies on top shows. Projects do not, and moving one could lose a click on it.
     allLines.each(function () { moveInto(lines, this); }).order();
     lines.selectAll(".passing").remove();
     thin(scaleNow, true);
-  });
+  };
   relations.selectAll("path").remove();
-  hub.interrupt().style("display", null).transition(move).style("opacity", whole ? 1 : 0).on("end", () => {
-    if (!isWhole()) hub.style("display", "none");
-  });
+  const hubWas = hub.style("display") === "none" ? 0 : Number(hub.style("opacity"));
+  const fadeHub = (t) => hub.style("opacity", mix(hubWas, whole ? 1 : 0, t)).style("display", t === 1 && !whole ? "none" : null);
+  if (still) fadeHub(1);
+  else if (whole || hubWas) steps.push(fadeHub);
 
-  const { all: allLines, added: lineEnter } = match(lines, newLines, ".branch", shown, "path");
+  const { all: allLines, added: addedLines } = match(lines, newLines, ".branch", shown, "path");
+  const lineEnter = new Set(addedLines);
   if (still) allLines.order();
   allLines
     .each(function () { this._back = this.classList.contains("gone"); })
@@ -700,84 +729,148 @@ function draw(was, time) {
     .attr("stroke-width", (n) => (n._leaf ? 0.7 + rankOf(n) * 0.9 : 1.6) * (whole ? 1 : 1.25))
     .each(function (n) {
       const line = d3.select(this);
-      // Switched back on under Marks: it arrives where it now belongs, like anything new.
-      if (this._back && !isHiddenKind(n)) lineEnter.push(this);
-      const old = !still && !lineEnter.includes(this) && !isHiddenKind(n) && was.get(n.id)?.line;
+      // Switched back on in the key, or never yet seen: it arrives where it now belongs, like anything new.
+      if ((this._back || was.newLines.has(n.id)) && !isHiddenKind(n)) lineEnter.add(this);
+      const old = !still && !lineEnter.has(this) && !isHiddenKind(n) && was.get(n.id)?.line;
       // A line to a different parent is a different line: morphing one into the other drags it across the map.
       if (!old || old.parent !== n._parent) {
-        return placeBranch(line, branch(n), old || lineEnter.includes(this) ? (l) => arrive(l, newLines) : null);
+        return placeBranch(line, branch(n), old || lineEnter.has(this) ? (l) => arrive(l, newLines) : null);
       }
       const path = branchTween(n, old, lineOf(n));
-      line.transition(move).attr("opacity", 1).attrTween("d", () => (t) => curve(path(t)));
+      // Read by pose() if the next view is asked for before this one starts to move.
+      n._lineNow = old;
+      steps.push((t) => this.setAttribute("d", curve(path(t))));
     });
 
-  const { all: allNodes, added: nodeEnter } = match(things, newThings, ".node", whole ? shown : [root, ...shown], "g");
-  d3.selectAll(nodeEnter).call(interactive);
+  /** Is anything in view being switched off? It fades out by itself, and that is waited for too. */
+  let hiding = false;
+  const { all: allNodes, added: addedNodes } = match(things, newThings, ".node", whole ? shown : [root, ...shown], "g");
+  d3.selectAll(addedNodes).call(interactive);
+  const nodeEnter = new Set(addedNodes);
   // The centre lies under the names around it.
   if (still) allNodes.order();
-  else if (!whole && !nodeEnter.includes(allNodes.node())) things.node().prepend(allNodes.node());
+  else if (!whole && !nodeEnter.has(allNodes.node())) things.node().prepend(allNodes.node());
   allNodes
     .each(function () { this._back = this.classList.contains("gone"); })
     .attr("class", (n) => `node ${n._ink ?? ""} ${n.type} ${n._leaf && n !== root ? "" : "inner"}`)
     .each(function (n) {
-      // Arrivals are invisible for the first third of the move: they are drawn below, a few per frame.
-      if (still || !nodeEnter.includes(this)) drawNode.call(this, n);
+      if (was.newNodes.has(n.id)) nodeEnter.add(this);
+      // Arrivals are out of sight until the move is nearly over: they are drawn below, a few per frame.
+      // What stays in sight is redrawn just before the move.
+      if (still || (!nodeEnter.has(this) && (this._back || isHiddenKind(n) || !was.has(n.id)))) drawNode.call(this, n);
     })
     .each(function (n) {
       const node = d3.select(this);
       const back = this._back && !isHiddenKind(n);
+      if (!this._back && isHiddenKind(n)) hiding = true;
       // Nothing to watch move when it is switched off: it only has to be in place when it comes back.
-      const old = !still && !back && !nodeEnter.includes(this) && !isHiddenKind(n) && was.get(n.id);
+      const old = !still && !back && !nodeEnter.has(this) && !isHiddenKind(n) && was.get(n.id);
       if (!old) {
-        node.interrupt().attr("transform", seat(n));
-        return back || nodeEnter.includes(this) ? arrive(node, newThings) : node.attr("opacity", 1);
+        node.attr("transform", seat(n));
+        return back || nodeEnter.has(this) ? arrive(node, newThings) : node.attr("opacity", 1);
       }
       const path = travel(n, old);
-      const name = this.querySelector("text.name");
-      node
-        .transition(move)
-        .attr("opacity", 1)
-        .attrTween("transform", () => (t) => {
-          const now = path(t);
-          // A move interrupted by the next one starts from where things are, not where they were going.
-          n._now = t < 1 ? now : undefined;
-          // Growing a name by its font size would make the browser set the type again on every frame.
-          if (name) orient(name, n, now.angle, now.size ? now.size / labelSize(n) : 1);
-          return seat(n, now.angle, now.radius, now.scale);
-        });
+      const before = this.querySelector("text.name");
+      const seen = before && !before.matches(".small, .coming, .going");
+      const stays = n._leaf && n !== root && legible(n);
+      if (seen && !stays) before.classList.add("going");
+      if ((seen && !stays) || (versions && before?.querySelector(".version"))) hiding = true;
+      n._now = { angle: old.angle, radius: old.radius, size: old.size || null };
+      let name;
+      redraw.push(() => {
+        drawNode.call(this, n);
+        name = this.querySelector("text.name");
+        if (name && stays && !seen) name.classList.add("coming");
+        // Freshly drawn at its new size, it has to look as it did until the move starts.
+        step(0);
+      });
+      const step = (t) => {
+        const now = path(t);
+        // A move interrupted by the next one starts from where things are, not where they were going.
+        n._now = t < 1 ? now : undefined;
+        // Growing a name by its font size would make the browser set the type again on every frame.
+        if (name) orient(name, n, now.angle, now.size ? now.size / labelSize(n) : 1);
+        this.setAttribute("transform", seat(n, now.angle, now.radius, now.scale));
+      };
+      steps.push(step);
     });
 
   applyFilter();
   applyTime();
-  thin(scaleNow, true);
-  moveTo(camera, time, move);
-  if (still) return;
+  svg.interrupt();
+  if (still) {
+    world.classed("unversioned", false);
+    svg.call(zoom.transform, camera);
+    return settle();
+  }
+  mover = { waiting: true, camera, stop() { this.halt?.(); } };
+  world.classed("unversioned", versions);
 
-  // Building several hundred names and marks in one go is what made a view change
-  // open with a stall. Spread it over the frames in which they are still unseen.
-  // On a machine where every frame is slow to paint, a few per frame would take
-  // longer than the move: past the point where arrivals appear, the rest go in at once.
-  const pending = [...nodeEnter];
-  const due = performance.now() + time * 0.3;
-  const fill = () => {
-    if (!current()) return;
-    const stop = performance.now() > due ? Infinity : performance.now() + 5;
-    while (pending.length && performance.now() < stop) {
-      const el = pending.shift();
-      drawNode.call(el, el.__data__);
-    }
-    if (pending.length) return requestAnimationFrame(fill);
-    applyTime();
-    thin(scaleNow, true);
-  };
-  requestAnimationFrame(fill);
-  setTimeout(() => {
-    if (!current()) return;
+  const appear = () => {
+    if (appeared) return;
+    appeared = performance.now();
     for (const el of arriving) el.classList.replace("arriving", "arrived");
-    setTimeout(() => {
-      for (const el of arriving) el.classList.remove("arrived");
-    }, time * 0.65 + 60);
-  }, time * 0.35);
+    world.classed("unversioned", false).selectAll(".coming").classed("coming", false);
+  };
+  let appeared = 0;
+  const start = () => {
+    mover.waiting = false;
+    mover.view = flight(mover.camera);
+    mover.halt = play(
+      time,
+      (t) => {
+        const eased = d3.easeSinInOut(t);
+        for (const step of steps) step(eased);
+        if (mover.view) svg.call(zoom.transform, mover.view(eased));
+        if (t >= ARRIVE_AT) appear();
+      },
+      // Tidying up makes the browser lay things out again, so it waits until nothing is moving or fading.
+      () => setTimeout(settle, Math.max(0, appeared + ARRIVE_MS + 50 - performance.now())),
+    );
+  };
+
+  const pending = [...nodeEnter];
+  const began = performance.now();
+  const leaving = world.selectAll(".leaving");
+  const gone = began + (leaving.empty() && !hiding ? 0 : LEAVE_MS + 20);
+  let calm = 0;
+  const prepare = () => {
+    if (!current()) return;
+    const now = performance.now();
+    if (pending.length) {
+      const stop = now > began + BUILD_LIMIT_MS ? Infinity : now + BUILD_MS;
+      while (pending.length && performance.now() < stop) {
+        const el = pending.shift();
+        drawNode.call(el, el.__data__);
+      }
+    } else if (now >= gone) {
+      if (!calm) {
+        leaving.remove();
+        for (const again of redraw) again();
+        applyTime();
+        thin(scaleNow, true);
+      }
+      // One whole frame with nothing to do: all of it has been laid out and painted.
+      if (calm++ === 2) return start();
+    }
+    requestAnimationFrame(prepare);
+  };
+  requestAnimationFrame(prepare);
+}
+
+/** The camera's way from where it is to `to`, as d3's own zoom transition would take it. */
+function flight(to) {
+  const [[x0, y0], [x1, y1]] = zoom.extent()();
+  const centre = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const size = Math.max(x1 - x0, y1 - y0);
+  const from = d3.zoomTransform(svg.node());
+  const at = d3.interpolateZoom([...from.invert(centre), size / from.k], [...to.invert(centre), size / to.k]);
+  return (t) => {
+    if (t === 1) return to;
+    const [x, y, w] = at(t);
+    const k = size / w;
+    return d3.zoomIdentity.translate(centre[0] - x * k, centre[1] - y * k).scale(k);
+  };
 }
 
 function drawNode(n) {
@@ -863,6 +956,16 @@ const FAINT_PX = 6;
 const KEEP_NAMES = 24;
 let scaleNow = 1;
 let thinnedAt = 0;
+/** The zoom a change of view is on its way to. Names are chosen for that one from the start. */
+let headed = 1;
+
+/** Which names can be read at zoom `k`, as a test for one project of the view being laid out. */
+function legibleAt(k) {
+  if (!isWhole()) return () => true;
+  const sizes = shown.filter((n) => n._leaf && !isHiddenKind(n)).map(labelSize).sort((a, b) => b - a);
+  const leading = sizes[Math.min(KEEP_NAMES, sizes.length) - 1] ?? Infinity;
+  return (n) => labelSize(n) * k >= (labelSize(n) >= leading ? FAINT_PX : LEGIBLE_PX);
+}
 
 /**
  * Show only the names that can be read at this zoom. Size already follows rank,
@@ -872,6 +975,8 @@ let thinnedAt = 0;
  */
 function thin(k = scaleNow, force = false) {
   scaleNow = k;
+  // On the way to another view, names are settled by where it ends, not by every zoom it passes through.
+  if (mover?.view || mover?.waiting) k = headed;
   // Zooming calls this on every frame. Names only change when the scale has moved
   // by a few percent, so the rest of the frames have nothing to do.
   if (!force && thinnedAt && Math.abs(k / thinnedAt - 1) < 0.04) return;
@@ -936,11 +1041,16 @@ const fit = () =>
     ? frame(HUBS, 1.4)
     : frame(around([...shown.filter((n) => !isHiddenKind(n)), ...(isWhole() ? [] : [state.root])]), 1.4);
 
-/** Move the camera. Given a transition, it shares that one's clock, so view and camera arrive together. */
-function moveTo(transform, time = 650, along) {
+/** Move the camera. A view about to change takes it along, so that both arrive together. */
+function moveTo(transform, time = 650) {
+  if (mover?.waiting) {
+    mover.camera = transform;
+    headed = transform.k;
+    return;
+  }
+  if (mover) mover.view = null;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const move = along ? svg.transition(along) : svg.transition().duration(still ? 0 : time).ease(d3.easeCubicInOut);
-  move.call(zoom.transform, transform);
+  svg.transition().duration(still ? 0 : time).ease(d3.easeCubicInOut).call(zoom.transform, transform);
 }
 
 /** Bring a project into view: step into a hub, or move to a leaf where it lives. */
@@ -1263,8 +1373,9 @@ function buildKey() {
 
 /** Fade out what did not exist yet. A link needs both of its ends. */
 function applyTime() {
-  world?.selectAll(".node").classed("unborn", (n) => !alive(n, state.until));
-  world?.selectAll(".branch").classed("unborn", (n) => !linkAlive(n, byId.get(n._parent), state.until));
+  // What is leaving a view has no place in the new one to judge it by, and is fading out as it is.
+  world?.selectAll(".node:not(.leaving *)").classed("unborn", (n) => !alive(n, state.until));
+  world?.selectAll(".branch:not(.leaving *)").classed("unborn", (n) => !linkAlive(n, byId.get(n._parent), state.until));
   // Recompute non-tree links as well when a selected endpoint changes visibility.
   if (state.root && (state.selected || state.hover)) light();
   const out = $("asof");
