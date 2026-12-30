@@ -4,6 +4,7 @@ import {
   forgejoRepoFromUrl,
   githubOwnerFromUrl,
   githubRepoFromUrl,
+  isCodeHostUrl,
   normalizeNodeId,
   projectHomepage,
   slugify,
@@ -315,8 +316,9 @@ export function parseReadme(
 
     // Section-aware filtering: a repo-less entry in a section that is inherently
     // not a code project (hosted decoders, testnut mints, status boards, ...) is
-    // not a graph participant. Repo-backed entries in those sections are kept.
-    if (!isOrg && repos.length === 0 && rules.nonProjectSections.includes(category)) {
+    // not a graph participant. Repo-backed entries in those sections are kept,
+    // even on a host we cannot read (GitLab): they are projects without edges.
+    if (!isOrg && repos.length === 0 && !isCodeHostUrl(repoSource) && rules.nonProjectSections.includes(category)) {
       dq.add({
         code: "README_NON_PROJECT_SKIP",
         severity: "info",

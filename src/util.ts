@@ -53,6 +53,11 @@ export interface FetchOptions {
   cacheKey?: string;
   /** return an expired cached copy if the network fails (default true) */
   offlineFallback?: boolean;
+  /**
+   * nice to have: an outage is still reported as stale, but does not count
+   * against the publish check
+   */
+  optional?: boolean;
   /** suppress the console warning on failure */
   silent?: boolean;
   headers?: Record<string, string>;
@@ -83,7 +88,7 @@ export const fetchStats = {
   cached: 0,
   failed: 0,
   /** expired copies served because a refetch failed */
-  stale: [] as Array<{ url: string; ageHours: number }>,
+  stale: [] as Array<{ url: string; ageHours: number; optional: boolean; error: string }>,
 };
 
 export async function cacheAgeMs(file: string): Promise<number | undefined> {
@@ -115,6 +120,7 @@ async function cachedRequest(req: CachedRequest, opts: FetchOptions): Promise<Fe
     refresh = false,
     maxAgeMs = DEFAULT_MAX_AGE_MS,
     offlineFallback = true,
+    optional = false,
     silent = false,
     headers = {},
     timeoutMs = 30000,
@@ -166,7 +172,7 @@ async function cachedRequest(req: CachedRequest, opts: FetchOptions): Promise<Fe
   }
 
   if (offlineFallback && age !== undefined) {
-    fetchStats.stale.push({ url: req.url, ageHours: Math.round(age / 3_600_000) });
+    fetchStats.stale.push({ url: req.url, ageHours: Math.round(age / 3_600_000), optional, error: lastError });
     return fromCache();
   }
   fetchStats.failed++;
@@ -291,13 +297,18 @@ export function forgejoRepoFromUrl(url: string): string | undefined {
   return `${m[1]}/${m[2]}`.replace(/\.git$/, "");
 }
 
+const CODE_HOSTS = new Set(["github.com", "gitlab.com", "codeberg.org", "git.cashu.dev", "bitbucket.org"]);
+
+/** Does this link to code, on any host, including ones we have no adapter for? */
+export function isCodeHostUrl(url: string): boolean {
+  return URL.canParse(url) && CODE_HOSTS.has(new URL(url).hostname.replace(/^www\./, ""));
+}
+
 /** A public project site or store link, excluding repository hosts. */
 export function projectHomepage(value?: string): string | undefined {
   const site = value?.trim();
   if (!site || !/^https?:\/\//i.test(site) || !URL.canParse(site)) return undefined;
-  const host = new URL(site).hostname.replace(/^www\./, "");
-  return ["github.com", "gitlab.com", "codeberg.org", "git.cashu.dev", "bitbucket.org"].includes(host)
-    ? undefined : site;
+  return isCodeHostUrl(site) ? undefined : site;
 }
 
 export function nowIso(): string {

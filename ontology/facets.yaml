@@ -25,3 +25,11 @@ facets:
     name: Nutshell (CLI wallet)
     type: wallet
     role: cli
+
+  # awesome-cashu lists it as a wallet, but it lives in the cdk repo.
+  - id: cashubtc/cdk/cli
+    parent: cashubtc/cdk
+    name: cdk-cli
+    type: wallet
+    role: cli
+    description: Rust CLI Cashu wallet built on CDK.

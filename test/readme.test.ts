@@ -105,3 +105,13 @@ test("a mirror link counts as the repo, and curated repos place what the line ca
   assert.deepEqual(nodes[0]!.platforms, ["ios", "android"]);
   assert.ok(!dq.all.some((i) => i.code === "README_REPO_AMBIGUOUS" || i.code === "README_NO_REPO"));
 });
+
+test("a non-project section keeps entries with code on a host we cannot read", () => {
+  const { nodes } = parseReadme(
+    "## Tools\n### Audit\n- [vet](https://gitlab.com/g/vet) audits mints.\n- [Board](https://board.example) shows mints.\n",
+    [],
+    { nonProjectSections: ["Tools / Audit"] },
+    new DataQualityLog(),
+  );
+  assert.deepEqual(nodes.map((n) => [n.id, n.homepage]), [["vet", undefined]]);
+});

@@ -74,6 +74,12 @@ export async function latestVersion(
 }
 
 /**
+ * A monthly total barely moves in a week, and npm starts refusing requests when
+ * asked for every package nightly.
+ */
+const DOWNLOADS_MAX_AGE_MS = 7 * 24 * 3_600_000;
+
+/**
  * Downloads of a package over the last month, from its registry. crates.io
  * reports 90 days, so that is divided by three. Registries with no public
  * count (go, nuget, pub, maven) return undefined.
@@ -83,7 +89,7 @@ export async function monthlyDownloads(
   name: string,
   refresh = false,
 ): Promise<number | undefined> {
-  const opts = { refresh, silent: true };
+  const opts = { refresh, silent: true, optional: true, maxAgeMs: DOWNLOADS_MAX_AGE_MS };
   try {
     switch (registry) {
       case "npm": {

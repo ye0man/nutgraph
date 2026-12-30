@@ -23,7 +23,9 @@ jobs:
         with:
           node-version: 22
 
+      # A package mirror outage must not cost a day's build; .onion mints just go unprobed.
       - name: Install and start Tor (for .onion mints)
+        continue-on-error: true
         run: |
           sudo apt-get update
           sudo apt-get install -y tor
