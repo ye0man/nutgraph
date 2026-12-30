@@ -1,3 +1,5 @@
+import { BUILT } from "./host.js";
+
 /** What each node type is called on the site. */
 export const KINDS = {
   wallet: "Wallet",
@@ -36,7 +38,7 @@ export function ago(iso) {
 /** Builds are nightly, so anything older than three days means the job is failing. */
 export function showFreshness(el, generatedAt, prefix = "") {
   const stale = (Date.now() - Date.parse(generatedAt)) / 86400000 > 3;
-  el.textContent = `${prefix}updated ${ago(generatedAt)}${stale ? " (nightly build is behind)" : ""}`;
+  el.textContent = `${prefix}updated ${ago(generatedAt)}${stale ? ` (${BUILT.adjective} build is behind)` : ""}`;
   el.classList.toggle("stale", stale);
 }
 

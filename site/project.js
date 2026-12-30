@@ -1,5 +1,5 @@
 import { KINDS, PLATFORMS, ago, esc, showFreshness, webUrl } from "./common.js";
-import { BADGE_LEADS, PROJECT_ADDRESS, file, link, load, pageTitle, retry } from "./host.js";
+import { BADGE_LEADS, BUILT, PROJECT_ADDRESS, file, link, load, pageTitle, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 /** Badges and the links they carry always use the published address, whichever site shows this page. */
@@ -26,7 +26,7 @@ const PLACE = {
   no_manifest: ["Its repo has nothing to read dependencies from.", "If it depends on a Cashu project in a way no manifest shows, add an edge in overrides/edges.yaml."],
   no_repo: ["awesome-cashu lists it by website only, so there is no code to read.", "Add its repo to the awesome-cashu entry, labelled [GitHub]."],
   repo_unavailable: ["Its listed repo is deleted, private or empty.", "Fix or remove the awesome-cashu entry."],
-  not_checked: ["Its code host could not be read.", "This usually clears on the next nightly build."],
+  not_checked: ["Its code host could not be read.", `This usually clears on the next ${BUILT.adjective} build.`],
 };
 const SOURCES = { spec: "the spec's list of implementations", "repo-declared": "its own nut-support.yaml", "mint-probe": "its /v1/info" };
 
@@ -165,7 +165,7 @@ function page(n, graph, byId) {
     parts.push(
       `<h2>Badge</h2>`,
       `<p><img src="${file(`badge/${badgePath(n.id)}.svg`)}" alt="${esc(primary.name)} status badge" height="20" /></p>`,
-      `<p>For the README. It is regenerated every night and links back ${BADGE_LEADS}.</p>`,
+      `<p>For the README. It is regenerated ${BUILT.often} and links back ${BADGE_LEADS}.</p>`,
       `<pre><code>${esc(md)}</code></pre><p><button type="button" data-copy="${esc(md)}">Copy Markdown</button></p>`,
     );
   }
@@ -173,7 +173,7 @@ function page(n, graph, byId) {
   // --- corrections
   parts.push(
     `<h2>Something wrong?</h2>`,
-    `<p>Dependencies, versions and activity are read from the repo every night and cannot be edited. Type, identity, where to try it and NUT support can: <a href="${REPO}/blob/main/CONTRIBUTING.md">where each kind of fact lives</a>. Or <a href="${REPO}/issues/new?template=data-correction.yml&subject=${encodeURIComponent(SITE + "project.html?id=" + n.id)}">report a correction</a>.</p>`,
+    `<p>Dependencies, versions and activity are read from the repo ${BUILT.often} and cannot be edited. Type, identity, where to try it and NUT support can: <a href="${REPO}/blob/main/CONTRIBUTING.md">where each kind of fact lives</a>. Or <a href="${REPO}/issues/new?template=data-correction.yml&subject=${encodeURIComponent(SITE + "project.html?id=" + n.id)}">report a correction</a>.</p>`,
   );
   return parts.join("");
 }

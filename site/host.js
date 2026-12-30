@@ -28,6 +28,9 @@ export const PROJECT_ADDRESS = "project.html?id=owner/repo";
 /** Where a badge copied from the status page leads, seen from that page. */
 export const BADGE_LEADS = "here";
 
+/** How the build schedule is put into words. */
+export const BUILT = { adjective: "nightly", often: "every night" };
+
 export const pageTitle = (name) => `nutgraph: ${name}`;
 /** What to try when the data does not load. `script` rebuilds it for someone running the site locally. */
 export const retry = (script) => `If you are running locally, run npm run ${script} first.`;

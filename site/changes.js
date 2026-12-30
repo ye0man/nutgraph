@@ -1,5 +1,5 @@
 import { esc, showFreshness } from "./common.js";
-import { link, load, retry } from "./host.js";
+import { BUILT, link, load, retry } from "./host.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,7 +46,7 @@ function render() {
   if (!present.includes(state.group)) state.group = null;
 
   $("summary").textContent = log.days.length
-    ? `${log.days.length} of the recent nightly builds found something new. The latest is ${long(log.days[0].date)}.`
+    ? `${log.days.length} of the recent ${BUILT.adjective} builds found something new. The latest is ${long(log.days[0].date)}.`
     : "Nothing has changed between the builds on record yet.";
 
   $("kinds").innerHTML = present
