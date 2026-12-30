@@ -26,9 +26,41 @@ export function branchTween(n, old, target) {
   };
 }
 
+/** The longest a single frame may carry a move forward, and how much lateness may be forgiven in all. */
+const MAX_STEP_MS = 34;
+const FORGIVEN_MS = 450;
+
+/**
+ * Run `step(t)` on every frame, t going from 0 to 1 over `duration` ms. A frame that
+ * comes late moves things on by one ordinary step, not by all the time it missed: a
+ * move that takes a moment longer looks smooth, one that skips ahead does not. The
+ * allowance is limited, so a machine that is slow throughout still gets there.
+ * Returns a function that stops it where it is.
+ */
+export function play(duration, step, done, nextFrame = requestAnimationFrame) {
+  let last;
+  let spent = 0;
+  let spare = FORGIVEN_MS;
+  let stopped = false;
+  const frame = (now) => {
+    if (stopped) return;
+    const passed = last === undefined ? 0 : Math.max(0, now - last);
+    const forgiven = Math.min(spare, Math.max(0, passed - MAX_STEP_MS));
+    last = now;
+    spare -= forgiven;
+    spent += passed - forgiven;
+    const t = Math.min(1, spent / duration);
+    step(t);
+    if (t < 1) nextFrame(frame);
+    else done?.();
+  };
+  nextFrame(frame);
+  return () => (stopped = true);
+}
+
 /** A restored path still holds the hidden layout. Set its geometry before fading it in. */
 export function placeBranch(line, geometry, arrive) {
-  line.interrupt().attr("d", geometry);
+  line.attr("d", geometry);
   return arrive ? arrive(line) : line.attr("opacity", 1);
 }
 
