@@ -80,13 +80,15 @@ version-aware dependencies, tiers, ranking and mint/software edges; **build** of
 Responses are cached under `data/cache/` for 12 hours
 (`NUTGRAPH_MAX_AGE_HOURS`), so every nightly run re-reads its sources. File
 contents are cached by git blob sha and never expire. If a refetch fails, the
-expired copy is used and reported as `STALE_SOURCE`.
+expired copy is used and reported as `STALE_SOURCE`. Download counts are refetched
+weekly.
 
 Before anything is written, [`src/check.ts`](./src/check.ts) compares the new
 graph with the live one. The build fails, and the last good version stays
 published, if the schema is invalid, edges dangle, the awesome-cashu list could
 not be read, no tracked project has a commit in the last 5 days, under 90% of
-repos were readable, a source has been stale for over 3 days, more than 20% of the
+repos were readable, a required source has been stale for over 3 days
+(download counts and third-party mint directories are optional), more than 20% of the
 nodes of one type disappeared, or any edge type shrank by more than 20%. A
 project that is still in the graph under a different type has been reclassified,
 not lost, and does not count. Rejected output goes to `dist/`. If a large drop is

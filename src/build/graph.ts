@@ -337,7 +337,7 @@ export async function composeGraph(dq: DataQualityLog, refresh: boolean, options
   return graph;
 }
 
-function measureFreshness(nodes: Node[], metadataCoverage: number, dq: DataQualityLog): Freshness {
+export function measureFreshness(nodes: Node[], metadataCoverage: number, dq: DataQualityLog): Freshness {
   const commits = nodes.map((n) => n.metrics.last_commit).filter((c): c is string => Boolean(c));
   const { stale } = fetchStats;
   const oldest = [...stale].sort((a, b) => b.ageHours - a.ageHours).slice(0, 20);
@@ -346,14 +346,16 @@ function measureFreshness(nodes: Node[], metadataCoverage: number, dq: DataQuali
       code: "STALE_SOURCE",
       severity: "warn",
       subject: s.url,
-      detail: `Refetch failed; used a cached copy ${s.ageHours}h old.`,
-      suggestion: "Transient unless it repeats for several nights.",
+      detail: `Refetch failed; used a cached copy ${s.ageHours}h old (${s.error}).`,
+      suggestion: s.optional
+        ? "Optional source: it does not hold up publishing."
+        : "Transient unless it repeats for several nights.",
     });
   }
   return {
     ...(commits.length ? { newest_activity: commits.sort().at(-1)! } : {}),
     stale_requests: stale.length,
-    max_stale_hours: oldest[0]?.ageHours ?? 0,
+    max_stale_hours: Math.max(0, ...stale.filter((s) => !s.optional).map((s) => s.ageHours)),
     metadata_coverage: Math.round(metadataCoverage * 1000) / 1000,
   };
 }

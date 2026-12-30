@@ -37,7 +37,7 @@ export async function discoverDirectoryJson(
   const found: DirectoryMint[] = [];
   for (const src of sources) {
     if (src.enabled === false || !src.json_url) continue;
-    const mints = parseDirectoryJson(await fetchJson<unknown>(src.json_url, { refresh }), {
+    const mints = parseDirectoryJson(await fetchJson<unknown>(src.json_url, { refresh, optional: true }), {
       id: src.id,
       url: src.json_url,
     });
@@ -146,7 +146,7 @@ export async function discoverDirectories(
   const found = new Set<string>();
   for (const src of sources) {
     if (src.enabled === false || src.json_url) continue;
-    const text = await fetchText(src.url, { refresh });
+    const text = await fetchText(src.url, { refresh, optional: true });
     if (!text) {
       dq.add({
         code: "DIRECTORY_UNREACHABLE",

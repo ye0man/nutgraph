@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { buildImpact } from "../src/build/impact.js";
 import { checkGraph } from "../src/check.js";
+import { DataQualityLog } from "../src/data-quality.js";
+import { measureFreshness } from "../src/build/graph.js";
 import { SCHEMA_VERSION, type Edge, type Graph, Node } from "../src/schema.js";
 import { CACHE_DIR, fetchResult, fetchStats } from "../src/util.js";
 
@@ -112,6 +114,15 @@ test("cached responses expire, and a failed refetch is recorded as stale", async
     status = 500;
     assert.equal((await fetchResult(url, { silent: true })).text, "two", "expired copy used in an outage");
     assert.ok(fetchStats.stale.some((s) => s.url === url && s.ageHours >= 71));
+    const required = measureFreshness([], 1, new DataQualityLog()).max_stale_hours;
+    assert.ok(required >= 71, "a required source counts against publishing");
+    fetchStats.stale.length = 0;
+    await fetchResult(url, { silent: true, optional: true });
+    const dq = new DataQualityLog();
+    const freshness = measureFreshness([], 1, dq);
+    assert.equal(freshness.max_stale_hours, 0, "an optional one does not");
+    assert.equal(freshness.stale_requests, 1, "but it is still reported");
+    assert.match(dq.all[0]!.detail, /HTTP 500/);
     status = 404;
     assert.equal((await fetchResult(url)).status, "missing");
   } finally {

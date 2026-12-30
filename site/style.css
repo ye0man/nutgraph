@@ -61,6 +61,10 @@ nav a:hover { color: var(--ink); }
 #theme circle { fill: none; stroke: var(--soft); stroke-width: 1.8; }
 #theme:hover svg { fill: var(--ink); }
 #theme:hover circle { stroke: var(--ink); }
+#source { align-self: center; margin-left: auto; padding: 4px; border: 0; line-height: 0; }
+#source svg { width: 19px; fill: var(--soft); }
+#source:hover svg { fill: var(--ink); }
+#source + #theme { margin-left: 0; }
 nav a[aria-current] { color: var(--ink); border-color: var(--ink); }
 #stats { color: var(--soft); font-size: 13px; }
 #stats.stale { color: var(--rose); }

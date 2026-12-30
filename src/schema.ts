@@ -206,7 +206,7 @@ export const Freshness = z.object({
   newest_activity: z.string().optional(),
   /** requests answered by an expired cached copy because a refetch failed */
   stale_requests: z.number(),
-  /** age in hours of the oldest such copy */
+  /** age in hours of the oldest such copy, leaving out optional sources (download counts, third-party mint directories) */
   max_stale_hours: z.number(),
   /** share of reachable repos whose metadata was read this run */
   metadata_coverage: z.number(),
